@@ -1,0 +1,26 @@
+body {
+    margin: 0;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.87);
+    background-color: #2a1d2e;
+    overflow: hidden;
+    /* Stop the browser from scrolling or zooming when you tap and drag on the game */
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+#app {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh; /* the real visible height on mobile browsers */
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#game-container {
+    width: 100%;
+    height: 100%;
+}
