@@ -1,0 +1,11 @@
+{
+	"_comment": "Short, friendly travel tips shown on tip cards. Add a tip by adding an entry to the list; show it with TipCard.show_tip(parent, \"res://data/tips/airport.json\", \"its_id\"). Keep each tip true and short, and note where it came from.",
+	"tips": [
+		{
+			"id": "touristanbul",
+			"title": "Long layover?",
+			"text": "Flying on with Turkish Airlines and a layover of 6 to 24 hours? You may be able to join a free Touristanbul city tour. Ask at the Touristanbul desk in the transfer area; you register at the desk on the arrivals floor. Check your visa first!",
+			"source": "Turkish Airlines, Touristanbul FAQ"
+		}
+	]
+}

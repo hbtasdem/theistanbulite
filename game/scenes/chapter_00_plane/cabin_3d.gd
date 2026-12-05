@@ -42,27 +42,42 @@ const DOOR_Z1 := 1.1
 const DOOR_HEIGHT := 1.95
 const BRIDGE_LENGTH := 9.0
 
-# Only a few other passengers: [row, seat index into SEAT_X]. Calm and cozy.
-const PASSENGERS: Array[Vector2i] = [
-	Vector2i(1, 4), Vector2i(2, 7), Vector2i(3, 0), Vector2i(5, 2), Vector2i(6, 6),
+# Only a few other passengers, calm and friendly. Each one:
+#   row, seat (index into SEAT_X), turn (head turn in degrees: the ones
+#   next to your aisle look over at you), wave (a little wave), kid (smaller).
+const PASSENGERS := [
+	{ "row": 1, "seat": 4, "turn": 0.0 },
+	{ "row": 2, "seat": 2, "turn": 70.0, "wave": true },    # waves as you pass
+	{ "row": 2, "seat": 7, "turn": 0.0 },
+	{ "row": 3, "seat": 1, "turn": -70.0 },
+	{ "row": 5, "seat": 2, "turn": 60.0 },
+	{ "row": 5, "seat": 3, "turn": 30.0, "kid": true },     # travelling with a parent
+	{ "row": 6, "seat": 6, "turn": 0.0 },
 ]
 # Elif stands at the front end of YOUR aisle, where no bins hang overhead,
 # so you can see her face the whole way down.
 const ELIF_POSITION := Vector3(1.4, 0, 1.15)
 
-# Colours (flat greybox palette).
-const FLOOR := Color("cfc6b8")
-const CARPET := Color("8c7fa0")
-const WALL := Color("ede7dd")
-const CEILING_COLOR := Color("f4f0e8")
+# Colours: a warm, cozy cabin. Cream walls, terracotta seats with cream
+# headrest covers, a plum carpet, honey-coloured trims.
+const FLOOR := Color("d9cbb8")
+const CARPET := Color("7d4e5b")
+const WALL := Color("f4ece0")
+const CEILING_COLOR := Color("f8f2e8")
 const WINDOW_GLOW := Color("cfe6f7")   # morning sky blue, to match the window view
-const SEAT := Color("5e6e8c")
-const HEADREST := Color("8796b3")
-const BIN := Color("e6e0d6")
-const BIN_EDGE := Color("c9c2b6")
+const WINDOW_FRAME := Color("e3d6c3")
+const SHADE := Color("eadfcf")         # window shades, a little darker than the wall
+const SEAT := Color("b8735c")
+const SEAT_BACK := Color("a7654f")
+const HEADREST := Color("f3e6d3")
+const BIN := Color("efe6d8")
+const BIN_EDGE := Color("d8cbb8")
+const TRIM := Color("c9a46c")          # honey-coloured strips along the bins
+const READING_LIGHT := Color("ffe9b8")
 const BIN_GLOW := Color("ffd27a")   # your bin's door while it's hinted
-const DOOR := Color("c9c2b6")
-const BRIDGE := Color("a9a3b3")
+const DOOR := Color("d8cbb8")
+const BRIDGE := Color("c8bfb3")
+const BRIDGE_WINDOW := Color("dcebf5")
 const PASSENGER_SKIN: Array[Color] = [Color("f1c7a5"), Color("d9a07a"), Color("a86b4c"), Color("6e4430")]
 
 # Filled in by _ready(), used by the chapter script:
@@ -117,11 +132,38 @@ func _build_shell() -> void:
 	_box(Vector3(WIDTH, CEILING, 0.1), Vector3(WIDTH / 2.0, CEILING / 2.0, FRONT_Z - 0.05), WALL.darkened(0.05))
 	_box(Vector3(WIDTH, CEILING, 0.1), Vector3(WIDTH / 2.0, CEILING / 2.0, BACK_Z + 0.05), WALL.darkened(0.05))
 
-	# Windows: one per row on both walls, glowing with morning light.
+	# Windows: one per row on both walls, glowing with morning light. Each
+	# has a soft frame and a shade; some shades are half down, like on a
+	# real plane. (Yours, near the back, stay up so you can look out.)
 	for row in ROW_COUNT:
 		var z := row_z(row) - 0.1
-		_box(Vector3(0.02, 0.36, 0.26), Vector3(0.01, 1.15, z), WINDOW_GLOW, true)
-		_box(Vector3(0.02, 0.36, 0.26), Vector3(WIDTH - 0.01, 1.15, z), WINDOW_GLOW, true)
+		for wall_x in [0.0, WIDTH]:
+			var inward := 1.0 if wall_x == 0.0 else -1.0
+			_box(Vector3(0.015, 0.46, 0.34), Vector3(wall_x + inward * 0.006, 1.15, z), WINDOW_FRAME)
+			_box(Vector3(0.02, 0.36, 0.26), Vector3(wall_x + inward * 0.01, 1.15, z), WINDOW_GLOW, true)
+			# The shade slides down from the top of the window: how far down
+			# it is goes from 0 (up) to 1 (closed).
+			var down := 0.0
+			if row in [1, 4]:
+				down = 0.5
+			elif wall_x > 0.0 and row in [2, 6]:
+				down = 0.8
+			var shade := 0.04 + 0.32 * down
+			_box(Vector3(0.025, shade, 0.27), Vector3(wall_x + inward * 0.014, 1.33 - shade / 2.0, z), SHADE)
+
+	# Soft warm light strips along the top of both walls (cove lighting).
+	for wall_x in [0.06, WIDTH - 0.06]:
+		_box(Vector3(0.04, 0.05, BACK_Z - FRONT_Z - 0.4), Vector3(wall_x, 2.1, (BACK_Z + FRONT_Z) / 2.0), READING_LIGHT, true)
+
+	# A few gentle, warm ceiling lights over the aisles (no harsh shadows).
+	for z in [2.5, 5.5, 8.5]:
+		for x in [AISLE_X, 3.95]:
+			var lamp := OmniLight3D.new()
+			lamp.position = Vector3(x, 2.05, z)
+			lamp.light_color = Color(1.0, 0.86, 0.68)
+			lamp.light_energy = 0.15
+			lamp.omni_range = 3.2
+			add_child(lamp)
 
 	# Galley counters at the front, to the right of the doorway area.
 	_box(Vector3(2.6, 1.0, 0.5), Vector3(3.3, 0.5, FRONT_Z + 0.25), BIN_EDGE)
@@ -136,8 +178,8 @@ func _build_seats_and_bins() -> void:
 			# Seats face the front (smaller z), so their backs are on the +z side:
 			# walking down the aisle, you see the backs of the seats ahead.
 			_box(Vector3(0.46, 0.14, 0.48), Vector3(x, 0.42, z), SEAT)            # cushion
-			_box(Vector3(0.46, 0.6, 0.1), Vector3(x, 0.75, z + 0.24), SEAT)       # back
-			_box(Vector3(0.4, 0.14, 0.11), Vector3(x, 1.1, z + 0.24), HEADREST)  # headrest
+			_box(Vector3(0.46, 0.6, 0.1), Vector3(x, 0.75, z + 0.24), SEAT_BACK)  # back
+			_box(Vector3(0.4, 0.14, 0.11), Vector3(x, 1.1, z + 0.24), HEADREST)  # headrest cover
 
 		# Overhead bins: left (over A-C), middle (over D-G), right (over H-K).
 		for span in [Vector2(0.0, 1.05), Vector2(1.65, 3.65), Vector2(4.25, WIDTH)]:
@@ -150,6 +192,18 @@ func _build_seats_and_bins() -> void:
 		_box(Vector3(0.03, 0.36, ROW_PITCH - 0.06), Vector3(1.635, 1.81, z), BIN_EDGE)
 		_box(Vector3(0.03, 0.36, ROW_PITCH - 0.06), Vector3(3.665, 1.81, z), BIN_EDGE)
 		_box(Vector3(0.03, 0.36, ROW_PITCH - 0.06), Vector3(4.235, 1.81, z), BIN_EDGE)
+
+		# A honey trim along the bottom of each bin face, a small dark handle
+		# on each door, and a panel underneath with two warm reading lights.
+		for face_x in [1.08, 1.62, 3.68, 4.22]:
+			_box(Vector3(0.035, 0.03, ROW_PITCH - 0.04), Vector3(face_x, 1.635, z), TRIM)
+			if not (face_x == 1.08 and row == PLAYER_ROW):
+				_box(Vector3(0.04, 0.05, 0.12), Vector3(face_x, 1.72, z), Color("8e7f72"))
+		for span in [Vector2(0.0, 1.05), Vector2(1.65, 3.65), Vector2(4.25, WIDTH)]:
+			var middle: float = (span.x + span.y) / 2.0
+			_box(Vector3(span.y - span.x - 0.06, 0.02, 0.3), Vector3(middle, 1.61, z + 0.1), BIN_EDGE)
+			for dx in [-0.18, 0.18]:
+				_box(Vector3(0.06, 0.015, 0.06), Vector3(middle + dx, 1.6, z + 0.1), READING_LIGHT, true)
 
 	# YOUR bin's door hangs from a hinge at its top edge, so it can swing up.
 	bin_lid_pivot = Node3D.new()
@@ -171,15 +225,20 @@ func _build_door_and_bridge() -> void:
 	_box(Vector3(0.08, DOOR_HEIGHT, door_width), Vector3(0, DOOR_HEIGHT / 2.0, 0), DOOR, false, door_panel)
 	_box(Vector3(0.1, 0.06, 0.3), Vector3(0.03, 1.0, 0.25), Color("8e8496"), false, door_panel)   # handle
 
-	# The jet bridge: a corridor going out to the left (towards -x), with a
-	# warm, bright terminal at the far end.
+	# The jet bridge: a corridor going out to the left (towards -x). The IST
+	# hall stands at its far end (see IstHall3D.placement()).
 	var bridge_mid := -BRIDGE_LENGTH / 2.0
 	var bridge_width := door_width + 0.5
 	_box(Vector3(BRIDGE_LENGTH, 0.05, bridge_width), Vector3(bridge_mid, -0.025, door_mid), BRIDGE)
 	_box(Vector3(BRIDGE_LENGTH, 0.05, bridge_width), Vector3(bridge_mid, 2.2, door_mid), BRIDGE.lightened(0.3))
 	_box(Vector3(BRIDGE_LENGTH, 2.2, 0.05), Vector3(bridge_mid, 1.1, door_mid - bridge_width / 2.0), BRIDGE.lightened(0.15))
 	_box(Vector3(BRIDGE_LENGTH, 2.2, 0.05), Vector3(bridge_mid, 1.1, door_mid + bridge_width / 2.0), BRIDGE.lightened(0.15))
-	_box(Vector3(0.05, 2.2, bridge_width), Vector3(-BRIDGE_LENGTH, 1.1, door_mid), Color("ffe2a8"), true)
+	# Windows along both sides of the bridge (morning light) and warm light
+	# panels on its ceiling, so the walk out feels bright.
+	for side in [-1.0, 1.0]:
+		_box(Vector3(BRIDGE_LENGTH - 1.0, 0.7, 0.06), Vector3(bridge_mid, 1.45, door_mid + side * (bridge_width / 2.0 - 0.01)), BRIDGE_WINDOW, true)
+	for i in 4:
+		_box(Vector3(0.9, 0.02, 0.5), Vector3(-1.4 - i * 2.2, 2.17, door_mid), READING_LIGHT, true)
 
 
 # --- People -----------------------------------------------------------------
@@ -187,16 +246,21 @@ func _build_door_and_bridge() -> void:
 func _build_people() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for seat in PASSENGERS:
+	for p in PASSENGERS:
 		var person := Person3D.new()
 		person.seated = true
 		person.look = {
 			"skin": PASSENGER_SKIN[rng.randi() % PASSENGER_SKIN.size()],
 			"hair": Person.HAIR_COLORS[rng.randi() % 3],
-			"top": Color.from_hsv(rng.randf(), 0.25, 0.65),
+			"top": Color.from_hsv(rng.randf(), 0.3, 0.72),
 		}
-		person.position = Vector3(SEAT_X[seat.y], 0, row_z(seat.x) + 0.02)
+		person.head_turn = p.get("turn", 0.0)
+		person.waving = p.get("wave", false)
+		person.position = Vector3(SEAT_X[p["seat"]], 0, row_z(p["row"]) + 0.02)
 		person.rotation.y = PI   # facing the front of the plane, like the seats
+		if p.get("kid", false):
+			person.scale = Vector3(0.75, 0.75, 0.75)
+			person.position.y = 0.12   # sitting up on the cushion
 		add_child(person)
 
 	var attendant := Person3D.new()

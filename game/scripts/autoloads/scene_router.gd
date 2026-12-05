@@ -1,6 +1,7 @@
 # scene_router.gd  (autoload name: SceneRouter)
 # ---------------------------------------------------------------------------
-# Changes scenes with a soft fade. Use it instead of
+# Changes scenes with a soft fade (or, rarely, instantly: swap_scene_now).
+# Use it instead of
 # get_tree().change_scene_to_file() everywhere:
 #
 #     SceneRouter.change_scene("res://scenes/chapter_00_plane/plane_cabin.tscn")
@@ -68,6 +69,22 @@ func change_scene(path: String) -> void:
 
 	_set_input_blocked(false)
 	_is_changing = false
+
+
+# Switch to another scene INSTANTLY, with no fade, in the same frame.
+# Only for scenes built to look the same at that moment (e.g. walking off
+# the plane into the IST hall: both scenes contain the same jet bridge).
+# Give it a scene that is already loaded (see ResourceLoader.load_threaded_request).
+func swap_scene_now(packed: PackedScene) -> void:
+	var tree := get_tree()
+	var old_scene := tree.current_scene
+	var new_scene := packed.instantiate()
+	# Take the old scene out first, so the two never show at the same time.
+	if old_scene:
+		tree.root.remove_child(old_scene)
+		old_scene.queue_free()
+	tree.root.add_child(new_scene)
+	tree.current_scene = new_scene
 
 
 # Smoothly animate the curtain's opacity (0 = invisible, 1 = solid).

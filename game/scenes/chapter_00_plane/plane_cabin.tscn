@@ -9,8 +9,8 @@
 background_mode = 1
 background_color = Color(0.105882, 0.0862745, 0.164706, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.96, 0.92, 0.96, 1)
-ambient_light_energy = 1.0
+ambient_light_color = Color(1, 0.95, 0.9, 1)
+ambient_light_energy = 0.82
 
 [node name="PlaneCabin" type="Node3D"]
 script = ExtResource("1_flow")
@@ -21,7 +21,7 @@ script = ExtResource("2_cabin")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.7, -1.92, 0)
 light_color = Color(1, 0.94, 0.84, 1)
-light_energy = 0.8
+light_energy = 0.5
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_cabin")
