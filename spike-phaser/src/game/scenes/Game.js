@@ -19,9 +19,39 @@ const HORIZON_Y = 120;          // world y where the sea meets the sky
 const AVATAR_SPEED = 115;       // pixels per second
 const CAT_STARTS = [ { gx: 3, gy: 5 }, { gx: 10, gy: 6 }, { gx: 5, gy: 12 } ];
 
-// Fixed depths for the background layers (props use their y position instead).
+// The part of the world the camera may show (world pixels): the square plus a
+// little margin, and a band of sky above it with the skyline in it.
+// (The skyline's domes and minarets reach up to about y = -60, the tower's
+// finial to about y = -70.)
+const WORLD_VIEW = { left: -480, right: 480, top: -300, bottom: 500 };
+
+// ---- Zoom settings: tweak these to fine-tune the framing ---------------------
+// Zoom 1 = 1 world pixel per screen (CSS) pixel. A tile is 64 world px wide.
+const ZOOM = {
+    portraitTilesAcross: 8.5,  // default portrait framing: tiles across the screen width
+    landscapeTilesAcross: 12,  // default landscape framing: tiles across the width...
+    landscapeRowsTall: 9,      // ...but always at least this many tile rows (32 px) tall
+    defaultMax: 1.6,           // the default framing never zooms in more than this
+    closeTilesAcross: 5,       // "close" limit: tiles across the screen's SHORT side
+    closeMax: 2.5,             // ...but never more zoom than this
+    wheelSpeed: 0.0015,        // mouse wheel sensitivity
+    smoothing: 0.3             // 0..1, how quickly the zoom eases to its target
+};
+// The "whole map" limit fits all of WORLD_VIEW on screen.
+
+// The view is never allowed to be wider than this (world px), so the skyline
+// (three copies, about 5,400 px together) always fills the background.
+const MAX_VIEW_W = 4000;
+
+// Where the avatar sits on screen when the camera can move: a little below
+// the centre, so there is room above for the sky and the tower's roof.
+const FOLLOW_BELOW_CENTRE = { portrait: 0.1, landscape: 0.06 };  // fraction of view height
+
+// When the view is taller than WORLD_VIEW, this share of the spare height
+// goes above the map (sky) and the rest below (sea).
+const SPARE_HEIGHT_ABOVE = 0.6;
+
 const DEPTH = {
-    sky: -50000,
     sun: -40000,
     sea: -39000,
     skyline: -38000,
@@ -41,7 +71,8 @@ export class Game extends Phaser.Scene
 {
     constructor ()
     {
-        super('Game');
+        // active: true starts this scene together with the Sky scene (listed first).
+        super({ key: 'Game', active: true });
     }
 
     create ()
@@ -79,15 +110,9 @@ export class Game extends Phaser.Scene
 
     createBackground ()
     {
-        const { width, height } = this.scale;
-
-        // The sky is pinned to the screen (scroll factor 0), so it never moves.
-        this.add.image(width / 2, height / 2, 'sky')
-            .setDisplaySize(width, height)
-            .setScrollFactor(0)
-            .setDepth(DEPTH.sky);
-
-        // Everything else lives in the world and moves with the camera.
+        // The sky gradient itself is drawn by the Sky scene, behind this one,
+        // so it always fills the screen. Everything here lives in the world
+        // and moves with the camera.
         addBaked(this, -380, 60, 'sun').setDepth(DEPTH.sun);
 
         this.add.image(-3000, HORIZON_Y, 'sea')
@@ -101,7 +126,15 @@ export class Game extends Phaser.Scene
 
         this.tweens.add({ targets: sunPath, alpha: 0.55, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-        addBaked(this, -300, HORIZON_Y + 4, 'skyline').setAlpha(0.7).setDepth(DEPTH.skyline);
+        // The skyline image is 1800 px wide. The main copy puts the big mosque
+        // at about x = -340, just beyond the water and in front of the sun,
+        // where the portrait view sees it. A mirrored copy on each side makes
+        // it cover world x -2480..2920, wider than the widest view the zoom
+        // limits allow (MAX_VIEW_W).
+        for (const [x, mirrored] of [ [ 220, false ], [ -1580, true ], [ 2020, true ] ])
+        {
+            addBaked(this, x, HORIZON_Y + 4, 'skyline').setFlipX(mirrored).setAlpha(0.7).setDepth(DEPTH.skyline);
+        }
     }
 
     // ---- Ground and water shimmer ------------------------------------------------
@@ -393,30 +426,106 @@ export class Game extends Phaser.Scene
         // A gentle pulse.
         this.tweens.add({ targets: this.highlight, alpha: 0.55, duration: 600, yoyo: true, repeat: -1 });
 
-        this.input.on('pointermove', pointer =>
-        {
-            this.showHighlight(this.pickTile(pointer));
-        });
+        // Phaser tracks one finger by default; pinching needs a second one.
+        this.input.addPointer(1);
+
+        // A tap is only a tap if it was one finger that barely moved.
+        // We remember it on "down" and act on "up", so a pinch never walks.
+        this.tap = null;      // { id, x, y } of a possible tap
+        this.pinch = null;    // { startDistance, startZoom } while pinching
 
         this.input.on('pointerdown', pointer =>
         {
+            const fingers = this.fingersDown();
+
+            if (fingers.length >= 2)
+            {
+                // A second finger: start pinching, and cancel the tap.
+                this.tap = null;
+                this.pinch = {
+                    startDistance: Math.max(1, Phaser.Math.Distance.BetweenPoints(fingers[0], fingers[1])),
+                    startZoom: this.zoomTarget
+                };
+                return;
+            }
+
             // Taps on the fact card belong to the UI, not the map.
             if (this.ui().isPointerOnUI(pointer)) { return; }
 
-            const tile = this.pickTile(pointer);
+            this.tap = { id: pointer.id, x: pointer.x, y: pointer.y };
+        });
 
-            if (!tile) { return; }
-
-            this.showHighlight(tile);
-
-            // Tapped a building, prop or water? Walk to the closest free tile instead.
-            const target = this.map.isWalkable(tile.gx, tile.gy) ? tile : this.nearestWalkable(tile);
-
-            if (target)
+        this.input.on('pointermove', pointer =>
+        {
+            if (this.pinch)
             {
-                this.avatarWalker.walkTo(target.gx, target.gy);
+                const fingers = this.fingersDown();
+
+                if (fingers.length >= 2)
+                {
+                    const distance = Phaser.Math.Distance.BetweenPoints(fingers[0], fingers[1]);
+
+                    // Fingers apart = zoom in, together = zoom out. Applied straight
+                    // away (not eased) so the map tracks the fingers.
+                    this.setZoom(this.pinch.startZoom * distance / this.pinch.startDistance, true);
+                }
+
+                return;
+            }
+
+            // A finger or mouse that moves too far is no longer a tap.
+            if (this.tap && pointer.id === this.tap.id && Phaser.Math.Distance.Between(pointer.x, pointer.y, this.tap.x, this.tap.y) > 12)
+            {
+                this.tap = null;
+            }
+
+            this.showHighlight(this.pickTile(pointer));
+        });
+
+        this.input.on('pointerup', pointer =>
+        {
+            if (this.pinch)
+            {
+                // The pinch ends when fewer than two fingers are left.
+                if (this.fingersDown().length < 2) { this.pinch = null; }
+                return;
+            }
+
+            if (this.tap && pointer.id === this.tap.id)
+            {
+                this.tap = null;
+                this.walkToPointer(pointer);
             }
         });
+
+        // Mouse wheel (and two-finger trackpad scroll / pinch) zooms on desktop.
+        this.input.on('wheel', (pointer, over, deltaX, deltaY) =>
+        {
+            this.setZoom(this.zoomTarget * Math.exp(-deltaY * ZOOM.wheelSpeed));
+        });
+    }
+
+    // The touch points that are currently pressed (the mouse is not included).
+    fingersDown ()
+    {
+        return [ this.input.pointer1, this.input.pointer2 ].filter(p => p && p.isDown);
+    }
+
+    walkToPointer (pointer)
+    {
+        const tile = this.pickTile(pointer);
+
+        if (!tile) { return; }
+
+        this.showHighlight(tile);
+
+        // Tapped a building, prop or water? Walk to the closest free tile instead.
+        const target = this.map.isWalkable(tile.gx, tile.gy) ? tile : this.nearestWalkable(tile);
+
+        if (target)
+        {
+            this.avatarWalker.walkTo(target.gx, target.gy);
+        }
     }
 
     // Which tile is under the pointer? Returns { gx, gy } or null.
@@ -496,15 +605,114 @@ export class Game extends Phaser.Scene
     setupCamera ()
     {
         const cam = this.cameras.main;
-        const portrait = this.scale.height > this.scale.width;
 
-        cam.setZoom(portrait ? 1.25 : 1.15);
+        // The player's own zoom, as a multiple of the default framing
+        // (1 = default). Kept as a multiple so it survives rotation.
+        this.zoomFactor = 1;
 
-        // Keep the view roughly around the square, so we never drift into empty sea.
-        cam.setBounds(-620, -420, 1240, 1020);
+        this.layoutCamera();
 
-        // Follow the avatar smoothly (the 0.08 values make the camera ease behind it).
+        // Start centred on the avatar, then follow it smoothly
+        // (the 0.08 values make the camera ease along behind it).
+        cam.centerOn(this.avatar.x, this.avatar.y);
         cam.startFollow(this.avatar, false, 0.08, 0.08);
+
+        // The canvas always fills the window (Scale.RESIZE), so when the window
+        // changes size or the phone rotates, work out the zoom levels again.
+        this.scale.on('resize', this.layoutCamera, this);
+        this.events.once('shutdown', () => this.scale.off('resize', this.layoutCamera, this));
+    }
+
+    // The three zoom levels for a screen of this size (in CSS pixels):
+    //   min      = "whole map": all of WORLD_VIEW fits on screen
+    //   default  = the starting framing
+    //   max      = "close"
+    zoomLevels (width, height)
+    {
+        const portrait = height >= width;
+
+        let byDefault = portrait
+            ? width / (ZOOM.portraitTilesAcross * 64)
+            : Math.min(width / (ZOOM.landscapeTilesAcross * 64), height / (ZOOM.landscapeRowsTall * 32));
+
+        byDefault = Math.min(byDefault, ZOOM.defaultMax);
+
+        const viewW = WORLD_VIEW.right - WORLD_VIEW.left;
+        const viewH = WORLD_VIEW.bottom - WORLD_VIEW.top;
+        const min = Math.max(Math.min(width / viewW, height / viewH), width / MAX_VIEW_W);
+        const max = Math.max(Math.min(Math.min(width, height) / (ZOOM.closeTilesAcross * 64), ZOOM.closeMax), byDefault);
+
+        return { min, default: Phaser.Math.Clamp(byDefault, min, max), max };
+    }
+
+    // Called at start-up and on every resize / rotation.
+    layoutCamera ()
+    {
+        const cam = this.cameras.main;
+        const { width, height } = this.scale;
+
+        cam.setSize(width, height);
+
+        this.zoom = this.zoomLevels(width, height);
+        this.zoomTarget = Phaser.Math.Clamp(this.zoom.default * this.zoomFactor, this.zoom.min, this.zoom.max);
+
+        cam.setZoom(this.zoomTarget);
+        this.frameCamera();
+    }
+
+    // Ask for a new zoom (from pinch or wheel). It is kept between the
+    // "whole map" and "close" levels. instant = skip the easing.
+    setZoom (zoom, instant = false)
+    {
+        this.zoomTarget = Phaser.Math.Clamp(zoom, this.zoom.min, this.zoom.max);
+        this.zoomFactor = this.zoomTarget / this.zoom.default;
+
+        if (instant)
+        {
+            this.cameras.main.setZoom(this.zoomTarget);
+            this.frameCamera();
+        }
+    }
+
+    // Each frame: ease the camera zoom towards the target.
+    updateZoom ()
+    {
+        const cam = this.cameras.main;
+
+        if (Math.abs(cam.zoom - this.zoomTarget) > 0.0005)
+        {
+            cam.setZoom(cam.zoom + (this.zoomTarget - cam.zoom) * ZOOM.smoothing);
+            this.frameCamera();
+        }
+    }
+
+    // Bounds and follow offset depend on how much of the world is in view,
+    // so they are updated whenever the zoom changes.
+    frameCamera ()
+    {
+        const cam = this.cameras.main;
+        const viewW = cam.width / cam.zoom;
+        const viewH = cam.height / cam.zoom;
+        const portrait = cam.height >= cam.width;
+
+        // Keep the avatar a little below the centre of the screen.
+        const below = portrait ? FOLLOW_BELOW_CENTRE.portrait : FOLLOW_BELOW_CENTRE.landscape;
+
+        cam.setFollowOffset(0, viewH * below);
+
+        // Bounds stop the camera scrolling far past the edges of the square.
+        // If the view is bigger than the area in one direction, widen the
+        // bounds so the square stays centred (and vertically, give most of the
+        // spare room to the sky).
+        let x = WORLD_VIEW.left;
+        let y = WORLD_VIEW.top;
+        let w = WORLD_VIEW.right - WORLD_VIEW.left;
+        let h = WORLD_VIEW.bottom - WORLD_VIEW.top;
+
+        if (viewW > w) { x -= (viewW - w) / 2; w = viewW; }
+        if (viewH > h) { y -= (viewH - h) * SPARE_HEIGHT_ABOVE; h = viewH; }
+
+        cam.setBounds(x, y, w, h);
     }
 
     // ---- Every frame ------------------------------------------------------------------------
@@ -525,6 +733,7 @@ export class Game extends Phaser.Scene
             cat.img.setFlipX(cat.walker.facingLeft);
         }
 
+        this.updateZoom();
         this.updateOccluders();
         this.updateGulls(time, delta);
         this.updateShimmer(time);

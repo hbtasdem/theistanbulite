@@ -71,8 +71,8 @@ export function bakeAllTextures (scene, map)
 
     bake(scene, 'highlight', Draw.HIGHLIGHT_BOUNDS, g => Draw.drawHighlight(g));
 
-    // Gradients are baked small and stretched: the bands blend smoothly.
-    bake(scene, 'sky', { left: 0, top: 0, width: 4, height: 256 }, g => Draw.drawVerticalGradient(g, 4, 256, Draw.SKY_STOPS));
+    // The sea gradient is baked small and stretched: the bands blend smoothly.
+    // (The sky gradient is baked by the Sky scene.)
     bake(scene, 'sea', { left: 0, top: 0, width: 4, height: 256 }, g => Draw.drawVerticalGradient(g, 4, 256, Draw.SEA_STOPS));
     bake(scene, 'sun', Draw.SUN_BOUNDS, g => Draw.drawSun(g));
     bake(scene, 'sun-path', Draw.SUN_PATH_BOUNDS, g => Draw.drawSunPath(g));

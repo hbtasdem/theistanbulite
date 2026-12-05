@@ -3,8 +3,17 @@
 <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- viewport-fit=cover + no user scaling: the game handles its own scaling on phones -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!--
+        Phone-friendly viewport:
+        - viewport-fit=cover lets the game draw under the notch and home bar
+          (the UI keeps clear of them using the CSS safe-area insets)
+        - no user scaling, so taps and pinches never zoom the page
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2a1d2e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="/style.css">
     <title>The Istanbulite – Galata Tower spike</title>
 </head>
