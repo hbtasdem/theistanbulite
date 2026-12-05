@@ -57,6 +57,7 @@ const GULL_EDGE := Color("6f7f90")
 const RUNWAY := Color("5a5f6b")
 const WING := Color("dfe3ea")
 const CABIN_WALL := Color("ede7dd")
+const WASH := Color("cfe6f7")   # bright morning light: the same blue as the 3D cabin windows
 const FRAME_INNER := Color("cfc6b8")
 const FRAME_OUTER := Color("b9afa3")
 
@@ -116,6 +117,7 @@ var _time := 0.0        # seconds since shown (for gulls, glints, clouds)
 var _shake_time := 0.0
 var _shake_strength := 0.0
 var _closable := false
+var _wash := 0.0        # 0..1: the view washing out to plain light (see pull_out)
 var _title: Label
 var _close_hint: Label
 
@@ -188,15 +190,18 @@ func play_landing() -> void:
 	await get_tree().create_timer(0.4).timeout
 
 
-# Shrink and fade the window away, so the cabin behind it shows ("pull out").
+# Fade the window close-up away, so the 3D cabin behind it shows. Two steps:
+#   1. the view washes out to plain morning light (the 3D window's colour),
+#   2. then the wall and that light fade away, revealing the real cabin.
+# Step 1 matters: if the city were still drawn while fading, the parts
+# hidden under the wall would show through. Use with `await`.
 func pull_out(seconds: float) -> void:
-	pivot_offset = size / 2.0
-	var tween := create_tween().set_parallel()
-	tween.tween_property(self, "scale", Vector2(0.3, 0.3), seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(self, "modulate:a", 0.0, seconds * 0.8).set_delay(seconds * 0.2)
+	var tween := create_tween()
+	tween.tween_property(self, "_wash", 1.0, seconds * 0.4).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(self, "modulate:a", 0.0, seconds * 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
 	visible = false
-	scale = Vector2.ONE
+	_wash = 0.0
 
 
 # Show the parked view (after landing) until the player taps to close.
@@ -207,6 +212,7 @@ func open_for_looking() -> void:
 	runway = 1.0
 	bank = 0.0
 	scale = Vector2.ONE
+	_wash = 0.0
 	modulate.a = 0.0
 	visible = true
 	_close_hint.visible = true
@@ -229,11 +235,8 @@ func _gui_input(event: InputEvent) -> void:
 	if not _closable:
 		return
 	_closable = false
-	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.3)
-	await tween.finished
-	visible = false
 	_close_hint.visible = false
+	await pull_out(0.4)   # the same wash-and-fade as after landing, just quicker
 	closed.emit()
 
 
@@ -285,8 +288,29 @@ func _draw() -> void:
 		shake_offset = Vector2(randf_range(-s, s), randf_range(-s, s))
 
 	# --- The outside world, drawn around the window's centre (0, 0), tilted
-	# by the bank and shaken by touchdown ---
-	draw_set_transform(win.get_center() + shake_offset, bank, Vector2.ONE)
+	# by the bank and shaken by touchdown. Skipped once fully washed out. ---
+	if _wash < 1.0:
+		draw_set_transform(win.get_center() + shake_offset, bank, Vector2.ONE)
+		_draw_world(win)
+	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
+
+	# --- Bright light washing over the view (only during pull_out) ---
+	if _wash > 0.0:
+		draw_colored_polygon(_window_shape(win), Color(WASH, _wash))
+
+	# --- The cabin wall around the window (with an oval hole) ---
+	_draw_wall_with_hole(win)
+	var frame := _window_shape(win, 10)
+	frame.append(frame[0])
+	draw_polyline(frame, FRAME_INNER, 22.0, true)
+	var outer := _window_shape(win, 26)
+	outer.append(outer[0])
+	draw_polyline(outer, FRAME_OUTER, 8.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Everything outside the window, back to front.
+func _draw_world(win: Rect2) -> void:
 	var view := Rect2(-win.size * 0.75, win.size * 1.5)   # a bit bigger than the window
 	# High up we look down on lots of water; lower down the shore rises.
 	var horizon := lerpf(-win.size.y * 0.2, win.size.y * 0.04, descent)
@@ -306,17 +330,6 @@ func _draw() -> void:
 	_draw_runway(view, win)
 	_draw_wing(win)
 	_draw_gulls(win)
-	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
-
-	# --- The cabin wall around the window (with an oval hole) ---
-	_draw_wall_with_hole(win)
-	var frame := _window_shape(win, 10)
-	frame.append(frame[0])
-	draw_polyline(frame, FRAME_INNER, 22.0, true)
-	var outer := _window_shape(win, 26)
-	outer.append(outer[0])
-	draw_polyline(outer, FRAME_OUTER, 8.0, true)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # A quad with a colour at the top and another at the bottom (a gradient).

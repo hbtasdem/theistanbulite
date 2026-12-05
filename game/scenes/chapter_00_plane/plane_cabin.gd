@@ -21,7 +21,7 @@
 # which way you look. Scene tree (see plane_cabin.tscn):
 #   PlaneCabin
 #   ├── Cabin         cabin_3d.gd      the 3D greybox cabin, built in code
-#   ├── Sun           warm evening light coming through the left windows
+#   ├── Sun           soft morning light coming through the left windows
 #   ├── Environment   background colour and soft ambient light
 #   ├── Eyes          the Camera3D: what the player sees
 #   ├── Hotspots      (CanvasLayer) tappable rings/hints over 3D objects
@@ -225,7 +225,10 @@ func _play_opening() -> void:
 
 	await window_view.play_landing()
 
-	window_view.pull_out(1.4)
+	# First the window close-up fades away while we're still leaning at
+	# the real (3D) window, then we sit back in our seat. Doing these one
+	# after the other means the close-up never floats over the moving cabin.
+	await window_view.pull_out(0.9)
 	await _move_eyes("seated", 2.4)
 
 	hud.visible = true

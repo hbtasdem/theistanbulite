@@ -1,7 +1,7 @@
 # cabin_3d.gd
 # ---------------------------------------------------------------------------
 # Builds the plane cabin in 3D out of plain boxes (greybox): floor, walls
-# with glowing golden-hour windows, seats, overhead bins, the door, the jet
+# with windows glowing with soft morning light, seats, overhead bins, the door, the jet
 # bridge outside it, a few calm passengers and Elif, the flight attendant.
 #
 # Units are METRES. Directions, looking from the back of the plane:
@@ -55,7 +55,7 @@ const FLOOR := Color("cfc6b8")
 const CARPET := Color("8c7fa0")
 const WALL := Color("ede7dd")
 const CEILING_COLOR := Color("f4f0e8")
-const WINDOW_GLOW := Color("ffc87a")
+const WINDOW_GLOW := Color("cfe6f7")   # morning sky blue, to match the window view
 const SEAT := Color("5e6e8c")
 const HEADREST := Color("8796b3")
 const BIN := Color("e6e0d6")
@@ -117,7 +117,7 @@ func _build_shell() -> void:
 	_box(Vector3(WIDTH, CEILING, 0.1), Vector3(WIDTH / 2.0, CEILING / 2.0, FRONT_Z - 0.05), WALL.darkened(0.05))
 	_box(Vector3(WIDTH, CEILING, 0.1), Vector3(WIDTH / 2.0, CEILING / 2.0, BACK_Z + 0.05), WALL.darkened(0.05))
 
-	# Windows: one per row on both walls, glowing with evening light.
+	# Windows: one per row on both walls, glowing with morning light.
 	for row in ROW_COUNT:
 		var z := row_z(row) - 0.1
 		_box(Vector3(0.02, 0.36, 0.26), Vector3(0.01, 1.15, z), WINDOW_GLOW, true)
