@@ -49,6 +49,14 @@ func _default_data() -> Dictionary:
 		"visited_locations": [],    # location ids, e.g. "galata_tower"
 		"music_volume": 0.8,        # 0.0 (off) to 1.0 (full)
 		"sfx_volume": 0.8,
+
+		# The player's look: colour numbers from the palettes in person.gd.
+		"avatar": { "hair": 0, "top": 0, "bag": 0 },
+
+		# Chapter 0 (the plane) progress, so the app can resume mid-chapter.
+		# Steps, in order: "landing", "seated", "standing", "welcomed", "done"
+		"chapter_00_step": "landing",
+		"chapter_00_freshened": false,   # has the player used the overhead bin?
 	}
 
 
