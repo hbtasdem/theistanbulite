@@ -1,0 +1,33 @@
+# .gitignore lists files Git should never track (generated or private files).
+
+# --- Godot -------------------------------------------------------------------
+# Godot's cache folder. Godot rebuilds it automatically when you open the
+# project, so it never needs to be in Git. (It also holds export passwords.)
+.godot/
+
+# Leftover import folder from Godot 3 projects.
+# NOTE: in Godot 4 the small "*.import" files that sit NEXT to your assets
+# (for example hero.png.import) hold your import settings and SHOULD be
+# committed, so we deliberately do not ignore them here.
+.import/
+
+# Android build template that Godot can install into the project.
+/game/android/
+
+# --- Export builds -----------------------------------------------------------
+# Put exported builds in game/builds/ (or game/exports/) so they stay out of Git.
+/game/builds/
+/game/exports/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.dmg
+
+# --- Operating system junk -----------------------------------------------------
+.DS_Store
+Thumbs.db
+
+# --- Editors -------------------------------------------------------------------
+.vscode/
+.idea/
