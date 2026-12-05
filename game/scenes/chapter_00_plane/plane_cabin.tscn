@@ -1,40 +1,51 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/safe_area_container.gd" id="1_safe"]
+[ext_resource type="Script" path="res://scenes/chapter_00_plane/plane_cabin.gd" id="1_flow"]
+[ext_resource type="Script" path="res://scenes/chapter_00_plane/cabin_3d.gd" id="2_cabin"]
+[ext_resource type="Script" path="res://scenes/chapter_00_plane/cabin_hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scenes/chapter_00_plane/window_view.gd" id="4_window"]
 
-[node name="PlaneCabin" type="Control"]
+[sub_resource type="Environment" id="Environment_cabin"]
+background_mode = 1
+background_color = Color(0.105882, 0.0862745, 0.164706, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.96, 0.92, 0.96, 1)
+ambient_light_energy = 1.0
+
+[node name="PlaneCabin" type="Node3D"]
+script = ExtResource("1_flow")
+
+[node name="Cabin" type="Node3D" parent="."]
+script = ExtResource("2_cabin")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.7, -1.92, 0)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 0.8
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cabin")
+
+[node name="Eyes" type="Camera3D" parent="."]
+keep_aspect = 0
+fov = 75.0
+near = 0.03
+
+[node name="Hotspots" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 5
+script = ExtResource("3_hud")
+
+[node name="WindowLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="WindowView" type="Control" parent="WindowLayer"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-
-[node name="Background" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.96, 0.91, 0.82, 1)
-
-[node name="SafeArea" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1_safe")
-
-[node name="ChapterTitle" type="Label" parent="SafeArea"]
-layout_mode = 2
-size_flags_vertical = 1
-theme_override_colors/font_color = Color(0.11372549, 0.13725491, 0.2509804, 1)
-theme_override_font_sizes/font_size = 44
-text = "Chapter 0: Landing in Istanbul"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
+script = ExtResource("4_window")

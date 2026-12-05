@@ -1,102 +1,87 @@
-extends Node
-## SceneRouter: changes scenes with a soft fade.
-##
-## This script is an "autoload", so any script can call:
-##     SceneRouter.go_to("res://scenes/chapter_00_plane/plane_cabin.tscn")
-##
-## How it works:
-##   1. A full-screen colored rectangle sits on a CanvasLayer drawn on top
-##      of everything else. Normally it is fully transparent.
-##   2. go_to() fades the rectangle in, swaps the scene, then fades it out.
-##   3. While fading, the rectangle catches every tap, so a player who taps
-##      twice can't trigger a button in the old or new scene by accident.
-##
-## Tip: for game-world taps, use _unhandled_input() in your scripts (not
-## _input()). Taps the overlay catches never reach _unhandled_input().
+# scene_router.gd  (autoload name: SceneRouter)
+# ---------------------------------------------------------------------------
+# Changes scenes with a soft fade. Use it instead of
+# get_tree().change_scene_to_file() everywhere:
+#
+#     SceneRouter.change_scene("res://scenes/chapter_00_plane/plane_cabin.tscn")
+#
+# How it works: this node is a CanvasLayer drawn on top of everything
+# (layer 100). It holds one full-screen "curtain" ColorRect that is normally
+# invisible. To change scenes we:
+#   1. fade the curtain in   (screen goes dark)
+#   2. swap the scene behind it
+#   3. fade the curtain out  (new scene appears)
+#
+# While this happens, all input is switched off, so a quick double tap can't
+# press a button twice or start a second scene change.
+# ---------------------------------------------------------------------------
+extends CanvasLayer
 
-## Emitted when a fade starts (the screen begins to darken).
-signal transition_started(path: String)
-## Emitted when the new scene is fully visible again.
-signal transition_finished(path: String)
+const FADE_SECONDS := 0.4
+# The same night blue as the boot splash, so it feels soft rather than black.
+const CURTAIN_COLOR := Color(0.105882, 0.0862745, 0.164706)
 
-## How long each half of the fade takes, in seconds.
-const FADE_DURATION := 0.35
-## The fade color: a deep Istanbul-night blue rather than harsh black.
-const FADE_COLOR := Color("1d2340")
-## CanvasLayers with a higher layer number are drawn on top.
-## 100 keeps the fade above any game UI we add later.
-const FADE_LAYER := 100
-
-var _layer: CanvasLayer
-var _overlay: ColorRect
-var _is_transitioning := false
+var _curtain: ColorRect
+var _is_changing := false
 
 
 func _ready() -> void:
-	# Keep fading even if the game is paused (for example by a pause menu).
+	layer = 100   # higher layers are drawn on top; 100 leaves room below
+	# Keep working even if the game is paused (e.g. a pause menu changes scene).
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	# Build the overlay in code, so the autoload needs no scene file.
-	_layer = CanvasLayer.new()
-	_layer.layer = FADE_LAYER
-	add_child(_layer)
-
-	_overlay = ColorRect.new()
-	_overlay.color = FADE_COLOR
-	_overlay.modulate.a = 0.0  # start fully transparent
-	# Stretch the rectangle over the whole screen, whatever its size.
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# IGNORE = taps pass straight through while we're not fading.
-	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(_overlay)
+	_curtain = ColorRect.new()
+	_curtain.name = "Curtain"
+	_curtain.color = CURTAIN_COLOR
+	_curtain.modulate.a = 0.0                             # start invisible
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE   # let taps through
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT) # cover the screen
+	add_child(_curtain)
 
 
-## True while a fade is running. Other scripts can check this.
-func is_transitioning() -> bool:
-	return _is_transitioning
+# True while a fade is running. Other scripts can check this if needed.
+func is_changing() -> bool:
+	return _is_changing
 
 
-## Fades out, switches to the scene at `path`, and fades back in.
-## Calls made while a fade is already running are ignored.
-func go_to(path: String) -> void:
-	if _is_transitioning:
-		return
+# Fade out, switch to the scene at `path`, fade back in.
+func change_scene(path: String) -> void:
+	if _is_changing:
+		return   # already on the way somewhere: ignore the extra request
 	if not ResourceLoader.exists(path):
-		push_error("SceneRouter: scene not found: %s" % path)
+		push_error("SceneRouter: no scene at '%s'" % path)
 		return
 
-	_is_transitioning = true
-	transition_started.emit(path)
-	_block_input(true)
+	_is_changing = true
+	_set_input_blocked(true)
 
-	# 1. Fade to color.
-	await _fade_to(1.0)
+	await _fade_curtain_to(1.0)
 
-	# 2. Swap scenes. Godot does the swap at the end of the frame, and
-	#    emits `scene_changed` once the new scene is ready.
 	var error := get_tree().change_scene_to_file(path)
 	if error == OK:
+		# The swap happens at the end of the frame; wait until it's done.
 		await get_tree().scene_changed
 	else:
-		push_error("SceneRouter: could not change to %s (error %d)" % [path, error])
+		push_error("SceneRouter: could not load '%s' (error %d)" % [path, error])
 
-	# 3. Fade back in to show the new scene.
-	await _fade_to(0.0)
+	await _fade_curtain_to(0.0)
 
-	_block_input(false)
-	_is_transitioning = false
-	transition_finished.emit(path)
+	_set_input_blocked(false)
+	_is_changing = false
 
 
-## Animates the overlay's transparency to `target_alpha` (0 = clear, 1 = solid).
-func _fade_to(target_alpha: float) -> void:
+# Smoothly animate the curtain's opacity (0 = invisible, 1 = solid).
+func _fade_curtain_to(alpha: float) -> void:
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(_overlay, "modulate:a", target_alpha, FADE_DURATION)
+	tween.tween_property(_curtain, "modulate:a", alpha, FADE_SECONDS)
 	await tween.finished
 
 
-## STOP = the overlay "eats" taps and clicks so nothing underneath gets them.
-## IGNORE = taps go through to the scene as normal.
-func _block_input(blocked: bool) -> void:
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP if blocked else Control.MOUSE_FILTER_IGNORE
+# Two layers of protection:
+#   - the curtain catches taps on screen (so buttons below can't be pressed)
+#   - the whole game window ignores input events (also stops scripts that
+#     read input directly in _input or _unhandled_input)
+func _set_input_blocked(blocked: bool) -> void:
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP if blocked else Control.MOUSE_FILTER_IGNORE
+	get_tree().root.set_disable_input(blocked)

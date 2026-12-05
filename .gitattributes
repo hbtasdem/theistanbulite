@@ -1,35 +1,27 @@
-# .gitattributes tells Git how to treat certain kinds of files.
-
-# --- Line endings -------------------------------------------------------------
-# Godot's text files (.gd, .tscn, .tres, .godot) use LF line endings.
-# This keeps them consistent between Mac, Windows and Linux.
-* text=auto eol=lf
-
-# --- Git LFS (Large File Storage) -------------------------------------------
-# Big binary files (images, sounds, fonts, art sources) are stored with Git LFS.
-# Git then only keeps a small "pointer" in the history, so the repo stays fast.
-# Run `git lfs install` once on your computer before working with these files.
+# Git LFS (Large File Storage)
+# ---------------------------------------------------------------------------
+# Images, sounds, fonts and art source files are big binary files. Git is
+# bad at storing many versions of them, so we hand them to Git LFS: the repo
+# keeps a tiny "pointer" and the real file lives in LFS storage.
+#
+# Every teammate needs Git LFS installed once: `brew install git-lfs`, then
+# `git lfs install`. The matching is case-insensitive ([pP][nN][gG]) so that
+# "Photo.PNG" from a camera is caught too.
+# ---------------------------------------------------------------------------
 
 # Images
-*.png filter=lfs diff=lfs merge=lfs -text
-*.jpg filter=lfs diff=lfs merge=lfs -text
-*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.[pP][nN][gG]                   filter=lfs diff=lfs merge=lfs -text
+*.[jJ][pP][gG]                   filter=lfs diff=lfs merge=lfs -text
 
 # Audio
-*.wav filter=lfs diff=lfs merge=lfs -text
-*.ogg filter=lfs diff=lfs merge=lfs -text
-*.mp3 filter=lfs diff=lfs merge=lfs -text
+*.[wW][aA][vV]                   filter=lfs diff=lfs merge=lfs -text
+*.[oO][gG][gG]                   filter=lfs diff=lfs merge=lfs -text
+*.[mM][pP]3                      filter=lfs diff=lfs merge=lfs -text
 
 # Fonts
-*.ttf filter=lfs diff=lfs merge=lfs -text
-*.otf filter=lfs diff=lfs merge=lfs -text
+*.[tT][tT][fF]                   filter=lfs diff=lfs merge=lfs -text
+*.[oO][tT][fF]                   filter=lfs diff=lfs merge=lfs -text
 
-# Art source files
-*.aseprite filter=lfs diff=lfs merge=lfs -text
-*.psd filter=lfs diff=lfs merge=lfs -text
-
-# --- Exception: the old Phaser spike ------------------------------------------
-# spike-phaser/ was committed before LFS was set up, so its images live in
-# normal Git. This line keeps Git from complaining that they "should have been
-# pointers". Rules lower in the file win over rules higher up.
-spike-phaser/** -filter -diff -merge
+# Art source files (Aseprite, Photoshop)
+*.[aA][sS][eE][pP][rR][iI][tT][eE] filter=lfs diff=lfs merge=lfs -text
+*.[pP][sS][dD]                   filter=lfs diff=lfs merge=lfs -text

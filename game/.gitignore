@@ -1,0 +1,28 @@
+# Files Git should NOT track. All of these are generated, so they can be
+# rebuilt at any time and would only fill the repo with junk.
+
+# Godot's cache: imported textures, shader caches, editor layout and so on.
+# Godot rebuilds it automatically when you open the project.
+.godot/
+
+# Godot 3's old import cache folder (just in case an old asset brings one).
+# NOTE: the "*.import" FILES next to each asset (e.g. icon.svg.import) are
+# NOT ignored on purpose. In Godot 4 they hold the import settings you chose
+# (filtering, compression...), and Godot's docs say to commit them.
+.import/
+
+# Export builds: the finished app files you make with Project > Export.
+# Export them into the builds/ folder.
+/builds/
+*.apk
+*.aab
+*.ipa
+*.pck
+*.wasm
+*.zip
+
+# Android build template (Project > Install Android Build Template).
+/android/
+
+# macOS Finder junk.
+.DS_Store

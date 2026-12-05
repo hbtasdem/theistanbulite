@@ -1,111 +1,197 @@
-# The Istanbulite (Godot project)
+# The Istanbulite: game project
 
-A cozy isometric mobile game for iOS and Android that turns a Turkish Airlines layover at Istanbul Airport (IST) into a journey through Istanbul. Built with **Godot 4.7**, **GDScript** and the **Compatibility** renderer.
+A cozy isometric mobile game for iOS and Android, built with **Godot 4.7**
+(GDScript, Compatibility renderer). Open this `game/` folder in Godot.
 
-Open this `game/` folder in Godot (Import > select `game/project.godot`) and press **F5** (Mac: **Cmd+B**) to run. You should see "The Istanbulite", then a soft fade into "Chapter 0: Landing in Istanbul".
-
-## Our five design pillars
+## Design pillars
 
 Every feature should pass these five checks:
 
-1. **Never make anyone miss a flight.** Gate times and boarding always come first. The game nudges people toward their gate, never away from it.
-2. **Playable in 60 seconds.** No long intros, sign-ups or splash screens. A tired traveler should be playing within a minute.
-3. **Cozy, not grindy.** No timers that punish, no endless chores. Short, kind, satisfying moments.
-4. **Real Istanbul, real tips.** Places, food and advice are true and useful on an actual trip.
-5. **Beautiful enough to share.** Every screen should look good in a screenshot.
+1. **Never make anyone miss a flight.** Players may really be on a layover.
+   Show time clearly, warn early, and never trap them in something they
+   can't leave.
+2. **Playable in 60 seconds.** From tapping the icon to doing something fun
+   in under a minute. Short loading, short intros, no long tutorials.
+3. **Cozy, not grindy.** No pressure, no punishing timers, no repeating chores
+   for rewards. Players come back because they enjoy it, not because they must.
+4. **Real Istanbul, real tips.** Real places, real history, and advice
+   that works on the actual trip.
+5. **Beautiful enough to share.** Every screen should be one a player would
+   happily screenshot and send to a friend.
 
 ## Folder structure
 
 ```
 game/
-├── project.godot          Project settings (open this file in Godot)
-├── scenes/                Everything you can "go to" in the game
-│   ├── boot/              First scene: loads the save, then fades to chapter 0
-│   └── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
-├── scripts/               Reusable code (not tied to one scene)
-│   ├── autoloads/         Global helpers Godot keeps alive all game long
-│   ├── components/        Small reusable behaviours (e.g. "tappable", "walker")
-│   └── ui/                Reusable UI scripts (e.g. SafeAreaContainer)
-├── assets/                Imported files (stored with Git LFS)
-│   ├── art/
-│   ├── audio/music/
-│   ├── audio/sfx/
-│   └── fonts/
-├── data/                  Game content as JSON, so it's easy to edit
+├── project.godot        Project settings (edit via Project > Project Settings)
+├── scenes/              Everything you can "go to", one folder per area
+│   ├── boot/            Boot: the first scene; shows the title, then moves on
+│   ├── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
+│   └── chapter_01_arrival/  Placeholder "Arrival hall (coming next)"
+├── scripts/             Code that is shared by many scenes
+│   ├── autoloads/       Always-present helpers (see "Autoloads" below)
+│   ├── components/      Reusable world pieces: Interactable, GridWalker,
+│   │                    FollowCamera, Person, Person3D
+│   ├── ui/              Reusable UI: SafeAreaContainer, DialogueBox,
+│   │                    FreshenUpScreen
+│   └── utils/           Helpers with no node of their own (Iso maths)
+├── assets/              Files made outside Godot (stored with Git LFS)
+│   ├── art/             Sprites, tiles, backgrounds
+│   ├── audio/music/     Music tracks
+│   ├── audio/sfx/       Sound effects
+│   └── fonts/           Font files
+├── data/                Game content as JSON, so it can change without code
 │   ├── quests/
 │   ├── dialogue/
 │   └── locations/
-└── ui/                    Reusable UI scenes and themes (menus, buttons, popups)
+└── ui/                  Shared UI scenes and theme.tres (font size, buttons)
 ```
 
-Simple rules:
+**Rules of thumb**
 
-- **New chapter?** Add a folder like `scenes/chapter_01_airport/`.
-- **Script used by one scene only?** Keep it next to that scene (like `scenes/boot/boot.gd`).
-- **Script used in many places?** Put it in `scripts/`.
-- **Empty folders** hold a `.gitkeep` file, because Git doesn't save empty folders. Delete it once the folder has real files.
+- A script that belongs to **one** scene lives **next to that scene**
+  (like `scenes/boot/boot.gd`). Code used by **several** scenes goes in
+  `scripts/`.
+- A new chapter gets a new folder: `scenes/chapter_01_airport/`, and so on.
+- Use `snake_case` for file and folder names (`plane_cabin.tscn`).
+- Empty folders contain a `.gitkeep` file only so Git keeps them (Git
+  ignores empty folders). Delete it once real files are in the folder.
 
-## Autoloads (global helpers)
+## Autoloads
 
-Find them in **Project > Project Settings > Globals > Autoload**. Any script can use them by name.
+Autoloads are created once when the game starts and stay alive across scene
+changes. Any script can use them by name.
 
-### GameState (`scripts/autoloads/game_state.gd`)
+| Name          | File                                  | What it does |
+|---------------|---------------------------------------|--------------|
+| `GameState`   | `scripts/autoloads/game_state.gd`     | Holds player data in `GameState.data`, saves to `user://save.json`. |
+| `SceneRouter` | `scripts/autoloads/scene_router.gd`   | `SceneRouter.change_scene(path)` fades out, swaps scene, fades in. |
+| `AudioManager`| `scripts/autoloads/audio_manager.gd`  | `AudioManager.play_sfx("seatbelt_ding")`, `play_loop` / `stop_loop`. |
+| `Dialogue`    | `scripts/autoloads/dialogue.gd`       | `await Dialogue.play(file, conversation_id)` shows a conversation. |
 
-Holds all the player's data in one dictionary and saves it as JSON.
+**GameState and saving**
 
-```gdscript
-GameState.data["player_name"] = "Ayşe"
-GameState.save_game()            # writes user://save.json
-GameState.load_game()            # reads it back (Boot already does this)
-GameState.reset()                # start a brand-new player
-```
+- `GameState.save_game()` writes the save; the game also saves by itself
+  when the app goes to the background.
+- Every save has a `save_version`. When you change what is saved, raise
+  `SAVE_VERSION` and add an upgrade step in `_migrate()`.
+- A missing, broken or unreadable save never crashes the game: it starts
+  fresh, and a broken file is kept as `save.broken.json`.
+- To find the save on your Mac: **Project > Open User Data Folder**.
 
-- The save has a `save_version`. If you change what's saved, increase `SAVE_VERSION` and add an upgrade step in `_migrate()`.
-- If the save file is missing or broken, the game starts fresh instead of crashing. A broken file is kept as `save.broken.json` for debugging.
-- The game also saves automatically when the app closes or goes to the background.
-- On a Mac, the save is in `~/Library/Application Support/Godot/app_userdata/The Istanbulite/`.
+**SceneRouter**
 
-### SceneRouter (`scripts/autoloads/scene_router.gd`)
+- Always change scenes through `SceneRouter.change_scene(...)`, never with
+  `get_tree().change_scene_to_file(...)` directly, so every change fades.
+- Input is blocked during the fade, so a double tap can't fire twice.
 
-Changes scenes with a soft fade.
+**AudioManager (sound hooks)**
 
-```gdscript
-SceneRouter.go_to("res://scenes/chapter_00_plane/plane_cabin.tscn")
-```
+- Code asks for sounds by name. The file is looked up as
+  `assets/audio/sfx/<name>.ogg` (or `.wav`, `.mp3`). Until it exists, the
+  Output panel prints `[sound placeholder] <name>` instead.
+- To add a real sound, drop a file with that exact name into
+  `assets/audio/sfx/`. No code changes needed.
+- Names used so far: `engine_hum` (loop), `touchdown`, `seatbelt_ding`,
+  `stand_up`, `bin_open`, `ui_tap`.
 
-- The fade is a full-screen rectangle on a `CanvasLayer` (layer 100), drawn on top of everything.
-- While it fades, it blocks taps, so a double tap can't press a button twice. Extra `go_to()` calls during a fade are ignored.
-- For taps in the game world, use `_unhandled_input()` rather than `_input()`, so the fade can block them too.
+**Dialogue**
 
-## Safe area (notches and home bars)
+- Conversations live in JSON files in `data/dialogue/`, never in code.
+  The format is explained at the top of `scripts/autoloads/dialogue.gd`;
+  `data/dialogue/chapter_00.json` is a working example with choices.
+- A typo in a file (missing step, broken JSON) is reported in the Output
+  panel and ends the conversation. It never crashes the game.
 
-`scripts/ui/SafeAreaContainer` keeps UI away from the notch, camera hole and home bar using `DisplayServer.get_display_safe_area()`.
+## Reusable building blocks
 
-- Put buttons and text **inside** a SafeAreaContainer.
-- Put backgrounds **outside** it, so they still fill the screen edge to edge.
-- Real safe areas only exist on phones. To preview one on your Mac, select the SafeArea node and tick **Simulate Notch On Desktop** in the Inspector.
+- **Interactable** (`scripts/components/interactable.gd`): makes something
+  tappable. It shows a soft pulsing ring while `enabled`; `set_hinted(true)`
+  adds a bouncing arrow and a short label. `approach_cells` are the tiles
+  the player walks to before it's used. The scene listens to `tapped`.
+  In 3D scenes, put it in a CanvasLayer and set `anchor_3d` to a 3D node:
+  the ring then sits on top of that object on screen.
+- **GridWalker** (`scripts/components/grid_walker.gd`): add it to a node
+  to make that node walk an `AStarGrid2D` with pathfinding. Solid cells
+  (seats, people) are walked around.
+- **FollowCamera** (`scripts/components/follow_camera.gd`): follows a node,
+  stays inside `bounds`, and can keep a second node (`also_show`) in view.
+- **Person** (`scripts/components/person.gd`): the greybox 2D character,
+  plus the avatar options: skin tones, colours and accessories (only ever
+  add new ones at the END of a list, so saved numbers stay valid).
+- **Person3D** (`scripts/components/person_3d.gd`): the same idea in 3D,
+  built from capsules and spheres, standing or seated.
 
-See `scenes/chapter_00_plane/plane_cabin.tscn` for an example.
+## Chapter 0: Landing in Istanbul (first-person greybox)
 
-## Project settings (and why)
+Plain shapes and flat colours: it's about layout, flow and feel, not looks.
+You see the cabin through your own eyes: a simple 3D scene built from
+boxes (`scenes/chapter_00_plane/cabin_3d.gd`, with a map of the cabin at
+the top). The flow lives in `plane_cabin.gd`; the camera glides between
+named "poses" (seated, at the bin, in the aisle, in front of Elif...).
+
+1. **Window view** (about 10 seconds): a morning-blue sky, and Istanbul
+   appears in layers as you descend: the Bosphorus with ferries, hills of
+   little red-roofed houses, looping seagulls, then the Bosphorus Bridge,
+   a waterfront palace and a distant mosque.
+   Touchdown (shake + sound hook), then you pull back from the window to
+   your seat (row 8, window seat). The `REVEAL_*` timings at the top of
+   `window_view.gd` control when each layer fades in.
+2. **Seatbelt sign** dings off after a short pause, then "Tap to stand up".
+3. **Overhead bin**: you step into your aisle and look up; your bin door
+   glows. Tapping it opens the Freshen up screen (skin, hair, top, bag,
+   accessory), saved in `GameState.data["avatar"]`.
+4. **Elif**: you face down the aisle. Tap her (or anywhere) and you walk
+   straight to her (about 7.5 s, `WALK_SECONDS`). She welcomes you
+   (dialogue from JSON).
+5. **Door** slides open and you turn towards it. Tap it to walk out over
+   the jet bridge to the placeholder arrival hall.
+
+Only five other passengers are on board, so the cabin feels calm.
+Progress is saved after every step in `GameState.data["chapter_00_step"]`
+(`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
+where it left off. The arrival hall's **Replay Chapter 0** button resets it.
+
+### Planned (not built yet): "fits"
+
+Outfits will replace the colour rows on the Freshen up screen. It's
+cosmetic only, so no game logic changes. The plan:
+
+- A data file, `data/outfits.json`: a list of fits, each with an `id`, a
+  name ("Bosphorus breeze", "Airport comfy"...) and the parts it uses
+  (top, bottom, shoes, bag, accessory).
+- The avatar save gets a `"fit": "<id>"` key next to `skin` and `hair`
+  (skin and hair stay separate choices). Raise `SAVE_VERSION` then, and
+  turn old colour choices into the closest fit in `_migrate()`.
+- Freshen up shows fits as big cards to swipe through, instead of rows.
+- Person / Person3D read the fit's parts instead of single colours.
+
+## Phone screen setup
+
+These are set in `project.godot` (Godot removes comments from that file, so
+they're explained here):
 
 | Setting | Value | Why |
-| --- | --- | --- |
-| Viewport size | 720 x 1280 | Our design size for a portrait phone |
-| Window size override | 405 x 720 | Makes the test window fit on a laptop screen |
-| Stretch mode | `canvas_items` | Text and UI stay crisp at any screen size |
-| Stretch aspect | `expand` | Taller or wider phones show a bit more, with no black bars |
-| Orientation | Portrait | Phones are held upright for this game |
-| Allow HiDPI | On | Sharp on Retina and other high-density screens |
-| Emulate touch from mouse | On | Mouse clicks act like finger taps when testing on a Mac |
-| Renderer | Compatibility | Runs on the widest range of phones |
-| Import ETC2/ASTC | On | Texture compression that phones need for export |
+|---------|-------|-----|
+| Viewport size | 720 × 1280 | The "design size". We place everything in these units. |
+| Orientation | Portrait | Phones are held upright for this game. |
+| Stretch mode | `canvas_items` | Scales to any screen while drawing at the screen's full resolution, so text stays sharp. |
+| Stretch aspect | `expand` | Taller or wider phones show a bit **more** world instead of black bars. Always anchor UI to edges, never assume exactly 720 × 1280. |
+| Allow hiDPI | On | Uses every real pixel on Retina and phone screens. |
+| Emulate touch from mouse | On | Mouse clicks act like finger taps when testing on the Mac. |
+| ETC2/ASTC textures | On | Required to export to Android and iOS. |
 
-With `expand`, design your important UI for 720 x 1280, and let backgrounds extend beyond it.
+**Safe area:** notches, camera holes and the home bar cover parts of the
+screen. Put UI inside a `SafeAreaContainer` (see
+`scripts/ui/safe_area_container.gd`); backgrounds go outside it so they
+still fill the whole screen. Tick **Simulate Notch On Desktop** on the node
+to preview it on the Mac.
 
-## Git and assets
+## Git notes
 
-- Images, audio, fonts, `.aseprite` and `.psd` files are stored with **Git LFS** (see `.gitattributes` in the repo root). Run `git lfs install` once on your computer.
-- `.godot/` (Godot's cache) and export builds are ignored (see `.gitignore`). Export builds into `game/builds/`.
-- **Do commit** the small `*.import` files next to your assets (like `tower.png.import`) and the `*.uid` files next to scripts. Godot 4 needs them to keep import settings and references stable.
-- Close the Godot editor before pulling big changes, so it doesn't overwrite files that changed underneath it.
+- Art, audio and fonts are stored with **Git LFS** (see `../.gitattributes`).
+  Install it once: `brew install git-lfs && git lfs install`.
+- Commit the `.import` and `.uid` files Godot creates next to your files:
+  they hold import settings and stable IDs. Godot's cache folder `.godot/`
+  and export builds are ignored (see `.gitignore`).
+- Export builds into a `builds/` folder; it's ignored.

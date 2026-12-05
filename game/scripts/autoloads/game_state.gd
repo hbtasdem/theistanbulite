@@ -1,150 +1,158 @@
+# game_state.gd  (autoload name: GameState)
+# ---------------------------------------------------------------------------
+# Holds everything we remember about the player, and saves it to a JSON file.
+#
+# "Autoload" means Godot creates this node once when the game starts and
+# keeps it alive through every scene change. Any script can reach it by name:
+#
+#     GameState.data["current_chapter"] = 1
+#     GameState.save_game()
+#
+# Where is the save file? "user://" is a private folder per app:
+#   - Mac:      ~/Library/Application Support/Godot/app_userdata/The Istanbulite/
+#   - Phones:   inside the app's own storage
+# In the editor: Project > Open User Data Folder.
+#
+# Robustness rules:
+#   1. A missing or broken save never crashes the game: we start fresh.
+#      A broken file is kept as "save.broken.json" so it can be inspected.
+#   2. Every save has a "save_version". When we change what's saved, raise
+#      SAVE_VERSION and teach _migrate() how to upgrade old saves.
+#   3. We write to a temporary file first and then swap it in, so if the
+#      phone dies mid-save, the old save is still intact.
+# ---------------------------------------------------------------------------
 extends Node
-## GameState: the one place that holds the player's data.
-##
-## This script is an "autoload" (see Project > Project Settings > Globals).
-## Godot creates it once when the game starts and keeps it alive across
-## every scene, so any script can write `GameState.data["player_name"]`.
-##
-## The data is saved as a JSON file in `user://`, a private folder that
-## Godot gives every game on each device (on a Mac:
-## ~/Library/Application Support/Godot/app_userdata/The Istanbulite/).
 
-## Emitted after a save file has been loaded (or a fresh one was created).
-signal loaded
-## Emitted after the data has been written to disk.
-signal saved
-
-## Where the save file lives.
 const SAVE_PATH := "user://save.json"
+const TEMP_PATH := "user://save.json.tmp"
+const BROKEN_PATH := "user://save.broken.json"
 
-## Bump this number whenever you change the shape of `data` in a way that
-## old saves need fixing up. Then add a step in `_migrate()` below.
+# Raise this by 1 whenever the shape of the saved data changes.
 const SAVE_VERSION := 1
 
-## All the player's data lives in this one dictionary.
-## Start it with the defaults so it is never empty, even before loading.
-var data: Dictionary = _default_data()
+# The player's data. Always has every key from _default_data().
+var data: Dictionary = {}
 
 
-## What a brand-new player looks like. Add new fields here.
-## Tip: every key here gets a default automatically when an older save
-## is loaded, so adding a new field never breaks old saves.
+func _ready() -> void:
+	load_game()
+
+
+# The starting values for a brand-new player. Add new fields HERE: old save
+# files that don't have them yet simply get these defaults when loaded.
 func _default_data() -> Dictionary:
 	return {
 		"save_version": SAVE_VERSION,
 		"player_name": "",
-		"avatar": {},              # filled in by the avatar creator later
-		"current_chapter": 0,      # 0 = the plane, 1 = the airport, ...
-		"completed_quests": [],    # quest ids, e.g. "find_gate_f4"
-		"settings": {
-			"music_volume": 0.8,
-			"sfx_volume": 0.8,
-		},
+		"current_chapter": 0,
+		"completed_quests": [],     # quest ids, e.g. "find_gate_b12"
+		"visited_locations": [],    # location ids, e.g. "galata_tower"
+		"music_volume": 0.8,        # 0.0 (off) to 1.0 (full)
+		"sfx_volume": 0.8,
+
+		# The player's look: numbers into the lists in person.gd.
+		# (Older saves without "skin"/"accessory" just use the defaults.)
+		"avatar": { "skin": 2, "hair": 0, "top": 0, "bag": 0, "accessory": 0 },
+
+		# Chapter 0 (the plane) progress, so the app can resume mid-chapter.
+		# Steps, in order: "landing", "seated", "standing", "welcomed", "done"
+		"chapter_00_step": "landing",
+		"chapter_00_freshened": false,   # has the player used the overhead bin?
 	}
 
 
-## Loads the save file. If it is missing or broken, starts fresh instead
-## of crashing. Safe to call more than once.
+# Throw away the current data and start as a new player (does not save).
+func start_new_game() -> void:
+	data = _default_data()
+
+
+# Write the data to disk. Returns true if it worked.
+func save_game() -> bool:
+	data["save_version"] = SAVE_VERSION
+
+	# 1. Write everything into a temporary file.
+	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
+	if file == null:
+		push_error("GameState: could not write save (error %d)" % FileAccess.get_open_error())
+		return false
+	file.store_string(JSON.stringify(data, "\t"))   # "\t" = readable, indented
+	file.close()
+
+	# 2. Swap the finished file in place of the old save.
+	var error := DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(TEMP_PATH),
+		ProjectSettings.globalize_path(SAVE_PATH))
+	if error != OK:
+		push_error("GameState: could not replace save file (error %d)" % error)
+		return false
+	return true
+
+
+# Read the save from disk. Never crashes: anything wrong means a fresh start.
 func load_game() -> void:
-	# 1. No save yet (first launch): start with the defaults.
+	start_new_game()   # begin from defaults; loaded values go on top
+
 	if not FileAccess.file_exists(SAVE_PATH):
 		print("GameState: no save file yet, starting fresh.")
-		reset()
 		return
 
-	# 2. Read the file as text.
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		push_warning("GameState: could not open save file, starting fresh.")
-		reset()
-		return
-	var text := file.get_as_text()
-	file.close()
+	var text := FileAccess.get_file_as_string(SAVE_PATH)
+	var loaded = JSON.parse_string(text)   # null if the text isn't valid JSON
 
-	# 3. Turn the text into a Dictionary. A broken file gives null
-	#    (or something that is not a Dictionary), so we check for that.
-	var parsed: Variant = JSON.parse_string(text)
-	if not (parsed is Dictionary):
+	if typeof(loaded) != TYPE_DICTIONARY:
 		push_warning("GameState: save file is broken, starting fresh.")
-		_back_up_broken_save()
-		reset()
+		_keep_broken_save()
 		return
 
-	# 4. Fix up older saves, then fill in any missing fields with defaults.
-	var loaded_data: Dictionary = _migrate(parsed)
-	data = _merge_with_defaults(loaded_data, _default_data())
-	print("GameState: loaded save (version %d)." % data["save_version"])
-	loaded.emit()
-
-
-## Writes `data` to disk as JSON.
-## We write to a temporary file first and then swap it in, so a crash in
-## the middle of saving can never leave a half-written save behind.
-func save_game() -> void:
-	data["save_version"] = SAVE_VERSION
-	var temp_path := SAVE_PATH + ".tmp"
-
-	var file := FileAccess.open(temp_path, FileAccess.WRITE)
-	if file == null:
-		push_error("GameState: could not write save file (error %d)." % FileAccess.get_open_error())
-		return
-	file.store_string(JSON.stringify(data, "\t"))
-	file.close()
-
-	var error := DirAccess.rename_absolute(temp_path, SAVE_PATH)
-	if error != OK:
-		push_error("GameState: could not replace save file (error %d)." % error)
-		return
-	saved.emit()
-
-
-## Throws away the current data and starts a brand-new player.
-func reset() -> void:
-	data = _default_data()
-	loaded.emit()
-
-
-## Upgrades an old save to the current SAVE_VERSION, one step at a time.
-func _migrate(old: Dictionary) -> Dictionary:
-	# JSON stores every number as a float, so turn the version into an int.
-	var version := int(old.get("save_version", 0))
-
+	var version := int(loaded.get("save_version", 0))
 	if version > SAVE_VERSION:
-		# The save came from a newer version of the game. We keep what we
-		# can read and let the defaults fill the rest.
-		push_warning("GameState: save is from a newer game version (%d)." % version)
+		# Made by a newer version of the game: we can't safely read it.
+		push_warning("GameState: save is from a newer game version, starting fresh.")
+		_keep_broken_save()
+		return
 
-	# Example for the future, when SAVE_VERSION becomes 2:
-	# if version < 2:
-	#     old["new_field"] = old.get("old_field", "")
-	#     version = 2
+	loaded = _migrate(loaded, version)
 
-	old["save_version"] = SAVE_VERSION
-	return old
-
-
-## Returns `loaded` with every key from `defaults` that it is missing.
-## Goes one level into nested dictionaries (like "settings").
-func _merge_with_defaults(loaded_data: Dictionary, defaults: Dictionary) -> Dictionary:
-	var result := defaults.duplicate(true)
-	for key in loaded_data:
-		if result.has(key) and result[key] is Dictionary and loaded_data[key] is Dictionary:
-			result[key] = _merge_with_defaults(loaded_data[key], result[key])
+	# Copy over only the fields we know, and only if they have the right type.
+	# Anything odd keeps its default instead of causing errors later.
+	for key in data:
+		if not loaded.has(key):
+			continue
+		var value = loaded[key]
+		# JSON has no "whole numbers": 3 comes back as 3.0. Turn it back.
+		if typeof(value) == TYPE_FLOAT and typeof(data[key]) == TYPE_INT:
+			value = int(value)
+		if typeof(value) == typeof(data[key]):
+			data[key] = value
 		else:
-			result[key] = loaded_data[key]
-	return result
+			push_warning("GameState: ignoring '%s', it has the wrong type." % key)
+
+	data["save_version"] = SAVE_VERSION
+	print("GameState: save loaded.")
 
 
-## Keeps a copy of a broken save as save.broken.json, so nothing is lost
-## for good and we can look at it while debugging.
-func _back_up_broken_save() -> void:
-	var backup_path := SAVE_PATH.replace(".json", ".broken.json")
-	DirAccess.rename_absolute(SAVE_PATH, backup_path)
+# Upgrades an old save, one version at a time. Example for the future:
+#
+#     if version < 2:
+#         saved["player_name"] = saved.get("name", "")   # field was renamed
+#
+func _migrate(saved: Dictionary, version: int) -> Dictionary:
+	if version < 1:
+		pass   # version 1 is the first one: nothing to upgrade yet.
+	return saved
 
 
-## Godot calls this on the autoload when the app is about to close or is
-## sent to the background on a phone. We save then, so nothing is lost
-## when someone hurries off to their gate.
+# Move a bad save aside (instead of deleting it) so it can be looked at.
+func _keep_broken_save() -> void:
+	DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(SAVE_PATH),
+		ProjectSettings.globalize_path(BROKEN_PATH))
+
+
+# Godot tells every node about app events. We save when the player leaves:
+#   - APPLICATION_PAUSED: the app went to the background on a phone
+#     (phones may then close it without warning, so this is the last chance)
+#   - WM_CLOSE_REQUEST:   the window is being closed on the Mac
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()

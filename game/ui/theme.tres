@@ -1,0 +1,38 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="button_normal"]
+content_margin_left = 28.0
+content_margin_top = 16.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
+bg_color = Color(0.98, 0.84, 0.56, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+
+[sub_resource type="StyleBoxFlat" id="button_pressed"]
+content_margin_left = 28.0
+content_margin_top = 16.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
+bg_color = Color(0.9, 0.72, 0.44, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+
+[sub_resource type="StyleBoxEmpty" id="button_focus"]
+
+[resource]
+default_font_size = 30
+Button/colors/font_color = Color(0.17, 0.12, 0.23, 1)
+Button/colors/font_hover_color = Color(0.17, 0.12, 0.23, 1)
+Button/colors/font_pressed_color = Color(0.17, 0.12, 0.23, 1)
+Button/colors/font_focus_color = Color(0.17, 0.12, 0.23, 1)
+Button/colors/font_hover_pressed_color = Color(0.17, 0.12, 0.23, 1)
+Button/styles/normal = SubResource("button_normal")
+Button/styles/hover = SubResource("button_normal")
+Button/styles/pressed = SubResource("button_pressed")
+Button/styles/hover_pressed = SubResource("button_pressed")
+Button/styles/focus = SubResource("button_focus")

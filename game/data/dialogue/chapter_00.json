@@ -1,0 +1,55 @@
+{
+	"attendant_welcome": {
+		"start": "welcome",
+		"steps": {
+			"welcome": {
+				"speaker": "Elif · Flight attendant",
+				"lines": [
+					"Hoş geldiniz! Welcome to Istanbul.",
+					"\"Hoş geldiniz\" means \"welcome\". You'll hear it in shops, cafés and homes all over the city."
+				],
+				"next": "first_time"
+			},
+			"first_time": {
+				"speaker": "Elif · Flight attendant",
+				"lines": ["Is this your first time in Istanbul?"],
+				"choices": [
+					{ "text": "Yes, my first time!", "next": "tips_first" },
+					{ "text": "I've been here before.", "next": "tips_again" }
+				]
+			},
+			"tips_first": {
+				"speaker": "Elif · Flight attendant",
+				"lines": [
+					"How exciting! One tip before you go:",
+					"Get an Istanbulkart from the machines at the airport metro station. One card works on the metro, trams, buses and ferries.",
+					"Signs here are in Turkish and English, so just follow \"Pasaport\" to passport control."
+				],
+				"next": "goodbye"
+			},
+			"tips_again": {
+				"speaker": "Elif · Flight attendant",
+				"lines": [
+					"Welcome back! Then you know the M11 metro is the easy way from the airport into the city.",
+					"Top up your Istanbulkart before you go down to the platform."
+				],
+				"next": "goodbye"
+			},
+			"goodbye": {
+				"speaker": "Elif · Flight attendant",
+				"lines": [
+					"İyi yolculuklar, have a lovely trip! The door is just here at the front."
+				]
+			}
+		}
+	},
+	"attendant_again": {
+		"start": "bye",
+		"steps": {
+			"bye": {
+				"speaker": "Elif · Flight attendant",
+				"lines": ["Teşekkürler for flying with us. The door is right here when you're ready!"]
+			}
+		}
+	}
+}
