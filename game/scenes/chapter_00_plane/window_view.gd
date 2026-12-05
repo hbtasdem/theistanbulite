@@ -11,14 +11,15 @@
 # THE REVEAL. As the plane comes down (`descent` goes from 0 to 1), the city
 # shows itself in layers, each fading and rising gently into view:
 #   a. the Bosphorus, with ferries and small boats catching the light
-#   b. green hills and trees along the shore
+#   b. the shore: hills covered in little houses, with a few trees
 #   c. seagulls looping across the view
-#   d. a waterfront palace (inspired by Dolmabahçe) with its clock tower,
+#   d. the landmarks: the Bosphorus Bridge over a gap in the hills, a
+#      waterfront palace (inspired by Dolmabahçe) with its clock tower,
 #      and one mosque on a hill in the distance
 # Then the runway slides in and we touch down.
 #
 # Everything is drawn in _draw(), back to front: sky, sun, clouds, far hills,
-# mosque, green shore, palace, water, boats, runway, wing, gulls, and finally
+# mosque, bridge, shore, palace, water, boats, runway, wing, gulls, and finally
 # the cabin wall with its oval hole.
 # ---------------------------------------------------------------------------
 class_name WindowView
@@ -35,9 +36,16 @@ const SUN := Color("fff6dc")
 const CLOUD := Color(1, 1, 1, 0.9)
 const FAR_HILLS := Color("a9c1d6")     # hazy blue: far away
 const HAZE_MOSQUE := Color("8fa6bd")   # the distant mosque, softened by haze
-const HILL_BACK := Color("8cb87a")
+const HILL_BACK := Color("9fb688")    # muted green: the ground between houses
 const HILL_FRONT := Color("6c9f60")
 const TREE_COLORS: Array[Color] = [Color("4f8a4a"), Color("5e9a52"), Color("467c45")]
+# Istanbul's houses: soft pastel walls with red-tiled roofs.
+const HOUSE_COLORS: Array[Color] = [
+	Color("f4ead6"), Color("eccfb0"), Color("f2dcc8"), Color("e8d9a8"), Color("dfe3e6"), Color("e6b99c"),
+]
+const ROOF := Color("c0654a")
+const HOUSE_WINDOW := Color("8296aa")
+const BRIDGE := Color("7d92a8")
 const PALACE := Color("f3ead8")
 const PALACE_SHADE := Color("d9cdb6")
 const PALACE_WINDOW := Color("9fb2c4")
@@ -62,19 +70,28 @@ const CRUISE_SPEED := 300.0       # how fast the scenery slides past
 const REVEAL_WATER := Vector2(0.0, 0.12)
 const REVEAL_SHORE := Vector2(0.14, 0.38)
 const REVEAL_GULLS := Vector2(0.34, 0.52)
+const REVEAL_BRIDGE := Vector2(0.44, 0.66)
 const REVEAL_PALACE := Vector2(0.52, 0.78)
 
 # The shore drifts by slowly. This is roughly the `scroll` value when the
 # plane has stopped; the palace sits in the middle of the window then.
 const PARKED_SCROLL := 2400.0
 const SHORE_DRIFT := 0.12         # the shore moves 12% as fast as `scroll`
+# Where things stand along the shore, in pixels from the window's middle
+# once the plane has stopped (negative = left).
+const PALACE_X := -60.0
+const BRIDGE_X := 200.0           # the middle of the gap in the hills
+const BRIDGE_GAP := Vector2(40.0, 100.0)   # hills are flat within 40 px, full height past 100
 
 # Boats on the water: x (pixels), depth (0 = far, 1 = near), kind, own speed.
+# The first two are far enough away to stay in view above the runway (and
+# right of the wing) once the plane has stopped; the nearer ones pass by during the descent.
 const BOATS: Array[Dictionary] = [
-	{ "x": 100.0, "depth": 0.25, "kind": "ferry", "speed": 12.0 },
-	{ "x": 650.0, "depth": 0.5, "kind": "boat", "speed": -9.0 },
-	{ "x": 1100.0, "depth": 0.75, "kind": "ferry", "speed": 7.0 },
-	{ "x": 1500.0, "depth": 0.4, "kind": "boat", "speed": 16.0 },
+	{ "x": 1502.0, "depth": 0.15, "kind": "ferry", "speed": 10.0 },
+	{ "x": 1711.0, "depth": 0.28, "kind": "boat", "speed": -8.0 },
+	{ "x": 1500.0, "depth": 0.7, "kind": "ferry", "speed": 8.0 },
+	{ "x": 400.0, "depth": 0.55, "kind": "boat", "speed": 14.0 },
+	{ "x": 1150.0, "depth": 0.45, "kind": "ferry", "speed": -6.0 },
 ]
 # Clouds: x (pixels), height above the horizon, size.
 const CLOUDS: Array[Vector3] = [
@@ -280,9 +297,10 @@ func _draw() -> void:
 	_draw_sky(view, horizon)
 	_draw_clouds(horizon)
 	_draw_far_hills(view, horizon, shore_x)
-	_draw_distant_mosque(Vector2(shore_x * 0.5 - win.size.x * 0.28, horizon - 34.0), grow * 0.55)
+	_draw_distant_mosque(Vector2(shore_x * 0.5 - win.size.x * 0.39, horizon - 34.0), grow * 0.55)
+	_draw_bridge(Vector2(shore_x + BRIDGE_X, horizon), grow)
 	_draw_shore(view, horizon, shore_x, grow)
-	_draw_palace(Vector2(shore_x + 50.0, horizon), grow)
+	_draw_palace(Vector2(shore_x + PALACE_X, horizon), grow)
 	_draw_water(view, horizon, win)
 	_draw_boats(horizon, win, grow)
 	_draw_runway(view, win)
@@ -339,9 +357,12 @@ func _draw_clouds(horizon: float) -> void:
 
 # --- Shore (layer b) ----------------------------------------------------------
 
-# The height of the green shore hills at horizontal position x.
+# The height of the shore hills at position x along the shore. Near BRIDGE_X
+# the hills dip down to the water: that's where the Bosphorus runs on
+# into the distance, under the bridge.
 func _hill_height(x: float) -> float:
-	return 34.0 + 16.0 * sin(x * 0.011) + 10.0 * sin(x * 0.027 + 1.0)
+	var dip := smoothstep(BRIDGE_GAP.x, BRIDGE_GAP.y, absf(x - BRIDGE_X))
+	return (34.0 + 16.0 * sin(x * 0.011) + 10.0 * sin(x * 0.027 + 1.0)) * dip
 
 
 func _draw_far_hills(view: Rect2, horizon: float, shore_x: float) -> void:
@@ -373,19 +394,85 @@ func _draw_shore(view: Rect2, horizon: float, shore_x: float, grow: float) -> vo
 	pts.append(Vector2(view.position.x, horizon))
 	draw_colored_polygon(pts, Color(HILL_BACK, r))
 
-	# Round trees along the hills, every 26 pixels, in three greens.
-	var first := floorf((view.position.x - shore_x) / 26.0)
-	for i in range(int(first), int(first) + int(view.size.x / 26.0) + 2):
-		var tx := shore_x + i * 26.0
-		var size := (9.0 + float(posmod(i * 7, 5)) * 2.0) * grow * r
-		var ty := horizon - _hill_height(tx - shore_x) * grow * r + size * 0.6
-		draw_circle(Vector2(tx, ty), size, Color(TREE_COLORS[posmod(i, 3)], r))
+	# Two rows of houses: one along the hill tops, one lower down by the
+	# water. Every few spots is a tree instead, for a bit of green.
+	var step := 22.0
+	var first := floorf((view.position.x - shore_x) / step)
+	for row in 2:
+		for i in range(int(first), int(first) + int(view.size.x / step) + 2):
+			var wx := i * step + row * step * 0.5   # the lower row sits in between
+			var hill := _hill_height(wx) * grow * r
+			if hill < 8.0:
+				continue                              # no houses in the bridge's gap
+			var hx := shore_x + wx
+			var hy := horizon - (hill if row == 0 else hill * 0.45)
+			if posmod(i * 3 + row, 5) == 0:
+				var size := (8.0 + float(posmod(i * 7, 4)) * 2.0) * grow * r
+				draw_circle(Vector2(hx, hy + size * 0.5), size, Color(TREE_COLORS[posmod(i, 3)], r))
+			else:
+				_draw_house(Vector2(hx, hy + 4.0 * grow), i * 2 + row, grow * r, r)
 
 	# A darker strip of shoreline in front.
 	draw_rect(Rect2(view.position.x, horizon - 8.0 * r, view.size.x, 8.0 * r), Color(HILL_FRONT, r))
 
 
-# --- Palace and mosque (layer d) -----------------------------------------------
+# A little house: a box in a pastel colour, sometimes with a red roof, and a
+# row of windows. `n` picks its size and colour, so each house stays the
+# same as the shore drifts by. `at` is the middle of its base.
+func _draw_house(at: Vector2, n: int, s: float, a: float) -> void:
+	var w := (14.0 + float(posmod(n * 5, 4)) * 3.0) * s
+	var h := (12.0 + float(posmod(n * 7, 5)) * 4.0) * s
+	draw_rect(Rect2(at.x - w / 2.0, at.y - h, w, h), Color(HOUSE_COLORS[posmod(n, HOUSE_COLORS.size())], a))
+	if posmod(n, 3) != 0:   # two out of three have a pointy red roof
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(at.x - w / 2.0 - 1.0, at.y - h), Vector2(at.x + w / 2.0 + 1.0, at.y - h),
+			Vector2(at.x, at.y - h - w * 0.35)]), Color(ROOF, a))
+	var wx := at.x - w / 2.0 + 3.0 * s
+	while wx < at.x + w / 2.0 - 4.0 * s:
+		draw_rect(Rect2(wx, at.y - h + 4.0 * s, 2.5 * s, 3.5 * s), Color(HOUSE_WINDOW, a * 0.8))
+		wx += 6.0 * s
+
+
+# --- Landmarks (layer d): bridge, palace and mosque ---------------------------
+
+# The Bosphorus Bridge: two tall towers with a long cable sagging between
+# them, thin hangers down to the road deck. Drawn BEHIND the shore, so the
+# ends of the deck disappear into the hills. `at` is the middle of its base.
+func _draw_bridge(at: Vector2, s: float) -> void:
+	var r := _reveal(REVEAL_BRIDGE)
+	if r <= 0.0:
+		return
+	var color := Color(BRIDGE, r)
+	var base := at + Vector2(0, (1.0 - r) * 20.0)   # rises gently into place
+	var deck_y := base.y - 26.0 * s
+	var top_y := base.y - 104.0 * s
+	var left := base.x - 58.0 * s
+	var right := base.x + 58.0 * s
+
+	# The road deck, running on into the hills on both sides.
+	draw_rect(Rect2(base.x - 130.0 * s, deck_y, 260.0 * s, 4.0 * s), color)
+
+	# The main cable: a gentle curve from tower top to tower top, dipping
+	# almost down to the deck in the middle. Hangers drop from it.
+	var cable := PackedVector2Array()
+	for i in 21:
+		var u := i / 20.0                       # 0 at the left tower, 1 at the right
+		var sag := 1.0 - pow(2.0 * u - 1.0, 2)   # 0 at the towers, 1 in the middle
+		cable.append(Vector2(lerpf(left, right, u), lerpf(top_y, deck_y - 6.0 * s, sag)))
+	draw_polyline(cable, color, 2.0, true)
+	for i in range(1, 20):
+		draw_line(cable[i], Vector2(cable[i].x, deck_y), Color(BRIDGE, r * 0.5), 1.0)
+	# Side cables, from each tower top down to the deck in the hills.
+	draw_line(Vector2(left, top_y), Vector2(base.x - 120.0 * s, deck_y), color, 2.0, true)
+	draw_line(Vector2(right, top_y), Vector2(base.x + 120.0 * s, deck_y), color, 2.0, true)
+
+	# The two towers: a pair of legs joined by cross beams.
+	for x in [left, right]:
+		draw_rect(Rect2(x - 4.0 * s, top_y - 4.0 * s, 3.0 * s, base.y - top_y + 4.0 * s), color)
+		draw_rect(Rect2(x + 1.0 * s, top_y - 4.0 * s, 3.0 * s, base.y - top_y + 4.0 * s), color)
+		for beam_y in [top_y - 4.0 * s, top_y + 30.0 * s, deck_y + 4.0 * s]:
+			draw_rect(Rect2(x - 4.0 * s, beam_y, 8.0 * s, 3.0 * s), color)
+
 
 # A long, low waterfront palace, inspired by Dolmabahçe: two long wings with
 # rows of windows, a taller middle with a triangular top, end pavilions,
@@ -401,24 +488,24 @@ func _draw_palace(at: Vector2, grow: float) -> void:
 	var shade := Color(PALACE_SHADE, a)
 
 	# Long wings.
-	draw_rect(Rect2(base.x - 140 * s, base.y - 26 * s, 280 * s, 26 * s), wall)
-	draw_rect(Rect2(base.x - 140 * s, base.y - 5 * s, 280 * s, 5 * s), shade)
-	draw_rect(Rect2(base.x - 140 * s, base.y - 28 * s, 280 * s, 3 * s), shade)   # roof line
+	draw_rect(Rect2(base.x - 115 * s, base.y - 26 * s, 230 * s, 26 * s), wall)
+	draw_rect(Rect2(base.x - 115 * s, base.y - 5 * s, 230 * s, 5 * s), shade)
+	draw_rect(Rect2(base.x - 115 * s, base.y - 28 * s, 230 * s, 3 * s), shade)   # roof line
 	# End pavilions.
 	for side in [-1.0, 1.0]:
-		draw_rect(Rect2(base.x + side * 140 * s - 14 * s, base.y - 34 * s, 28 * s, 34 * s), wall)
+		draw_rect(Rect2(base.x + side * 115 * s - 14 * s, base.y - 34 * s, 28 * s, 34 * s), wall)
 	# The taller middle, with a triangular top.
 	draw_rect(Rect2(base.x - 32 * s, base.y - 44 * s, 64 * s, 44 * s), wall)
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(base.x - 36 * s, base.y - 44 * s), Vector2(base.x + 36 * s, base.y - 44 * s),
 		Vector2(base.x, base.y - 58 * s)]), shade)
 	# Rows of tall windows.
-	var x := base.x - 130 * s
-	while x < base.x + 128 * s:
+	var x := base.x - 106 * s
+	while x < base.x + 104 * s:
 		draw_rect(Rect2(x, base.y - 20 * s, 4 * s, 9 * s), Color(PALACE_WINDOW, a))
 		x += 11 * s
 	# The clock tower, a little to the right.
-	var tower := base.x + 175 * s
+	var tower := base.x + 148 * s
 	draw_rect(Rect2(tower - 6 * s, base.y - 62 * s, 12 * s, 62 * s), wall)
 	draw_circle(Vector2(tower, base.y - 46 * s), 3.5 * s, Color(PALACE_WINDOW, a))   # clock face
 	draw_circle(Vector2(tower, base.y - 64 * s), 7 * s, shade)                        # little dome
@@ -469,7 +556,7 @@ func _draw_water(view: Rect2, horizon: float, win: Rect2) -> void:
 	var p := _reveal(REVEAL_PALACE)
 	if p > 0.0:
 		var shore_x := (PARKED_SCROLL - scroll) * SHORE_DRIFT
-		draw_rect(Rect2(shore_x + 50.0 - 140.0, horizon + 2.0, 280.0, 14.0), Color(PALACE, 0.22 * p))
+		draw_rect(Rect2(shore_x + PALACE_X - 115.0, horizon + 2.0, 230.0, 14.0), Color(PALACE, 0.22 * p))
 
 
 func _draw_boats(horizon: float, win: Rect2, grow: float) -> void:
@@ -480,8 +567,8 @@ func _draw_boats(horizon: float, win: Rect2, grow: float) -> void:
 	for boat in BOATS:
 		var depth: float = boat["depth"]
 		# Nearer boats look bigger and slide past faster.
-		var s := lerpf(0.45, 1.1, depth) * grow
-		var x := fposmod(boat["x"] - scroll * 0.35 * (0.4 + depth) + _time * boat["speed"], 1800.0) - 900.0
+		var s := lerpf(0.9, 2.0, depth) * grow
+		var x := fposmod(boat["x"] - scroll * 0.35 * (0.4 + depth) + _time * boat["speed"], 2000.0) - 1000.0
 		var y := lerpf(horizon + 14.0, water_bottom, depth)
 		var heading := signf(boat["speed"])
 		if boat["kind"] == "ferry":
@@ -497,6 +584,8 @@ func _draw_ferry(at: Vector2, s: float, heading: float, a: float) -> void:
 		at + Vector2(-40, -8) * s, at + Vector2(40, -8) * s,
 		at + Vector2(34, 0) * s, at + Vector2(-34, 0) * s]), Color(1, 1, 1, a))
 	draw_rect(Rect2(at + Vector2(-37, -4) * s, Vector2(74, 3) * s), Color("2b3a55", a))
+	for i in 9:   # a row of round portholes along the hull
+		draw_circle(at + Vector2(-28 + i * 7, -6.2) * s, 1.1 * s, Color(PALACE_WINDOW, a))
 	draw_rect(Rect2(at + Vector2(-28, -16) * s, Vector2(56, 8) * s), Color(1, 1, 1, a))
 	draw_rect(Rect2(at + Vector2(-25, -13) * s, Vector2(50, 2.5) * s), Color(PALACE_WINDOW, a))
 	draw_rect(Rect2(at + Vector2(-16, -22) * s, Vector2(32, 6) * s), Color(1, 1, 1, a))

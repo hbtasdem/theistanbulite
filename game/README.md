@@ -131,8 +131,9 @@ the top). The flow lives in `plane_cabin.gd`; the camera glides between
 named "poses" (seated, at the bin, in the aisle, in front of Elif...).
 
 1. **Window view** (about 10 seconds): a morning-blue sky, and Istanbul
-   appears in layers as you descend: the Bosphorus with ferries, green
-   shores, looping seagulls, then a waterfront palace and a distant mosque.
+   appears in layers as you descend: the Bosphorus with ferries, hills of
+   little red-roofed houses, looping seagulls, then the Bosphorus Bridge,
+   a waterfront palace and a distant mosque.
    Touchdown (shake + sound hook), then you pull back from the window to
    your seat (row 8, window seat). The `REVEAL_*` timings at the top of
    `window_view.gd` control when each layer fades in.
