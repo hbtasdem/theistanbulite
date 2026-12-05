@@ -30,6 +30,13 @@ const SIMULATED_TOP := 110.0
 const SIMULATED_BOTTOM := 64.0
 
 
+func _init() -> void:
+	# The container itself should never swallow taps (only its children,
+	# like buttons, should react). Without this, taps on empty parts of the
+	# screen would never reach the game world.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 func _ready() -> void:
 	# Recalculate whenever the screen size changes (e.g. phone rotates).
 	get_viewport().size_changed.connect(_update_margins)
