@@ -31,7 +31,7 @@ game/
 ├── scripts/             Code that is shared by many scenes
 │   ├── autoloads/       Always-present helpers (see "Autoloads" below)
 │   ├── components/      Reusable world pieces: Interactable, GridWalker,
-│   │                    FollowCamera, Person
+│   │                    FollowCamera, Person, Person3D
 │   ├── ui/              Reusable UI: SafeAreaContainer, DialogueBox,
 │   │                    FreshenUpScreen
 │   └── utils/           Helpers with no node of their own (Iso maths)
@@ -109,32 +109,57 @@ changes. Any script can use them by name.
   tappable. It shows a soft pulsing ring while `enabled`; `set_hinted(true)`
   adds a bouncing arrow and a short label. `approach_cells` are the tiles
   the player walks to before it's used. The scene listens to `tapped`.
+  In 3D scenes, put it in a CanvasLayer and set `anchor_3d` to a 3D node:
+  the ring then sits on top of that object on screen.
 - **GridWalker** (`scripts/components/grid_walker.gd`): add it to a node
   to make that node walk an `AStarGrid2D` with pathfinding. Solid cells
   (seats, people) are walked around.
 - **FollowCamera** (`scripts/components/follow_camera.gd`): follows a node,
   stays inside `bounds`, and can keep a second node (`also_show`) in view.
-- **Person** (`scripts/components/person.gd`): the greybox character, plus
-  the avatar colour palettes (only add new colours at the end of a list).
+- **Person** (`scripts/components/person.gd`): the greybox 2D character,
+  plus the avatar options: skin tones, colours and accessories (only ever
+  add new ones at the END of a list, so saved numbers stay valid).
+- **Person3D** (`scripts/components/person_3d.gd`): the same idea in 3D,
+  built from capsules and spheres, standing or seated.
 
-## Chapter 0: Landing in Istanbul (greybox)
+## Chapter 0: Landing in Istanbul (first-person greybox)
 
 Plain shapes and flat colours: it's about layout, flow and feel, not looks.
-The flow lives in `scenes/chapter_00_plane/plane_cabin.gd`; where things
-are (seats, aisles, door) lives in `cabin_layout.gd`.
+You see the cabin through your own eyes: a simple 3D scene built from
+boxes (`scenes/chapter_00_plane/cabin_3d.gd`, with a map of the cabin at
+the top). The flow lives in `plane_cabin.gd`; the camera glides between
+named "poses" (seated, at the bin, in the aisle, in front of Elif...).
 
 1. **Window view**: the city slides past, touchdown (shake + sound hook),
-   then the camera pulls out to the cabin.
+   then you pull back from the window to your seat (row 8, window seat).
 2. **Seatbelt sign** dings off after a short pause, then "Tap to stand up".
-3. **Overhead bin** (hinted) opens the Freshen up screen; your colours are
-   saved in `GameState.data["avatar"]`.
-4. **Elif**, the flight attendant, welcomes you (dialogue from JSON).
-5. **Door** opens once you have your bag and have met Elif. Walk out over
+3. **Overhead bin**: you step into your aisle and look up; your bin door
+   glows. Tapping it opens the Freshen up screen (skin, hair, top, bag,
+   accessory), saved in `GameState.data["avatar"]`.
+4. **Elif**: you face down the aisle. Tap her (or anywhere) and you walk
+   straight to her (about 7.5 s, `WALK_SECONDS`). She welcomes you
+   (dialogue from JSON).
+5. **Door** slides open and you turn towards it. Tap it to walk out over
    the jet bridge to the placeholder arrival hall.
 
+Only five other passengers are on board, so the cabin feels calm.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
 where it left off. The arrival hall's **Replay Chapter 0** button resets it.
+
+### Planned (not built yet): "fits"
+
+Outfits will replace the colour rows on the Freshen up screen. It's
+cosmetic only, so no game logic changes. The plan:
+
+- A data file, `data/outfits.json`: a list of fits, each with an `id`, a
+  name ("Bosphorus breeze", "Airport comfy"...) and the parts it uses
+  (top, bottom, shoes, bag, accessory).
+- The avatar save gets a `"fit": "<id>"` key next to `skin` and `hair`
+  (skin and hair stay separate choices). Raise `SAVE_VERSION` then, and
+  turn old colour choices into the closest fit in `_migrate()`.
+- Freshen up shows fits as big cards to swipe through, instead of rows.
+- Person / Person3D read the fit's parts instead of single colours.
 
 ## Phone screen setup
 
