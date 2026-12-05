@@ -47,7 +47,7 @@ func _ready() -> void:
 
 	_goal_panel = PanelContainer.new()
 	_goal_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_goal_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN | Control.SIZE_EXPAND
+	_goal_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_goal_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
@@ -62,13 +62,14 @@ func _ready() -> void:
 	_goal.add_theme_font_size_override("font_size", 26)
 	_goal.add_theme_color_override("font_color", TEXT)
 	_goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_goal.custom_minimum_size.x = 200
 	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_goal_panel.add_child(_goal)
 	_goal_panel.visible = false
 
 	clock = LayoverClock.new()
 	clock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# Always in the top-right corner, even when there's no goal.
+	clock.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	top.add_child(clock)
 
 	# Push the toast to the bottom of the screen.

@@ -159,6 +159,12 @@ func tuck() -> void:
 	_animate_to(0.0)
 
 
+# Slide away off the right edge of the screen and hide (peek() brings it back).
+func slide_out() -> void:
+	await _animate_to(-0.3)
+	visible = false
+
+
 func is_open() -> bool:
 	return visible and _t > 0.5
 

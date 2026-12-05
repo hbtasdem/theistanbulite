@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/chapter_01_airport/ist_hall.gd" id="1_flow"]
+[ext_resource type="Script" path="res://scenes/chapter_01_airport/ist_hall_3d.gd" id="2_hall"]
+
+[sub_resource type="Environment" id="Environment_hall"]
+background_mode = 1
+background_color = Color(0.86, 0.92, 0.96, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.97, 0.96, 0.95, 1)
+ambient_light_energy = 0.85
+
+[node name="IstHall" type="Node3D"]
+script = ExtResource("1_flow")
+
+[node name="Hall" type="Node3D" parent="."]
+script = ExtResource("2_hall")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-1.1, 0.5, 0)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 0.55
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_hall")
+
+[node name="Eyes" type="Camera3D" parent="."]
+keep_aspect = 0
+fov = 75.0
+near = 0.05
+far = 300.0
+
+[node name="Hotspots" type="CanvasLayer" parent="."]
+layer = 3
+
+[node name="PhoneLayer" type="CanvasLayer" parent="."]
+layer = 20
