@@ -16,6 +16,10 @@ boot_splash/bg_color=Color(0.105882, 0.0862745, 0.164706, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
 
+[autoload]
+
+GameState="*res://scripts/autoloads/game_state.gd"
+
 [display]
 
 window/size/viewport_width=720
