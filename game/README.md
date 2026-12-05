@@ -130,8 +130,12 @@ boxes (`scenes/chapter_00_plane/cabin_3d.gd`, with a map of the cabin at
 the top). The flow lives in `plane_cabin.gd`; the camera glides between
 named "poses" (seated, at the bin, in the aisle, in front of Elif...).
 
-1. **Window view**: the city slides past, touchdown (shake + sound hook),
-   then you pull back from the window to your seat (row 8, window seat).
+1. **Window view** (about 10 seconds): a morning-blue sky, and Istanbul
+   appears in layers as you descend: the Bosphorus with ferries, green
+   shores, looping seagulls, then a waterfront palace and a distant mosque.
+   Touchdown (shake + sound hook), then you pull back from the window to
+   your seat (row 8, window seat). The `REVEAL_*` timings at the top of
+   `window_view.gd` control when each layer fades in.
 2. **Seatbelt sign** dings off after a short pause, then "Tap to stand up".
 3. **Overhead bin**: you step into your aisle and look up; your bin door
    glows. Tapping it opens the Freshen up screen (skin, hair, top, bag,

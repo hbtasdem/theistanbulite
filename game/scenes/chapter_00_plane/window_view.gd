@@ -1,37 +1,92 @@
 # window_view.gd
 # ---------------------------------------------------------------------------
 # A close-up of the player's window: an oval window frame filling most of the
-# screen, with a golden-hour Istanbul skyline (domes, minarets, water) drawn
-# in code behind it.
+# screen, with a soft morning view of Istanbul drawn in code behind it.
 #
 # Two uses:
-#   await window_view.play_landing()   # the opening: slide, touch down, slow
+#   await window_view.play_landing()   # the opening: descend, touch down, stop
 #   window_view.open_for_looking()     # when the player taps their window;
 #                                      # tap anywhere to close (emits `closed`)
 #
-# Everything is drawn in _draw(), back to front: sky, sun, far hills,
-# skyline, water, runway, wing, then the cabin wall with its oval hole.
+# THE REVEAL. As the plane comes down (`descent` goes from 0 to 1), the city
+# shows itself in layers, each fading and rising gently into view:
+#   a. the Bosphorus, with ferries and small boats catching the light
+#   b. green hills and trees along the shore
+#   c. seagulls looping across the view
+#   d. a waterfront palace (inspired by Dolmabahçe) with its clock tower,
+#      and one mosque on a hill in the distance
+# Then the runway slides in and we touch down.
+#
+# Everything is drawn in _draw(), back to front: sky, sun, clouds, far hills,
+# mosque, green shore, palace, water, boats, runway, wing, gulls, and finally
+# the cabin wall with its oval hole.
 # ---------------------------------------------------------------------------
 class_name WindowView
 extends Control
 
 signal closed
 
-const SKY_TOP := Color("40305e")
-const SKY_MID := Color("e8875a")
-const SKY_LOW := Color("f7c873")
-const SUN := Color("fff0c2")
-const HILLS := Color("b07a8f")
-const SKYLINE := Color("5b3a5e")
-const WATER_TOP := Color("d88f72")
-const WATER_LOW := Color("6c4f86")
-const RUNWAY := Color("4a4552")
-const WING := Color("d9d4de")
+# --- Colours: a clear, soft morning ---
+const SKY_TOP := Color("4a8bcb")
+const SKY_MID := Color("8fc3ea")
+const SKY_LOW := Color("dbeef8")
+const HORIZON_WARMTH := Color(0.98, 0.9, 0.78, 0.7)
+const SUN := Color("fff6dc")
+const CLOUD := Color(1, 1, 1, 0.9)
+const FAR_HILLS := Color("a9c1d6")     # hazy blue: far away
+const HAZE_MOSQUE := Color("8fa6bd")   # the distant mosque, softened by haze
+const HILL_BACK := Color("8cb87a")
+const HILL_FRONT := Color("6c9f60")
+const TREE_COLORS: Array[Color] = [Color("4f8a4a"), Color("5e9a52"), Color("467c45")]
+const PALACE := Color("f3ead8")
+const PALACE_SHADE := Color("d9cdb6")
+const PALACE_WINDOW := Color("9fb2c4")
+const WATER_TOP := Color("86b9de")
+const WATER_LOW := Color("2f6e9e")
+const GLINT := Color(1.0, 0.98, 0.88)
+const GULL := Color("f7f8fa")
+const GULL_EDGE := Color("6f7f90")
+const RUNWAY := Color("5a5f6b")
+const WING := Color("dfe3ea")
 const CABIN_WALL := Color("ede7dd")
 const FRAME_INNER := Color("cfc6b8")
 const FRAME_OUTER := Color("b9afa3")
 
-const PATTERN_WIDTH := 2480.0   # the skyline repeats every this many pixels
+# --- Timing of the landing (seconds) ---
+const DESCENT_SECONDS := 7.0      # the slow reveal
+const BRAKE_SECONDS := 2.8        # rolling to a stop after touchdown
+const CRUISE_SPEED := 300.0       # how fast the scenery slides past
+
+# When each layer appears, as part of the descent (0 = start, 1 = touchdown):
+# [starts showing, fully shown].
+const REVEAL_WATER := Vector2(0.0, 0.12)
+const REVEAL_SHORE := Vector2(0.14, 0.38)
+const REVEAL_GULLS := Vector2(0.34, 0.52)
+const REVEAL_PALACE := Vector2(0.52, 0.78)
+
+# The shore drifts by slowly. This is roughly the `scroll` value when the
+# plane has stopped; the palace sits in the middle of the window then.
+const PARKED_SCROLL := 2400.0
+const SHORE_DRIFT := 0.12         # the shore moves 12% as fast as `scroll`
+
+# Boats on the water: x (pixels), depth (0 = far, 1 = near), kind, own speed.
+const BOATS: Array[Dictionary] = [
+	{ "x": 100.0, "depth": 0.25, "kind": "ferry", "speed": 12.0 },
+	{ "x": 650.0, "depth": 0.5, "kind": "boat", "speed": -9.0 },
+	{ "x": 1100.0, "depth": 0.75, "kind": "ferry", "speed": 7.0 },
+	{ "x": 1500.0, "depth": 0.4, "kind": "boat", "speed": 16.0 },
+]
+# Clouds: x (pixels), height above the horizon, size.
+const CLOUDS: Array[Vector3] = [
+	Vector3(0, 300, 1.0), Vector3(520, 380, 0.7), Vector3(980, 260, 0.85), Vector3(1350, 340, 0.6),
+]
+# Seagulls: where they loop (fractions of the window), loop size, speed, phase, size.
+const GULLS: Array[Dictionary] = [
+	{ "at": Vector2(-0.25, -0.18), "loop": 46.0, "speed": 0.7, "phase": 0.0, "size": 20.0 },
+	{ "at": Vector2(0.15, -0.28), "loop": 34.0, "speed": 0.9, "phase": 2.0, "size": 15.0 },
+	{ "at": Vector2(0.3, -0.08), "loop": 56.0, "speed": 0.6, "phase": 4.0, "size": 24.0 },
+	{ "at": Vector2(-0.05, -0.36), "loop": 28.0, "speed": 1.1, "phase": 1.0, "size": 12.0 },
+]
 
 # Animated values (tweened by play_landing):
 var scroll := 0.0       # how far the scenery has slid past, in pixels
@@ -40,6 +95,7 @@ var descent := 0.0      # 0 = high up, 1 = on the ground
 var runway := 0.0       # 0 = no runway in view, 1 = fully in view
 var bank := 0.0         # tilt of the plane in radians
 
+var _time := 0.0        # seconds since shown (for gulls, glints, clouds)
 var _shake_time := 0.0
 var _shake_strength := 0.0
 var _closable := false
@@ -75,18 +131,18 @@ func _make_label(text: String, font_size: int) -> Label:
 	return label
 
 
-# The opening scene: the city slides past, the plane comes down and touches
-# down (a small shake), then rolls to a stop. Use with `await`.
+# The opening scene: a slow descent that reveals the city layer by layer,
+# then touchdown (a small shake) and rolling to a stop. Use with `await`.
 func play_landing() -> void:
 	visible = true
 	modulate.a = 1.0
 	scale = Vector2.ONE
 	_closable = false
 	scroll = 0.0
-	speed = 520.0
+	speed = CRUISE_SPEED
 	descent = 0.0
 	runway = 0.0
-	bank = deg_to_rad(4.0)
+	bank = deg_to_rad(3.0)
 	AudioManager.play_loop("engine_hum")
 
 	# Chapter title fades in, then out.
@@ -94,24 +150,25 @@ func play_landing() -> void:
 	title.tween_property(_title, "modulate:a", 1.0, 0.8).set_delay(0.4)
 	title.tween_property(_title, "modulate:a", 0.0, 0.8).set_delay(2.4)
 
-	# Coming down: level the wings, sink towards the city, runway appears.
+	# Coming down. `descent` grows steadily, so each layer gets its moment;
+	# the runway slides in at the very end.
 	var approach := create_tween().set_parallel()
 	approach.tween_property(self, "bank", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
-	approach.tween_property(self, "descent", 1.0, 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	approach.tween_property(self, "runway", 1.0, 2.0).set_delay(3.0).set_trans(Tween.TRANS_SINE)
-	approach.tween_property(self, "speed", 900.0, 5.0)
+	approach.tween_property(self, "descent", 1.0, DESCENT_SECONDS)
+	approach.tween_property(self, "runway", 1.0, 1.8).set_delay(DESCENT_SECONDS - 1.8) \
+		.set_trans(Tween.TRANS_SINE)
 	await approach.finished
 
 	# Touchdown!
 	AudioManager.play_sfx("touchdown")
-	shake(16.0, 0.7)
+	shake(14.0, 0.7)
 
 	# Brakes: slow down to a stop.
 	var brake := create_tween()
-	brake.tween_property(self, "speed", 0.0, 3.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	brake.tween_property(self, "speed", 0.0, BRAKE_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await brake.finished
 	AudioManager.stop_loop("engine_hum")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.4).timeout
 
 
 # Shrink and fade the window away, so the cabin behind it shows ("pull out").
@@ -128,6 +185,7 @@ func pull_out(seconds: float) -> void:
 # Show the parked view (after landing) until the player taps to close.
 func open_for_looking() -> void:
 	speed = 0.0
+	scroll = PARKED_SCROLL
 	descent = 1.0
 	runway = 1.0
 	bank = 0.0
@@ -165,9 +223,15 @@ func _gui_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	_time += delta
 	scroll += speed * delta
 	_shake_time = maxf(0.0, _shake_time - delta)
 	queue_redraw()
+
+
+# How much of a layer shows right now: 0 (hidden) to 1 (fully shown).
+func _reveal(window: Vector2) -> float:
+	return smoothstep(window.x, window.y, descent)
 
 
 # ---------------------------------------------------------------------------
@@ -203,16 +267,27 @@ func _draw() -> void:
 		var s := _shake_strength * (_shake_time / 0.7)
 		shake_offset = Vector2(randf_range(-s, s), randf_range(-s, s))
 
-	# --- The outside world, tilted by the bank and shaken by touchdown ---
+	# --- The outside world, drawn around the window's centre (0, 0), tilted
+	# by the bank and shaken by touchdown ---
 	draw_set_transform(win.get_center() + shake_offset, bank, Vector2.ONE)
-	var view := Rect2(-win.size * 0.75, win.size * 1.5)    # a bit bigger than the window
-	var horizon := lerpf(-win.size.y * 0.02, win.size.y * 0.12, descent)
+	var view := Rect2(-win.size * 0.75, win.size * 1.5)   # a bit bigger than the window
+	# High up we look down on lots of water; lower down the shore rises.
+	var horizon := lerpf(-win.size.y * 0.2, win.size.y * 0.04, descent)
+	var grow := lerpf(0.8, 1.15, descent)   # things look bigger as we get closer
+	# The shore drifts slowly left; at PARKED_SCROLL it's centred.
+	var shore_x := (PARKED_SCROLL - scroll) * SHORE_DRIFT
+
 	_draw_sky(view, horizon)
-	_draw_hills(view, horizon)
-	_draw_skyline(view, horizon)
-	_draw_water(view, horizon)
+	_draw_clouds(horizon)
+	_draw_far_hills(view, horizon, shore_x)
+	_draw_distant_mosque(Vector2(shore_x * 0.5 - win.size.x * 0.28, horizon - 34.0), grow * 0.55)
+	_draw_shore(view, horizon, shore_x, grow)
+	_draw_palace(Vector2(shore_x + 50.0, horizon), grow)
+	_draw_water(view, horizon, win)
+	_draw_boats(horizon, win, grow)
 	_draw_runway(view, win)
 	_draw_wing(win)
+	_draw_gulls(win)
 	draw_set_transform(shake_offset, 0.0, Vector2.ONE)
 
 	# --- The cabin wall around the window (with an oval hole) ---
@@ -226,111 +301,148 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+# A quad with a colour at the top and another at the bottom (a gradient).
+func _gradient(left: float, right: float, top: float, bottom: float, top_color: Color, bottom_color: Color) -> void:
+	draw_polygon(PackedVector2Array([
+		Vector2(left, top), Vector2(right, top), Vector2(right, bottom), Vector2(left, bottom)]),
+		PackedColorArray([top_color, top_color, bottom_color, bottom_color]))
+
+
+# --- Sky -----------------------------------------------------------------
+
 func _draw_sky(view: Rect2, horizon: float) -> void:
-	var top := view.position.y
-	draw_polygon(PackedVector2Array([
-		Vector2(view.position.x, top), Vector2(view.end.x, top),
-		Vector2(view.end.x, horizon - 160), Vector2(view.position.x, horizon - 160)]),
-		PackedColorArray([SKY_TOP, SKY_TOP, SKY_MID, SKY_MID]))
-	draw_polygon(PackedVector2Array([
-		Vector2(view.position.x, horizon - 160), Vector2(view.end.x, horizon - 160),
-		Vector2(view.end.x, horizon), Vector2(view.position.x, horizon)]),
-		PackedColorArray([SKY_MID, SKY_MID, SKY_LOW, SKY_LOW]))
-	# The low sun, with a soft glow.
-	var sun := Vector2(view.size.x * 0.12, horizon - 110)
+	var l := view.position.x
+	var r := view.end.x
+	_gradient(l, r, view.position.y, horizon - 240.0, SKY_TOP, SKY_MID)
+	_gradient(l, r, horizon - 240.0, horizon, SKY_MID, SKY_LOW)
+	# A little warmth just above the horizon.
+	_gradient(l, r, horizon - 50.0, horizon, Color(HORIZON_WARMTH, 0.0), HORIZON_WARMTH)
+
+	# The early morning sun: pale, low, with a soft glow.
+	var sun := Vector2(-view.size.x * 0.22, horizon - 170.0)
 	for i in 4:
-		draw_circle(sun, 60.0 + i * 34.0, Color(SUN, 0.10))
-	draw_circle(sun, 52.0, SUN)
+		draw_circle(sun, 48.0 + i * 30.0, Color(SUN, 0.12))
+	draw_circle(sun, 40.0, SUN)
 
 
-func _draw_hills(view: Rect2, horizon: float) -> void:
+# A cloud is a few overlapping circles with a flat bottom.
+func _draw_clouds(horizon: float) -> void:
+	for cloud in CLOUDS:
+		var x := fposmod(cloud.x - scroll * 0.04 + _time * 5.0, 1600.0) - 800.0
+		var p := Vector2(x, horizon - cloud.y)
+		var s := cloud.z
+		draw_circle(p + Vector2(-34, 0) * s, 22.0 * s, CLOUD)
+		draw_circle(p + Vector2(0, -12) * s, 32.0 * s, CLOUD)
+		draw_circle(p + Vector2(34, -2) * s, 24.0 * s, CLOUD)
+		draw_rect(Rect2(p + Vector2(-56, 0) * s, Vector2(112, 20) * s), CLOUD)
+
+
+# --- Shore (layer b) ----------------------------------------------------------
+
+# The height of the green shore hills at horizontal position x.
+func _hill_height(x: float) -> float:
+	return 34.0 + 16.0 * sin(x * 0.011) + 10.0 * sin(x * 0.027 + 1.0)
+
+
+func _draw_far_hills(view: Rect2, horizon: float, shore_x: float) -> void:
+	var r := _reveal(REVEAL_SHORE)
+	if r <= 0.0:
+		return
 	var pts := PackedVector2Array()
-	var shift := fmod(scroll * 0.15, 900.0)
 	var x := view.position.x
 	while x <= view.end.x + 30.0:
-		var wx := x + shift
-		pts.append(Vector2(x, horizon - 40.0 - 24.0 * sin(wx * 0.004) - 14.0 * sin(wx * 0.011)))
+		var wx := x - shore_x * 0.5
+		pts.append(Vector2(x, horizon - (52.0 + 20.0 * sin(wx * 0.006)) * r))
 		x += 30.0
 	pts.append(Vector2(view.end.x + 30.0, horizon))
 	pts.append(Vector2(view.position.x, horizon))
-	draw_colored_polygon(pts, Color(HILLS, 0.7))
+	draw_colored_polygon(pts, Color(FAR_HILLS, r))
 
 
-# The skyline, placed by hand so it always reads as Istanbul: mosques with
-# domes and minarets, low buildings, and one Galata-style tower.
-# x = where it starts, w = width, h = height (pixels at normal size).
-const SKYLINE_LAYOUT: Array[Dictionary] = [
-	{ "kind": "block", "x": 0, "w": 60, "h": 30 },
-	{ "kind": "mosque", "x": 80, "w": 230, "h": 70, "minarets": 4 },
-	{ "kind": "block", "x": 340, "w": 70, "h": 38 },
-	{ "kind": "block", "x": 415, "w": 50, "h": 26 },
-	{ "kind": "tower", "x": 500, "w": 48, "h": 110 },
-	{ "kind": "block", "x": 570, "w": 80, "h": 34 },
-	{ "kind": "mosque", "x": 690, "w": 180, "h": 58, "minarets": 2 },
-	{ "kind": "block", "x": 900, "w": 60, "h": 28 },
-	{ "kind": "block", "x": 965, "w": 90, "h": 42 },
-	{ "kind": "mosque", "x": 1100, "w": 250, "h": 76, "minarets": 4 },
-	{ "kind": "block", "x": 1390, "w": 50, "h": 30 },
-	{ "kind": "block", "x": 1445, "w": 70, "h": 44 },
-	{ "kind": "mosque", "x": 1560, "w": 160, "h": 54, "minarets": 2 },
-	{ "kind": "block", "x": 1750, "w": 80, "h": 32 },
-	{ "kind": "block", "x": 1840, "w": 60, "h": 24 },
-	{ "kind": "mosque", "x": 1940, "w": 210, "h": 66, "minarets": 4 },
-	{ "kind": "block", "x": 2180, "w": 70, "h": 38 },
-	{ "kind": "block", "x": 2260, "w": 90, "h": 28 },
-	{ "kind": "block", "x": 2370, "w": 60, "h": 46 },
-]
+func _draw_shore(view: Rect2, horizon: float, shore_x: float, grow: float) -> void:
+	var r := _reveal(REVEAL_SHORE)
+	if r <= 0.0:
+		return
+	# The green hills rise up from the shoreline as they're revealed.
+	var pts := PackedVector2Array()
+	var x := view.position.x
+	while x <= view.end.x + 20.0:
+		pts.append(Vector2(x, horizon - _hill_height(x - shore_x) * grow * r))
+		x += 20.0
+	pts.append(Vector2(view.end.x + 20.0, horizon))
+	pts.append(Vector2(view.position.x, horizon))
+	draw_colored_polygon(pts, Color(HILL_BACK, r))
+
+	# Round trees along the hills, every 26 pixels, in three greens.
+	var first := floorf((view.position.x - shore_x) / 26.0)
+	for i in range(int(first), int(first) + int(view.size.x / 26.0) + 2):
+		var tx := shore_x + i * 26.0
+		var size := (9.0 + float(posmod(i * 7, 5)) * 2.0) * grow * r
+		var ty := horizon - _hill_height(tx - shore_x) * grow * r + size * 0.6
+		draw_circle(Vector2(tx, ty), size, Color(TREE_COLORS[posmod(i, 3)], r))
+
+	# A darker strip of shoreline in front.
+	draw_rect(Rect2(view.position.x, horizon - 8.0 * r, view.size.x, 8.0 * r), Color(HILL_FRONT, r))
 
 
-func _draw_skyline(view: Rect2, horizon: float) -> void:
-	var size_scale := lerpf(0.85, 1.25, descent)   # the city grows as we come down
-	var pattern := PATTERN_WIDTH * size_scale
-	var shift := fmod(scroll * 0.5, pattern)
-	# Draw the repeating pattern enough times to cover the whole view.
-	var start := view.position.x - shift
-	while start < view.end.x:
-		for building in SKYLINE_LAYOUT:
-			var left: float = start + float(building["x"]) * size_scale
-			var width: float = building["w"] * size_scale
-			if left + width < view.position.x - 60.0 or left > view.end.x + 60.0:
-				continue
-			var height: float = building["h"] * size_scale
-			match building["kind"]:
-				"mosque":
-					_draw_mosque(left, horizon, width, height, building["minarets"], size_scale)
-				"tower":
-					_draw_tower(left, horizon, width, height)
-				_:
-					draw_rect(Rect2(left, horizon - height, width, height), SKYLINE.lightened(0.06))
-		start += pattern
+# --- Palace and mosque (layer d) -----------------------------------------------
 
+# A long, low waterfront palace, inspired by Dolmabahçe: two long wings with
+# rows of windows, a taller middle with a triangular top, end pavilions,
+# and a slim clock tower beside it. `at` is the middle of its base.
+func _draw_palace(at: Vector2, grow: float) -> void:
+	var r := _reveal(REVEAL_PALACE)
+	if r <= 0.0:
+		return
+	var s := grow
+	var base := at + Vector2(0, (1.0 - r) * 24.0)   # rises gently into place
+	var a := r
+	var wall := Color(PALACE, a)
+	var shade := Color(PALACE_SHADE, a)
 
-func _draw_mosque(left: float, ground: float, w: float, h: float, minarets: int, s: float) -> void:
-	var cx := left + w / 2.0
-	var base_top := ground - h * 0.55
-	draw_rect(Rect2(left + w * 0.12, base_top, w * 0.76, h * 0.55), SKYLINE)
-	# Two small side domes and one big main dome on a short drum.
-	_half_ellipse(Vector2(cx - w * 0.24, base_top), w * 0.13, w * 0.11, SKYLINE)
-	_half_ellipse(Vector2(cx + w * 0.24, base_top), w * 0.13, w * 0.11, SKYLINE)
-	draw_rect(Rect2(cx - w * 0.22, base_top - h * 0.18, w * 0.44, h * 0.18), SKYLINE)
-	_half_ellipse(Vector2(cx, base_top - h * 0.18), w * 0.23, w * 0.2, SKYLINE)
-	draw_line(Vector2(cx, base_top - h * 0.18 - w * 0.2), Vector2(cx, base_top - h * 0.18 - w * 0.2 - 12 * s), SKYLINE, 2.0)
-	# Minarets: thin towers with a little balcony and a pointed cap.
-	var spots := [0.03, 0.97] if minarets == 2 else [0.0, 0.1, 0.9, 1.0]
-	for f in spots:
-		var mx: float = left + w * f
-		var top := ground - h * 1.9
-		draw_rect(Rect2(mx - 4 * s, top, 8 * s, ground - top), SKYLINE)
-		draw_rect(Rect2(mx - 7 * s, top + (ground - top) * 0.3, 14 * s, 4 * s), SKYLINE)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(mx - 5 * s, top), Vector2(mx + 5 * s, top), Vector2(mx, top - 26 * s)]), SKYLINE)
-
-
-func _draw_tower(left: float, ground: float, w: float, h: float) -> void:
-	draw_rect(Rect2(left, ground - h, w, h), SKYLINE)
+	# Long wings.
+	draw_rect(Rect2(base.x - 140 * s, base.y - 26 * s, 280 * s, 26 * s), wall)
+	draw_rect(Rect2(base.x - 140 * s, base.y - 5 * s, 280 * s, 5 * s), shade)
+	draw_rect(Rect2(base.x - 140 * s, base.y - 28 * s, 280 * s, 3 * s), shade)   # roof line
+	# End pavilions.
+	for side in [-1.0, 1.0]:
+		draw_rect(Rect2(base.x + side * 140 * s - 14 * s, base.y - 34 * s, 28 * s, 34 * s), wall)
+	# The taller middle, with a triangular top.
+	draw_rect(Rect2(base.x - 32 * s, base.y - 44 * s, 64 * s, 44 * s), wall)
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(left - 4, ground - h), Vector2(left + w + 4, ground - h),
-		Vector2(left + w / 2.0, ground - h - w * 0.9)]), SKYLINE)
+		Vector2(base.x - 36 * s, base.y - 44 * s), Vector2(base.x + 36 * s, base.y - 44 * s),
+		Vector2(base.x, base.y - 58 * s)]), shade)
+	# Rows of tall windows.
+	var x := base.x - 130 * s
+	while x < base.x + 128 * s:
+		draw_rect(Rect2(x, base.y - 20 * s, 4 * s, 9 * s), Color(PALACE_WINDOW, a))
+		x += 11 * s
+	# The clock tower, a little to the right.
+	var tower := base.x + 175 * s
+	draw_rect(Rect2(tower - 6 * s, base.y - 62 * s, 12 * s, 62 * s), wall)
+	draw_circle(Vector2(tower, base.y - 46 * s), 3.5 * s, Color(PALACE_WINDOW, a))   # clock face
+	draw_circle(Vector2(tower, base.y - 64 * s), 7 * s, shade)                        # little dome
+	draw_line(Vector2(tower, base.y - 70 * s), Vector2(tower, base.y - 78 * s), shade, 2.0)
+
+
+# One mosque far away on a hill, soft and blue with haze.
+func _draw_distant_mosque(at: Vector2, s: float) -> void:
+	var r := _reveal(REVEAL_PALACE)
+	if r <= 0.0:
+		return
+	var color := Color(HAZE_MOSQUE, r)
+	var base := at + Vector2(0, (1.0 - r) * 16.0)
+	draw_rect(Rect2(base.x - 60 * s, base.y - 34 * s, 120 * s, 34 * s), color)
+	_half_ellipse(base + Vector2(-34 * s, -34 * s), 22 * s, 18 * s, color)   # side domes
+	_half_ellipse(base + Vector2(34 * s, -34 * s), 22 * s, 18 * s, color)
+	draw_rect(Rect2(base.x - 30 * s, base.y - 48 * s, 60 * s, 14 * s), color)
+	_half_ellipse(base + Vector2(0, -48 * s), 36 * s, 32 * s, color)          # main dome
+	for side in [-1.0, 1.0]:                                                   # minarets
+		var mx: float = base.x + side * 78 * s
+		var top := base.y - 120 * s
+		draw_rect(Rect2(mx - 4 * s, top, 8 * s, base.y - top), color)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(mx - 5 * s, top), Vector2(mx + 5 * s, top), Vector2(mx, top - 22 * s)]), color)
 
 
 func _half_ellipse(base_center: Vector2, rx: float, ry: float, color: Color) -> void:
@@ -341,30 +453,117 @@ func _half_ellipse(base_center: Vector2, rx: float, ry: float, color: Color) -> 
 	draw_colored_polygon(pts, color)
 
 
-func _draw_water(view: Rect2, horizon: float) -> void:
-	draw_polygon(PackedVector2Array([
-		Vector2(view.position.x, horizon), Vector2(view.end.x, horizon),
-		Vector2(view.end.x, view.end.y), Vector2(view.position.x, view.end.y)]),
-		PackedColorArray([WATER_TOP, WATER_TOP, WATER_LOW, WATER_LOW]))
-	# Sun glints on the water, sliding past faster than the city (closer).
-	for i in 26:
-		var spacing := 130.0
-		var x := fposmod(i * spacing * 1.7 - scroll * 0.9, view.size.x + 200.0) + view.position.x - 100.0
-		var y := horizon + 14.0 + (i % 6) * 22.0
-		draw_line(Vector2(x, y), Vector2(x + 26.0 + (i % 3) * 14.0, y), Color(SUN, 0.55), 3.0)
+# --- Water and boats (layer a) --------------------------------------------------
 
+func _draw_water(view: Rect2, horizon: float, win: Rect2) -> void:
+	var r := _reveal(REVEAL_WATER)
+	var top := WATER_TOP.lerp(SKY_LOW, 1.0 - r)   # misty at first, then clear blue
+	_gradient(view.position.x, view.end.x, horizon, view.end.y, top, WATER_LOW.lerp(SKY_LOW, 1.0 - r))
+	# Sunlight sparkling on the water: short lines that twinkle.
+	for i in 30:
+		var x := fposmod(i * 197.0 - scroll * 0.5, view.size.x + 200.0) + view.position.x - 100.0
+		var y := horizon + 10.0 + float(i % 7) * (win.size.y * 0.06)
+		var twinkle := 0.35 + 0.35 * sin(_time * 3.0 + i)
+		draw_line(Vector2(x, y), Vector2(x + 18.0 + (i % 3) * 10.0, y), Color(GLINT, twinkle * r), 3.0)
+	# A soft reflection of the palace under it.
+	var p := _reveal(REVEAL_PALACE)
+	if p > 0.0:
+		var shore_x := (PARKED_SCROLL - scroll) * SHORE_DRIFT
+		draw_rect(Rect2(shore_x + 50.0 - 140.0, horizon + 2.0, 280.0, 14.0), Color(PALACE, 0.22 * p))
+
+
+func _draw_boats(horizon: float, win: Rect2, grow: float) -> void:
+	var r := _reveal(REVEAL_WATER)
+	if r <= 0.0:
+		return
+	var water_bottom := win.size.y * 0.5
+	for boat in BOATS:
+		var depth: float = boat["depth"]
+		# Nearer boats look bigger and slide past faster.
+		var s := lerpf(0.45, 1.1, depth) * grow
+		var x := fposmod(boat["x"] - scroll * 0.35 * (0.4 + depth) + _time * boat["speed"], 1800.0) - 900.0
+		var y := lerpf(horizon + 14.0, water_bottom, depth)
+		var heading := signf(boat["speed"])
+		if boat["kind"] == "ferry":
+			_draw_ferry(Vector2(x, y), s, heading, r)
+		else:
+			_draw_small_boat(Vector2(x, y), s, heading, r)
+
+
+# A Bosphorus ferry: white hull with a dark stripe, two decks, a funnel.
+func _draw_ferry(at: Vector2, s: float, heading: float, a: float) -> void:
+	_draw_wake(at, s * 1.4, heading, a)
+	draw_colored_polygon(PackedVector2Array([
+		at + Vector2(-40, -8) * s, at + Vector2(40, -8) * s,
+		at + Vector2(34, 0) * s, at + Vector2(-34, 0) * s]), Color(1, 1, 1, a))
+	draw_rect(Rect2(at + Vector2(-37, -4) * s, Vector2(74, 3) * s), Color("2b3a55", a))
+	draw_rect(Rect2(at + Vector2(-28, -16) * s, Vector2(56, 8) * s), Color(1, 1, 1, a))
+	draw_rect(Rect2(at + Vector2(-25, -13) * s, Vector2(50, 2.5) * s), Color(PALACE_WINDOW, a))
+	draw_rect(Rect2(at + Vector2(-16, -22) * s, Vector2(32, 6) * s), Color(1, 1, 1, a))
+	draw_rect(Rect2(at + Vector2(-3, -30) * s, Vector2(6, 8) * s), Color("e9e1cf", a))
+	draw_rect(Rect2(at + Vector2(-3, -31) * s, Vector2(6, 2) * s), Color("2b3a55", a))
+	# A glint of sunlight along the top.
+	var shine := 0.4 + 0.4 * sin(_time * 2.5 + at.x * 0.01)
+	draw_line(at + Vector2(-28, -16) * s, at + Vector2(28, -16) * s, Color(GLINT, shine * a), 2.0)
+
+
+func _draw_small_boat(at: Vector2, s: float, heading: float, a: float) -> void:
+	_draw_wake(at, s, heading, a)
+	# Pointy at the front: flip the shape when heading left.
+	var flip := Vector2(heading if heading != 0.0 else 1.0, 1.0)
+	draw_colored_polygon(PackedVector2Array([
+		at + Vector2(-16, -5) * flip * s, at + Vector2(18, -5) * flip * s,
+		at + Vector2(12, 0) * flip * s, at + Vector2(-12, 0) * flip * s]), Color(1, 1, 1, a))
+	draw_rect(Rect2(at + Vector2(-6, -10) * s, Vector2(10, 5) * s), Color("e9e1cf", a))
+
+
+# White lines trailing behind a boat.
+func _draw_wake(at: Vector2, s: float, heading: float, a: float) -> void:
+	var back := -heading if heading != 0.0 else 1.0
+	for i in 2:
+		var y := at.y - 1.0 + i * 3.0 * s
+		draw_line(Vector2(at.x + back * 30 * s, y), Vector2(at.x + back * (60 + i * 14) * s, y + i * 2.0),
+			Color(1, 1, 1, 0.45 * a), 2.0)
+
+
+# --- Seagulls (layer c) -------------------------------------------------------
+
+func _draw_gulls(win: Rect2) -> void:
+	var r := _reveal(REVEAL_GULLS)
+	if r <= 0.0:
+		return
+	for gull in GULLS:
+		var t: float = _time * gull["speed"] + gull["phase"]
+		# A lazy figure-eight loop around each gull's spot.
+		var center: Vector2 = gull["at"] * win.size
+		var loop: float = gull["loop"]
+		var p := center + Vector2(cos(t) * loop, sin(t * 2.0) * loop * 0.4)
+		_draw_gull(p, gull["size"], sin(_time * 6.0 + gull["phase"]), r)
+
+
+# A gull is a soft "M": two wings that flap up and down.
+func _draw_gull(at: Vector2, size: float, flap: float, a: float) -> void:
+	var lift := flap * size * 0.35
+	var wing := PackedVector2Array([
+		at + Vector2(-size, -lift), at + Vector2(-size * 0.45, -size * 0.35 - lift * 0.5), at,
+		at + Vector2(size * 0.45, -size * 0.35 - lift * 0.5), at + Vector2(size, -lift)])
+	draw_polyline(wing, Color(GULL_EDGE, 0.8 * a), size * 0.22 + 2.0, true)
+	draw_polyline(wing, Color(GULL, a), size * 0.22, true)
+
+
+# --- Runway and wing --------------------------------------------------------------
 
 func _draw_runway(view: Rect2, win: Rect2) -> void:
 	if runway <= 0.0:
 		return
 	var top := lerpf(view.end.y, win.size.y * 0.24, runway)
 	draw_rect(Rect2(view.position.x, top, view.size.x, view.end.y - top), RUNWAY)
-	draw_rect(Rect2(view.position.x, top, view.size.x, 6), RUNWAY.lightened(0.25))
+	draw_rect(Rect2(view.position.x, top, view.size.x, 6), Color("8cb87a"))   # grass edge
 	# Edge lights and centre-line dashes, rushing past.
 	for i in 40:
 		var x := fposmod(i * 120.0 - scroll * 1.6, view.size.x + 240.0) + view.position.x - 120.0
-		draw_circle(Vector2(x, top + 14.0), 5.0, Color("ffd27a"))
-		draw_rect(Rect2(x, top + 70.0, 60.0, 8.0), Color(1, 1, 1, 0.75))
+		draw_circle(Vector2(x, top + 14.0), 5.0, Color("ffe7a3"))
+		draw_rect(Rect2(x, top + 70.0, 60.0, 8.0), Color(1, 1, 1, 0.8))
 
 
 # A plane wing coming in from the lower left: the classic window-seat view.
@@ -374,9 +573,11 @@ func _draw_wing(win: Rect2) -> void:
 		Vector2(-w.x * 0.9, w.y * 0.36), Vector2(-w.x * 0.05, w.y * 0.16),
 		Vector2(w.x * 0.05, w.y * 0.17), Vector2(-w.x * 0.55, w.y * 0.6)])
 	draw_colored_polygon(wing, WING)
-	draw_line(wing[0], wing[1], WING.lightened(0.4), 4.0, true)
+	draw_line(wing[0], wing[1], WING.lightened(0.5), 4.0, true)
 	draw_line(wing[1], wing[2], WING.darkened(0.2), 4.0, true)
 
+
+# --- The wall ---------------------------------------------------------------------
 
 # The wall is drawn as two shapes, the top half and bottom half, each with
 # a half-oval bite taken out. Together they leave an oval hole in the middle.
