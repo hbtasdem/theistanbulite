@@ -255,7 +255,7 @@ func _on_body_input(event: InputEvent) -> void:
 		if button.pressed:
 			_dragging = true
 			_moved = false
-			_press_point = get_global_mouse_position()
+			_press_point = button.global_position   # where the finger went down
 			_press_t = _t
 			if _tween:
 				_tween.kill()
@@ -265,8 +265,9 @@ func _on_body_input(event: InputEvent) -> void:
 		accept_event()
 		return
 
-	if event is InputEventMouseMotion and _dragging:
-		var dx := get_global_mouse_position().x - _press_point.x
+	var motion := event as InputEventMouseMotion
+	if motion and _dragging:
+		var dx := motion.global_position.x - _press_point.x
 		if absf(dx) > 16.0:
 			_moved = true
 		if _moved:
