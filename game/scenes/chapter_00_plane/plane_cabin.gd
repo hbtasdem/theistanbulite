@@ -12,7 +12,8 @@
 #                  down the aisle: tap Elif (or anywhere) to walk to her.
 #   4. "welcomed"  Elif has said hello. The door opens; tap it to walk out
 #                  over the jet bridge.
-#   5. "done"      Fade to Chapter 1: the IST hall.
+#   5. "done"      Walk on, down the jet bridge, straight into Chapter 1
+#                  (the IST hall) with no cut: see _walk_out().
 #
 # The step is saved in GameState["chapter_00_step"] every time it changes,
 # so closing the app and coming back continues from the same step.
@@ -21,6 +22,8 @@
 # which way you look. Scene tree (see plane_cabin.tscn):
 #   PlaneCabin
 #   ├── Cabin         cabin_3d.gd      the 3D greybox cabin, built in code
+#   ├── (Hall)        ist_hall_3d.gd   the IST hall at the end of the jet
+#   │                                  bridge (added in code, see _ready)
 #   ├── Sun           soft morning light coming through the left windows
 #   ├── Environment   background colour and soft ambient light
 #   ├── Eyes          the Camera3D: what the player sees
@@ -35,8 +38,7 @@ const DIALOGUE_FILE := "res://data/dialogue/chapter_00.json"
 const NEXT_SCENE := "res://scenes/chapter_01_airport/ist_hall.tscn"
 
 const SEATBELT_PAUSE := 2.5    # seconds in your seat before the "ding"
-const WALK_SECONDS := 7.5      # the walk down the aisle to Elif
-const BRIDGE_SECONDS := 4.5    # the walk along the jet bridge
+const WALK_SECONDS := 5.0      # the walk down the aisle to Elif
 const TAP_MAX_MOVE := 24.0     # a finger that moves further isn't a tap
 
 @onready var cabin: Cabin3D = $Cabin
@@ -59,6 +61,15 @@ var _touch_start := Vector2.ZERO
 
 
 func _ready() -> void:
+	# The IST hall waits at the far end of the jet bridge: the plane, the
+	# bridge and the hall are one world (see IstHall3D.placement()).
+	var hall := IstHall3D.new()
+	hall.transform = IstHall3D.placement()
+	add_child(hall)
+	# Our own copy of the light settings: we change them on the way out, and
+	# the copy in the scene file must stay as it is for next time.
+	$Environment.environment = $Environment.environment.duplicate()
+
 	_make_spots()
 	hud.stand_pressed.connect(_on_stand_pressed)
 
@@ -111,8 +122,8 @@ func _pose(pose_name: String) -> Dictionary:
 			return { "at": Vector3(0.85, 1.6, 1.45), "yaw": 70.0, "pitch": -3.0 }
 		"in_doorway":
 			return { "at": Vector3(0.2, 1.6, door_z), "yaw": 90.0, "pitch": -2.0 }
-		"bridge_end":
-			return { "at": Vector3(-Cabin3D.BRIDGE_LENGTH + 1.5, 1.6, door_z), "yaw": 90.0, "pitch": 0.0 }
+		"bridge_middle":  # halfway down the jet bridge: Chapter 1 takes over here
+			return { "at": Vector3(-Cabin3D.BRIDGE_LENGTH / 2.0, 1.6, door_z), "yaw": 90.0, "pitch": 0.0 }
 	push_error("Unknown pose: " + pose_name)
 	return _pose("aisle")
 
@@ -349,23 +360,56 @@ func _open_door(seconds: float) -> void:
 	create_tween().set_trans(Tween.TRANS_SINE).tween_property(cabin.door_panel, "position", open_at, seconds)
 
 
-# 5. Out of the door, over the jet bridge, into the airport.
+# 5. Out of the door and down the jet bridge, straight into the airport.
+# There is no fade: halfway down the bridge we switch to Chapter 1's scene,
+# which contains the same bridge and hall and starts with the camera
+# exactly where ours is. On the way, the cabin's warm light blends into the
+# hall's daylight, so nothing jumps at the switch.
 func _walk_out() -> void:
 	_busy = true
 	_place = "door"
 	_refresh()
 	hud.set_goal("")
-	hud.show_toast("Hoş geldiniz! Welcome to Istanbul.", 4.0)
+	hud.show_toast("Hoş geldiniz! Welcome to Istanbul.", 3.0)
+	# Start loading Chapter 1 in the background now, so it's ready in time.
+	ResourceLoader.load_threaded_request(NEXT_SCENE)
+
 	_walking = true
 	await _move_eyes("galley", 1.6)
+	_blend_into_daylight(1.4 + _bridge_seconds())
 	await _move_eyes("in_doorway", 1.4)
-	await _move_eyes("bridge_end", BRIDGE_SECONDS, Tween.TRANS_LINEAR)
-	_walking = false
+	# Down the bridge at a steady walking pace (the same speed Chapter 1 uses).
+	await _move_eyes("bridge_middle", _bridge_seconds(), Tween.TRANS_LINEAR)
 
 	GameState.data["chapter_00_step"] = "done"
+	GameState.data["chapter_01_step"] = "bridge"
 	GameState.data["current_chapter"] = 1
 	GameState.save_game()
-	SceneRouter.change_scene(NEXT_SCENE)
+
+	# Hand over: where our eyes are, seen from the hall.
+	IstHall3D.handoff_eyes = IstHall3D.placement().affine_inverse() * eyes.transform
+	IstHall3D.handoff_bob_time = _bob_time
+	IstHall3D.has_handoff = true
+	var next: PackedScene = ResourceLoader.load_threaded_get(NEXT_SCENE)
+	SceneRouter.swap_scene_now(next)
+
+
+# How long the walk from the doorway to the middle of the bridge takes.
+func _bridge_seconds() -> float:
+	return _pose("in_doorway")["at"].distance_to(_pose("bridge_middle")["at"]) / IstHall3D.BRIDGE_SPEED
+
+
+# Slowly turn the cabin's light into the hall's daylight over `seconds`.
+func _blend_into_daylight(seconds: float) -> void:
+	var environment: Environment = $Environment.environment
+	var sun: DirectionalLight3D = $Sun
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	tween.tween_property(environment, "background_color", IstHall3D.BACKGROUND, seconds)
+	tween.tween_property(environment, "ambient_light_color", IstHall3D.AMBIENT_COLOR, seconds)
+	tween.tween_property(environment, "ambient_light_energy", IstHall3D.AMBIENT_ENERGY, seconds)
+	tween.tween_property(sun, "light_color", IstHall3D.SUN_COLOR, seconds)
+	tween.tween_property(sun, "light_energy", IstHall3D.SUN_ENERGY, seconds)
+	tween.tween_property(sun, "rotation", IstHall3D.SUN_ROTATION, seconds)
 
 
 # ---------------------------------------------------------------------------

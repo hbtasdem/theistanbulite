@@ -171,15 +171,14 @@ func _build_door_and_bridge() -> void:
 	_box(Vector3(0.08, DOOR_HEIGHT, door_width), Vector3(0, DOOR_HEIGHT / 2.0, 0), DOOR, false, door_panel)
 	_box(Vector3(0.1, 0.06, 0.3), Vector3(0.03, 1.0, 0.25), Color("8e8496"), false, door_panel)   # handle
 
-	# The jet bridge: a corridor going out to the left (towards -x), with a
-	# warm, bright terminal at the far end.
+	# The jet bridge: a corridor going out to the left (towards -x). The IST
+	# hall stands at its far end (see IstHall3D.placement()).
 	var bridge_mid := -BRIDGE_LENGTH / 2.0
 	var bridge_width := door_width + 0.5
 	_box(Vector3(BRIDGE_LENGTH, 0.05, bridge_width), Vector3(bridge_mid, -0.025, door_mid), BRIDGE)
 	_box(Vector3(BRIDGE_LENGTH, 0.05, bridge_width), Vector3(bridge_mid, 2.2, door_mid), BRIDGE.lightened(0.3))
 	_box(Vector3(BRIDGE_LENGTH, 2.2, 0.05), Vector3(bridge_mid, 1.1, door_mid - bridge_width / 2.0), BRIDGE.lightened(0.15))
 	_box(Vector3(BRIDGE_LENGTH, 2.2, 0.05), Vector3(bridge_mid, 1.1, door_mid + bridge_width / 2.0), BRIDGE.lightened(0.15))
-	_box(Vector3(0.05, 2.2, bridge_width), Vector3(-BRIDGE_LENGTH, 1.1, door_mid), Color("ffe2a8"), true)
 
 
 # --- People -----------------------------------------------------------------

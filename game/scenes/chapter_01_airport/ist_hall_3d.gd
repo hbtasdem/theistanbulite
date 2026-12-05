@@ -1,7 +1,7 @@
 # ist_hall_3d.gd
 # ---------------------------------------------------------------------------
 # Builds the main hall of Istanbul Airport (IST) in 3D out of plain shapes
-# (greybox): a short jet bridge, then one big, bright hall with a high
+# (greybox): one big, bright hall with a high
 # ceiling and skylights, white columns, shops and a café along the sides,
 # benches, a few calm travelers, and the big yellow-and-black overhead
 # signs where the way splits.
@@ -9,7 +9,7 @@
 # Units are METRES. Looking from the jet bridge into the hall:
 #   x: left (-) ... right (+), the hall is 28 m wide (x = -14 .. 14)
 #   y: 0 = floor, up is positive; the ceiling is 13 m high
-#   z: the jet bridge is at z = 0 .. 12 (behind you as you enter),
+#   z: the jet bridge is behind you as you enter (positive z),
 #      the hall goes AWAY from you, towards negative z (0 .. -36)
 #
 # Seen from above:
@@ -20,7 +20,14 @@
 #     café, shops        you walk here         shops
 #     (left wall)        down the middle       (right wall)
 #            z = 0    front wall with the jet bridge doorway
-#                    | jet bridge |  z = 0 .. 12
+#                    | jet bridge |  (the plane's own, from cabin_3d.gd)
+#
+# ONE CONTINUOUS WORLD: the plane (Cabin3D) and this hall are built in
+# BOTH Chapter 0's scene and Chapter 1's scene, joined by the plane's jet
+# bridge. PLACEMENT says where the hall sits, seen from the cabin. So you
+# can walk off the plane and into the hall without any cut: halfway down
+# the bridge Chapter 0 hands over to Chapter 1, and both scenes show the
+# same picture at that moment (see handoff_eyes below).
 #
 # The chapter script uses the anchors (where the sign hotspots sit), the
 # "cutaway" nodes (lifted away when the camera rises to the isometric view)
@@ -32,9 +39,9 @@ extends Node3D
 const HALF_WIDTH := 14.0
 const BACK_Z := -36.0
 const CEILING := 13.0
-const BRIDGE_LENGTH := 12.0
-const BRIDGE_HALF_WIDTH := 1.25
-const BRIDGE_HEIGHT := 2.5
+# The doorway in the front wall fits the plane's jet bridge exactly.
+const BRIDGE_HALF_WIDTH := (Cabin3D.DOOR_Z1 - Cabin3D.DOOR_Z0 + 0.5) / 2.0
+const BRIDGE_HEIGHT := 2.2
 const SIGN_Z := -22.0            # where the overhead signs hang
 const SIGN_Y := 5.4              # height of the middle of the signs
 const SIGN_SIZE := Vector2(5.2, 1.4)
@@ -47,7 +54,6 @@ const WALL := Color("f2efe9")
 const CEILING_COLOR := Color("f7f5f0")
 const SKYLIGHT := Color("fffbea")
 const COLUMN := Color("fbfaf7")
-const BRIDGE := Color("b9b4c2")
 const SIGN_YELLOW := Color("ffc20e")   # IST's yellow signs
 const SIGN_DIM := Color("cdbf8f")      # a sign you can't choose right now
 const SIGN_BLACK := Color("1b1b1f")
@@ -64,6 +70,33 @@ const SHOPS := [
 ]
 const SKIN: Array[Color] = [Color("f1c7a5"), Color("d9a07a"), Color("a86b4c"), Color("6e4430")]
 
+# Daylight in the hall. Both chapters use these, so the light matches when
+# Chapter 0 hands over to Chapter 1 on the jet bridge. The sun shines
+# straight down (through the skylights), so it looks the same whichever
+# way the hall is turned.
+const AMBIENT_COLOR := Color(0.97, 0.96, 0.95)
+const AMBIENT_ENERGY := 0.85
+const SUN_COLOR := Color(1, 0.97, 0.9)
+const SUN_ENERGY := 0.55
+const SUN_ROTATION := Vector3(-PI / 2.0, 0, 0)   # pointing straight down
+const BACKGROUND := Color(0.86, 0.92, 0.96)      # seen only from high up
+## Walking speed on the jet bridge, in metres per second (both chapters).
+const BRIDGE_SPEED := 1.6
+
+# Where the hall stands, in the cabin's coordinates: turned a quarter turn
+# (so the hall's +z points back along the bridge to the plane) with its
+# doorway at the far end of the plane's jet bridge.
+static func placement() -> Transform3D:
+	var door_z := (Cabin3D.DOOR_Z0 + Cabin3D.DOOR_Z1) / 2.0
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(-Cabin3D.BRIDGE_LENGTH, 0, door_z))
+
+# The handover from Chapter 0 to Chapter 1: where your eyes were (relative
+# to the hall) and how far into a step of the head bob you were. Chapter 0
+# fills these in just before switching scenes; Chapter 1 reads them once.
+static var handoff_eyes := Transform3D()
+static var handoff_bob_time := 0.0
+static var has_handoff := false
+
 # Filled in by _ready(), used by the chapter script:
 var transfer_anchor: Marker3D   # the middle of the "International Transfer" sign
 var city_anchor: Marker3D       # the middle of the "Arrivals / Exit" sign
@@ -76,7 +109,6 @@ var _materials := {}            # Color -> material, so each colour is made once
 
 
 func _ready() -> void:
-	_build_bridge()
 	_build_shell()
 	_build_columns_and_plants()
 	_build_shops_and_cafe()
@@ -84,21 +116,6 @@ func _ready() -> void:
 	_build_split_and_board()
 	_build_signs()
 	_build_people()
-
-
-# --- Jet bridge -------------------------------------------------------------------
-
-func _build_bridge() -> void:
-	var mid := BRIDGE_LENGTH / 2.0
-	var w := BRIDGE_HALF_WIDTH * 2.0
-	_box(Vector3(w, 0.05, BRIDGE_LENGTH), Vector3(0, -0.025, mid), BRIDGE)
-	_box(Vector3(w, 0.05, BRIDGE_LENGTH), Vector3(0, BRIDGE_HEIGHT, mid), BRIDGE.lightened(0.35))
-	for side in [-1.0, 1.0]:
-		_box(Vector3(0.05, BRIDGE_HEIGHT, BRIDGE_LENGTH), Vector3(side * BRIDGE_HALF_WIDTH, BRIDGE_HEIGHT / 2.0, mid), BRIDGE.lightened(0.2))
-		# A strip of windows along each side: morning light.
-		_box(Vector3(0.06, 0.6, BRIDGE_LENGTH - 1.0), Vector3(side * (BRIDGE_HALF_WIDTH - 0.01), 1.6, mid), GLASS, true)
-	# The plane's door behind you, closing off the far end.
-	_box(Vector3(w, BRIDGE_HEIGHT, 0.05), Vector3(0, BRIDGE_HEIGHT / 2.0, BRIDGE_LENGTH), BRIDGE.darkened(0.1))
 
 
 # --- Floor, walls, ceiling --------------------------------------------------------------

@@ -173,10 +173,10 @@ named "poses" (seated, at the bin, in the aisle, in front of Elif...).
    glows. Tapping it opens the Freshen up screen (skin, hair, top, bag,
    accessory), saved in `GameState.data["avatar"]`.
 4. **Elif**: you face down the aisle. Tap her (or anywhere) and you walk
-   straight to her (about 7.5 s, `WALK_SECONDS`). She welcomes you
+   straight to her (about 5 s, `WALK_SECONDS`). She welcomes you
    (dialogue from JSON).
-5. **Door** slides open and you turn towards it. Tap it to walk out over
-   the jet bridge into Chapter 1.
+5. **Door** slides open and you turn towards it. Tap it to walk out and
+   down the jet bridge, straight into Chapter 1 with no cut (see below).
 
 Only five other passengers are on board, so the cabin feels calm.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
@@ -189,7 +189,15 @@ The main hall is first person (`scenes/chapter_01_airport/ist_hall.gd`, the
 3D hall is built in `ist_hall_3d.gd`, with a map at the top). Everything
 after the signs is isometric.
 
-1. **Jet bridge**: 3 seconds walking in, no stops.
+1. **Jet bridge**: you keep walking from the plane into the hall in one
+   go. There's no fade: the plane, the jet bridge and the hall are one
+   world, built in **both** chapters' scenes (`IstHall3D.placement()` says
+   where the hall stands, seen from the cabin). Halfway down the bridge,
+   Chapter 0 switches to Chapter 1 with `SceneRouter.swap_scene_now()`,
+   handing over the exact camera position (`IstHall3D.handoff_eyes`), so
+   both scenes show the same picture at that moment. On the way, the
+   cabin's light blends into the hall's daylight (`IstHall3D.AMBIENT_*`,
+   `SUN_*`), so nothing jumps. The walk slows down just inside the hall.
 2. **The hall**: big and bright, with skylights, white columns, shops, a
    café, benches and a few calm travelers. Your phone peeks in from the
    right: swipe it in and scan your boarding pass. That fills in your

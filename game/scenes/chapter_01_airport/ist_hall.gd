@@ -3,7 +3,8 @@
 # Chapter 1: the main hall of Istanbul Airport, in first person. This script
 # runs the chapter's FLOW (saved in GameState["chapter_01_step"]):
 #
-#   1. "bridge"  A few seconds walking in over the jet bridge, no stops.
+#   1. "bridge"  Still walking in over the jet bridge, straight on from
+#                Chapter 0 (no cut, no fade), easing to a stop in the hall.
 #   2. "hall"    In the big bright hall. Your phone peeks in from the right:
 #                swipe it in and scan your boarding pass (that starts the
 #                layover clock). Tap anywhere to walk to the yellow signs.
@@ -18,6 +19,8 @@
 # Scene tree (see ist_hall.tscn):
 #   IstHall
 #   ├── Hall          ist_hall_3d.gd   the 3D greybox hall, built in code
+#   ├── (Plane)       cabin_3d.gd      the plane and its jet bridge, behind
+#   │                                  you (added in code, see _ready)
 #   ├── Sun, Environment               bright daylight
 #   ├── Eyes          the Camera3D: what the player sees
 #   ├── Hotspots      (CanvasLayer 3) tappable rings over the signs
@@ -30,7 +33,6 @@ const STAY_SCENE := "res://scenes/chapter_01_airport/stay_in_airport.tscn"
 const CITY_SCENE := "res://scenes/chapter_01_airport/into_the_city.tscn"
 const TIPS_FILE := "res://data/tips/airport.json"
 
-const BRIDGE_SECONDS := 3.0     # the jet bridge walk
 const WALK_SECONDS := 6.0       # from the hall entrance to the signs
 const PULL_BACK_SECONDS := 2.6  # rising up into the isometric view
 ## How much time a trip into the city needs (a Touristanbul-sized outing).
@@ -56,6 +58,13 @@ var _tip_layer: CanvasLayer
 
 
 func _ready() -> void:
+	# The plane you just left, at the far end of its jet bridge. It's the
+	# same world as Chapter 0, seen from the hall's side.
+	var plane := Cabin3D.new()
+	plane.transform = IstHall3D.placement().affine_inverse()
+	add_child(plane)
+	_use_hall_daylight()
+
 	hud = ChapterHud.new()
 	add_child(hud)
 	_tip_layer = CanvasLayer.new()
@@ -100,12 +109,14 @@ func _exit_tree() -> void:
 # degrees. Positions in metres (see the map at the top of ist_hall_3d.gd).
 func _pose(pose_name: String) -> Dictionary:
 	match pose_name:
-		"bridge_start":   # inside the jet bridge, near the plane's door
-			return { "at": Vector3(0, 1.65, 10.5), "yaw": 0.0, "pitch": 0.0 }
+		"bridge_middle":  # halfway down the jet bridge (where Chapter 0 hands over)
+			return { "at": Vector3(0, 1.6, Cabin3D.BRIDGE_LENGTH / 2.0), "yaw": 0.0, "pitch": 0.0 }
+		"hall_door":      # stepping through the doorway into the hall
+			return { "at": Vector3(0, 1.6, 0.5), "yaw": 0.0, "pitch": 0.0 }
 		"hall_entry":     # just inside the hall, looking up a little: so big!
-			return { "at": Vector3(0, 1.65, -1.5), "yaw": 0.0, "pitch": 6.0 }
+			return { "at": Vector3(0, 1.6, -1.5), "yaw": 0.0, "pitch": 6.0 }
 		"at_signs":       # under the signs, looking up at them
-			return { "at": Vector3(0, 1.65, -14.5), "yaw": 0.0, "pitch": 10.0 }
+			return { "at": Vector3(0, 1.6, -14.5), "yaw": 0.0, "pitch": 10.0 }
 	push_error("Unknown pose: " + pose_name)
 	return _pose("hall_entry")
 
@@ -181,15 +192,52 @@ func _refresh() -> void:
 # ---------------------------------------------------------------------------
 
 # 1. Off the plane, over the jet bridge, into the hall. No stops.
+# Coming straight from Chapter 0, we start exactly where its camera was
+# (IstHall3D.handoff_eyes), so the walk carries on without a cut.
 func _walk_in() -> void:
 	_busy = true
-	_set_pose("bridge_start")
+	if IstHall3D.has_handoff:
+		eyes.transform = IstHall3D.handoff_eyes
+		_bob_time = IstHall3D.handoff_bob_time
+		IstHall3D.has_handoff = false
+	else:
+		_set_pose("bridge_middle")   # e.g. the app was reopened mid-walk
 	_refresh()
 	_walking = true
-	await _move_eyes("hall_entry", BRIDGE_SECONDS, Tween.TRANS_QUAD)
+
+	# Walk on at the same steady speed to the doorway...
+	var door: Vector3 = _pose("hall_door")["at"]
+	var seconds := eyes.position.distance_to(door) / IstHall3D.BRIDGE_SPEED
+	var walk := create_tween()
+	walk.tween_property(eyes, "position", door, seconds)
+	await walk.finished
+	# ...then slow down gently, just inside the hall. (An "ease out" over
+	# 2 m that starts at walking speed takes about PI/2 * 2 / speed seconds.)
+	await _move_eyes_out("hall_entry", PI / 2.0 * 2.0 / IstHall3D.BRIDGE_SPEED)
 	_walking = false
 	_set_step("hall")
 	_arrive_in_hall()
+
+
+# Like _move_eyes, but starting at full speed and slowing down at the end.
+func _move_eyes_out(pose_name: String, seconds: float) -> void:
+	var pose := _pose(pose_name)
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(eyes, "position", pose["at"], seconds)
+	tween.tween_property(eyes, "rotation_degrees", Vector3(pose["pitch"], pose["yaw"], 0), seconds)
+	await tween.finished
+
+
+# The hall's daylight (the same values Chapter 0 blends into on the bridge).
+func _use_hall_daylight() -> void:
+	$Environment.environment = $Environment.environment.duplicate()   # our own copy
+	var environment: Environment = $Environment.environment
+	environment.background_color = IstHall3D.BACKGROUND
+	environment.ambient_light_color = IstHall3D.AMBIENT_COLOR
+	environment.ambient_light_energy = IstHall3D.AMBIENT_ENERGY
+	$Sun.light_color = IstHall3D.SUN_COLOR
+	$Sun.light_energy = IstHall3D.SUN_ENERGY
+	$Sun.rotation = IstHall3D.SUN_ROTATION
 
 
 # 2. In the hall: the phone peeks in.
