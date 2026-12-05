@@ -2,8 +2,9 @@
 # ---------------------------------------------------------------------------
 # Builds the main hall of Istanbul Airport (IST) in 3D out of plain shapes
 # (greybox): one big, bright hall with a high
-# ceiling and skylights, white columns, shops and a café along the sides,
-# benches, a few calm travelers, and the big yellow-and-black overhead
+# ceiling of warm wood slats and skylights, white columns, shops and a café
+# along the sides (with signs you can read as you walk), wooden benches,
+# calm travelers strolling about, and the big yellow-and-black overhead
 # signs where the way splits.
 #
 # Units are METRES. Looking from the jet bridge into the hall:
@@ -47,13 +48,15 @@ const SIGN_Y := 5.4              # height of the middle of the signs
 const SIGN_SIZE := Vector2(5.2, 1.4)
 const SIGN_X := 2.8              # the signs hang at x = -2.8 and x = +2.8
 
-# Colours (flat greybox palette): bright, airy and warm.
-const FLOOR := Color("dcd5c9")
-const FLOOR_LINE := Color("c8c0b2")
-const WALL := Color("f2efe9")
-const CEILING_COLOR := Color("f7f5f0")
+# Colours (flat greybox palette): bright and airy, white with warm wood.
+const FLOOR := Color("d3cfc8")         # pale stone
+const FLOOR_LINE := Color("bcb5aa")
+const WALL := Color("fbfaf7")
+const CEILING_COLOR := Color("fbf8f2")
 const SKYLIGHT := Color("fffbea")
-const COLUMN := Color("fbfaf7")
+const COLUMN := Color("ffffff")
+const WOOD := Color("c8955f")          # warm wood: ceiling slats, benches, café
+const WOOD_DARK := Color("a8744a")
 const SIGN_YELLOW := Color("ffc20e")   # IST's yellow signs
 const SIGN_DIM := Color("cdbf8f")      # a sign you can't choose right now
 const SIGN_BLACK := Color("1b1b1f")
@@ -74,10 +77,12 @@ const SKIN: Array[Color] = [Color("f1c7a5"), Color("d9a07a"), Color("a86b4c"), C
 # Chapter 0 hands over to Chapter 1 on the jet bridge. The sun shines
 # straight down (through the skylights), so it looks the same whichever
 # way the hall is turned.
-const AMBIENT_COLOR := Color(0.97, 0.96, 0.95)
-const AMBIENT_ENERGY := 0.85
-const SUN_COLOR := Color(1, 0.97, 0.9)
-const SUN_ENERGY := 0.55
+# Lots of soft all-round light (ambient) and a gentle sun keep the walls
+# white and the floor from glaring.
+const AMBIENT_COLOR := Color(0.98, 0.97, 0.95)
+const AMBIENT_ENERGY := 1.0
+const SUN_COLOR := Color(1, 0.96, 0.88)
+const SUN_ENERGY := 0.35
 const SUN_ROTATION := Vector3(-PI / 2.0, 0, 0)   # pointing straight down
 const BACKGROUND := Color(0.86, 0.92, 0.96)      # seen only from high up
 ## Walking speed on the jet bridge, in metres per second (both chapters).
@@ -101,11 +106,11 @@ static var has_handoff := false
 var transfer_anchor: Marker3D   # the middle of the "International Transfer" sign
 var city_anchor: Marker3D       # the middle of the "Arrivals / Exit" sign
 var cutaway: Array[Node3D] = [] # ceiling and near walls, lifted for the isometric view
-var walker: Node3D              # a traveler slowly crossing the hall
 
 var _city_board: MeshInstance3D
 var _city_note: Label3D
 var _materials := {}            # Color -> material, so each colour is made once
+var _strollers: Array[Dictionary] = []   # travelers walking back and forth (see _process)
 
 
 func _ready() -> void:
@@ -137,6 +142,18 @@ func _build_shell() -> void:
 		var light := _box(Vector3(HALF_WIDTH * 2.0 - 2.0, 0.05, 1.4), Vector3(0, CEILING - 0.03, -2.5 - i * 4.4), SKYLIGHT, true)
 		cutaway.append(light)
 
+	# Warm wood slats hang just under the ceiling, running down the hall,
+	# with gaps so the skylights shine through. They're grouped in one node
+	# so the whole wooden ceiling lifts away together for the isometric view.
+	var slats := Node3D.new()
+	slats.position.y = CEILING - 0.4
+	add_child(slats)
+	cutaway.append(slats)
+	var x := -HALF_WIDTH + 0.6
+	while x < HALF_WIDTH:
+		_box(Vector3(0.22, 0.35, length), Vector3(x, 0, mid_z), WOOD, false, slats)
+		x += 0.9
+
 	# Walls. The front wall has a doorway for the jet bridge.
 	var front_side := (HALF_WIDTH - BRIDGE_HALF_WIDTH) / 2.0
 	for side in [-1.0, 1.0]:
@@ -163,6 +180,7 @@ func _build_columns_and_plants() -> void:
 			# A slim white column that opens up like a tree at the top.
 			_cylinder(0.45, 0.45, CEILING - 2.0, Vector3(x, (CEILING - 2.0) / 2.0, z), COLUMN)
 			_cylinder(2.2, 0.45, 2.0, Vector3(x, CEILING - 1.0, z), COLUMN)
+			_cylinder(2.3, 2.3, 0.12, Vector3(x, CEILING - 0.06, z), WOOD_DARK)
 			# A round planter at its foot.
 			_cylinder(1.0, 0.9, 0.6, Vector3(x, 0.3, z), Color("d6cfc3"))
 			_sphere(0.75, Vector3(x - 0.3, 0.95, z + 0.2), PLANT)
@@ -186,12 +204,16 @@ func _build_shops_and_cafe() -> void:
 		label.position = Vector3(x - side * 0.26, 3.55, z)
 		label.rotation_degrees.y = -90.0 * side   # turn to face the middle of the hall
 		add_child(label)
+		_blade_sign(shop[0], color, side, z + 3.2)
 
 	# The café: a counter and a few round tables with stools.
-	_box(Vector3(1.0, 1.05, 3.4), Vector3(-11.6, 0.525, -6.5), Color("b9876a"))
+	_box(Vector3(1.0, 1.05, 3.4), Vector3(-11.6, 0.525, -6.5), WOOD)
 	_box(Vector3(1.1, 0.06, 3.5), Vector3(-11.6, 1.08, -6.5), Color("f4ebe0"))
+	# A row of white cups on the counter.
+	for i in 4:
+		_cylinder(0.06, 0.05, 0.12, Vector3(-11.6, 1.17, -7.6 + i * 0.6), Color.WHITE)
 	for table in [Vector3(-9.6, 0, -4.6), Vector3(-9.8, 0, -8.4), Vector3(-7.6, 0, -6.6)]:
-		_cylinder(0.45, 0.45, 0.05, table + Vector3(0, 0.75, 0), Color("f4ebe0"))
+		_cylinder(0.45, 0.45, 0.05, table + Vector3(0, 0.75, 0), WOOD)
 		_cylinder(0.05, 0.05, 0.75, table + Vector3(0, 0.375, 0), Color("6b5a50"))
 		for dx in [-0.7, 0.7]:
 			_cylinder(0.2, 0.2, 0.45, table + Vector3(dx, 0.225, 0), Color("c98e6b"))
@@ -202,8 +224,10 @@ func _build_shops_and_cafe() -> void:
 func _build_benches() -> void:
 	for x in [-4.4, 4.4]:
 		for z in [-5.0, -10.0]:
-			_box(Vector3(1.0, 0.45, 3.6), Vector3(x, 0.225, z), Color("5e6e8c"))
-			_box(Vector3(0.18, 0.5, 3.6), Vector3(x + signf(x) * 0.45, 0.7, z), Color("7d8cab"))
+			# A white base, a warm wooden seat and back.
+			_box(Vector3(0.8, 0.35, 3.4), Vector3(x, 0.175, z), Color("ece8e1"))
+			_box(Vector3(1.0, 0.1, 3.6), Vector3(x, 0.4, z), WOOD)
+			_box(Vector3(0.12, 0.5, 3.6), Vector3(x + signf(x) * 0.45, 0.7, z), WOOD)
 
 
 # --- The split: a departures board on an island between the two ways ---------
@@ -211,7 +235,8 @@ func _build_benches() -> void:
 func _build_split_and_board() -> void:
 	# The island: from 2 m behind the signs all the way to the back wall.
 	var front_z := SIGN_Z - 2.0
-	_box(Vector3(6.4, 5.0, front_z - BACK_Z), Vector3(0, 2.5, (front_z + BACK_Z) / 2.0), Color("e4ded3"))
+	_box(Vector3(6.4, 5.0, front_z - BACK_Z), Vector3(0, 2.5, (front_z + BACK_Z) / 2.0), Color("f1eee8"))
+	_box(Vector3(6.5, 0.6, front_z - BACK_Z + 0.1), Vector3(0, 4.7, (front_z + BACK_Z) / 2.0), WOOD)
 
 	# The departures board on its front: dark, with glowing rows.
 	var board_z := front_z + 0.06
@@ -302,14 +327,50 @@ func _build_people() -> void:
 			# A small suitcase beside them.
 			_box(Vector3(0.35, 0.55, 0.22), p[0] + Vector3(0.45, 0.275, 0.1), Color.from_hsv(rng.randf(), 0.35, 0.6))
 
-	# One traveler slowly crossing the hall, back and forth.
-	walker = Node3D.new()
-	walker.position = Vector3(-10.0, 0, -17.5)
-	add_child(walker)
-	var person := _person(rng, false)
-	person.rotation_degrees.y = 90.0   # facing +x
-	walker.add_child(person)
-	_box(Vector3(0.35, 0.55, 0.22), Vector3(-0.5, 0.275, 0), Color("4a6fa5"), false, walker)
+	# Calm travelers strolling back and forth, pulling a suitcase:
+	# [from, to, speed in m/s]. Their paths keep clear of the benches,
+	# columns and the middle of the hall where you walk.
+	var paths := [
+		[Vector3(-6.2, 0, -3.0), Vector3(-6.2, 0, -20.0), 0.9],
+		[Vector3(6.2, 0, -21.0), Vector3(6.2, 0, -2.5), 0.8],
+		[Vector3(-7.0, 0, -18.5), Vector3(7.0, 0, -18.5), 0.7],
+		[Vector3(11.8, 0, -3.0), Vector3(11.8, 0, -22.0), 0.85],
+	]
+	for path in paths:
+		var stroller := Node3D.new()
+		add_child(stroller)
+		var person := _person(rng, false)
+		stroller.add_child(person)
+		# The suitcase rolls along just behind and beside them.
+		_box(Vector3(0.35, 0.5, 0.22), Vector3(0.35, 0.25, -0.5), Color.from_hsv(rng.randf(), 0.35, 0.6), false, stroller)
+		_box(Vector3(0.03, 0.4, 0.03), Vector3(0.35, 0.7, -0.4), Color("6b6670"), false, stroller)
+		_strollers.append({ "node": stroller, "body": person, "from": path[0], "to": path[1], "speed": path[2] })
+	_process(0.0)   # put them in place right away
+
+
+# Move the strollers. Where each one is comes from the clock
+# (Time.get_ticks_msec), not from adding up frames, so they're in exactly
+# the same spot in Chapter 0's copy of the hall and in Chapter 1's: the
+# handover on the jet bridge stays seamless.
+func _process(_delta: float) -> void:
+	var seconds := Time.get_ticks_msec() / 1000.0
+	for s in _strollers:
+		var from: Vector3 = s["from"]
+		var to: Vector3 = s["to"]
+		var speed: float = s["speed"]
+		var trip := from.distance_to(to) / speed           # seconds one way
+		var t := fmod(seconds + from.x * 3.0, trip * 2.0) / trip  # 0..2 (there and back)
+		var going := t < 1.0
+		var along := t if going else 2.0 - t                     # 0..1 along the path
+		# Ease at the ends, like a person slowing down to turn around.
+		along = smoothstep(0.0, 1.0, along)
+		var node: Node3D = s["node"]
+		node.position = from.lerp(to, along)
+		var heading := (to - from) if going else (from - to)
+		node.rotation.y = atan2(heading.x, heading.z)   # face where they're walking
+		# A small bounce with each step.
+		var body: Node3D = s["body"]
+		body.position.y = absf(sin(seconds * 5.0)) * 0.04
 
 
 func _person(rng: RandomNumberGenerator, seated: bool) -> Person3D:
@@ -321,6 +382,19 @@ func _person(rng: RandomNumberGenerator, seated: bool) -> Person3D:
 		"top": Color.from_hsv(rng.randf(), 0.3, 0.7),
 	}
 	return person
+
+
+# A "blade" sign: a board sticking out from the wall above a shop, so you
+# can read its name as you walk down the hall. Text on both faces.
+func _blade_sign(text: String, color: Color, side: float, z: float) -> void:
+	var at := Vector3(side * (HALF_WIDTH - 2.2), 4.8, z)
+	_box(Vector3(4.0, 1.2, 0.14), at, color)
+	_box(Vector3(0.06, 0.06, 0.4), at + Vector3(side * 1.9, 0.65, 0), Color("9a958c"))   # bracket
+	for face in [1.0, -1.0]:
+		var label := _label(text, 150, Color.WHITE)
+		label.position = at + Vector3(0, 0, face * 0.1)
+		label.rotation_degrees.y = 0.0 if face > 0.0 else 180.0
+		add_child(label)
 
 
 # --- Small helpers ------------------------------------------------------------------

@@ -178,7 +178,11 @@ named "poses" (seated, at the bin, in the aisle, in front of Elif...).
 5. **Door** slides open and you turn towards it. Tap it to walk out and
    down the jet bridge, straight into Chapter 1 with no cut (see below).
 
-Only five other passengers are on board, so the cabin feels calm.
+Only five other passengers are on board, so the cabin feels calm: one
+waves at you, a little kid peeks over a seat, and the others glance around
+(`PASSENGERS` in `cabin_3d.gd`; faces and the wave are in `person_3d.gd`).
+The cabin is warm and soft: cream walls, half-closed window shades and a
+few dim lamps under the overhead bins.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
 where it left off. **Replay from the plane** (in Chapter 1's zones) resets it.
@@ -198,8 +202,12 @@ after the signs is isometric.
    both scenes show the same picture at that moment. On the way, the
    cabin's light blends into the hall's daylight (`IstHall3D.AMBIENT_*`,
    `SUN_*`), so nothing jumps. The walk slows down just inside the hall.
-2. **The hall**: big and bright, with skylights, white columns, shops, a
-   café, benches and a few calm travelers. Your phone peeks in from the
+2. **The hall**: big, bright and airy: a high ceiling of warm wood slats
+   with skylights, white walls and columns, wooden benches, a café and
+   shops with signs that stick out from the wall so you can read them
+   as you walk. A few travelers stroll back and forth with suitcases;
+   where they are comes from the clock (`Time.get_ticks_msec()`), so they
+   don't jump at the handover. Your phone peeks in from the
    right: swipe it in and scan your boarding pass. That fills in your
    flight, gate, departure time and layover, and the clock appears.
    Tap anywhere to walk to the signs (6 seconds).
