@@ -12,7 +12,7 @@
 #                  down the aisle: tap Elif (or anywhere) to walk to her.
 #   4. "welcomed"  Elif has said hello. The door opens; tap it to walk out
 #                  over the jet bridge.
-#   5. "done"      Fade to the (placeholder) arrival hall.
+#   5. "done"      Fade to Chapter 1: the IST hall.
 #
 # The step is saved in GameState["chapter_00_step"] every time it changes,
 # so closing the app and coming back continues from the same step.
@@ -32,7 +32,7 @@
 extends Node3D
 
 const DIALOGUE_FILE := "res://data/dialogue/chapter_00.json"
-const NEXT_SCENE := "res://scenes/chapter_01_arrival/arrival_hall.tscn"
+const NEXT_SCENE := "res://scenes/chapter_01_airport/ist_hall.tscn"
 
 const SEATBELT_PAUSE := 2.5    # seconds in your seat before the "ding"
 const WALK_SECONDS := 7.5      # the walk down the aisle to Elif
