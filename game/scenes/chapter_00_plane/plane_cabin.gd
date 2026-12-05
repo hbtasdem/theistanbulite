@@ -281,7 +281,9 @@ func _open_bin() -> void:
 	add_child(layer)
 	var screen := FreshenUpScreen.new()
 	layer.add_child(screen)
+	hotspots.visible = false   # hide the world's hint labels behind the menu
 	await screen.closed
+	hotspots.visible = true
 	layer.queue_free()
 
 	create_tween().tween_property(cabin.bin_lid_pivot, "rotation_degrees:z", 0.0, 0.4)
