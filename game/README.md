@@ -26,11 +26,15 @@ game/
 ├── project.godot        Project settings (edit via Project > Project Settings)
 ├── scenes/              Everything you can "go to", one folder per area
 │   ├── boot/            Boot: the first scene; shows the title, then moves on
-│   └── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
+│   ├── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
+│   └── chapter_01_arrival/  Placeholder "Arrival hall (coming next)"
 ├── scripts/             Code that is shared by many scenes
 │   ├── autoloads/       Always-present helpers (see "Autoloads" below)
-│   ├── components/      Small reusable behaviours to attach to nodes
-│   └── ui/              Reusable UI pieces, e.g. SafeAreaContainer
+│   ├── components/      Reusable world pieces: Interactable, GridWalker,
+│   │                    FollowCamera, Person
+│   ├── ui/              Reusable UI: SafeAreaContainer, DialogueBox,
+│   │                    FreshenUpScreen
+│   └── utils/           Helpers with no node of their own (Iso maths)
 ├── assets/              Files made outside Godot (stored with Git LFS)
 │   ├── art/             Sprites, tiles, backgrounds
 │   ├── audio/music/     Music tracks
@@ -40,7 +44,7 @@ game/
 │   ├── quests/
 │   ├── dialogue/
 │   └── locations/
-└── ui/                  Shared UI scenes and the theme (fonts, colors, styles)
+└── ui/                  Shared UI scenes and theme.tres (font size, buttons)
 ```
 
 **Rules of thumb**
@@ -62,6 +66,8 @@ changes. Any script can use them by name.
 |---------------|---------------------------------------|--------------|
 | `GameState`   | `scripts/autoloads/game_state.gd`     | Holds player data in `GameState.data`, saves to `user://save.json`. |
 | `SceneRouter` | `scripts/autoloads/scene_router.gd`   | `SceneRouter.change_scene(path)` fades out, swaps scene, fades in. |
+| `AudioManager`| `scripts/autoloads/audio_manager.gd`  | `AudioManager.play_sfx("seatbelt_ding")`, `play_loop` / `stop_loop`. |
+| `Dialogue`    | `scripts/autoloads/dialogue.gd`       | `await Dialogue.play(file, conversation_id)` shows a conversation. |
 
 **GameState and saving**
 
@@ -78,6 +84,57 @@ changes. Any script can use them by name.
 - Always change scenes through `SceneRouter.change_scene(...)`, never with
   `get_tree().change_scene_to_file(...)` directly, so every change fades.
 - Input is blocked during the fade, so a double tap can't fire twice.
+
+**AudioManager (sound hooks)**
+
+- Code asks for sounds by name. The file is looked up as
+  `assets/audio/sfx/<name>.ogg` (or `.wav`, `.mp3`). Until it exists, the
+  Output panel prints `[sound placeholder] <name>` instead.
+- To add a real sound, drop a file with that exact name into
+  `assets/audio/sfx/`. No code changes needed.
+- Names used so far: `engine_hum` (loop), `touchdown`, `seatbelt_ding`,
+  `stand_up`, `bin_open`, `ui_tap`.
+
+**Dialogue**
+
+- Conversations live in JSON files in `data/dialogue/`, never in code.
+  The format is explained at the top of `scripts/autoloads/dialogue.gd`;
+  `data/dialogue/chapter_00.json` is a working example with choices.
+- A typo in a file (missing step, broken JSON) is reported in the Output
+  panel and ends the conversation. It never crashes the game.
+
+## Reusable building blocks
+
+- **Interactable** (`scripts/components/interactable.gd`): makes something
+  tappable. It shows a soft pulsing ring while `enabled`; `set_hinted(true)`
+  adds a bouncing arrow and a short label. `approach_cells` are the tiles
+  the player walks to before it's used. The scene listens to `tapped`.
+- **GridWalker** (`scripts/components/grid_walker.gd`): add it to a node
+  to make that node walk an `AStarGrid2D` with pathfinding. Solid cells
+  (seats, people) are walked around.
+- **FollowCamera** (`scripts/components/follow_camera.gd`): follows a node,
+  stays inside `bounds`, and can keep a second node (`also_show`) in view.
+- **Person** (`scripts/components/person.gd`): the greybox character, plus
+  the avatar colour palettes (only add new colours at the end of a list).
+
+## Chapter 0: Landing in Istanbul (greybox)
+
+Plain shapes and flat colours: it's about layout, flow and feel, not looks.
+The flow lives in `scenes/chapter_00_plane/plane_cabin.gd`; where things
+are (seats, aisles, door) lives in `cabin_layout.gd`.
+
+1. **Window view**: the city slides past, touchdown (shake + sound hook),
+   then the camera pulls out to the cabin.
+2. **Seatbelt sign** dings off after a short pause, then "Tap to stand up".
+3. **Overhead bin** (hinted) opens the Freshen up screen; your colours are
+   saved in `GameState.data["avatar"]`.
+4. **Elif**, the flight attendant, welcomes you (dialogue from JSON).
+5. **Door** opens once you have your bag and have met Elif. Walk out over
+   the jet bridge to the placeholder arrival hall.
+
+Progress is saved after every step in `GameState.data["chapter_00_step"]`
+(`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
+where it left off. The arrival hall's **Replay Chapter 0** button resets it.
 
 ## Phone screen setup
 
