@@ -20,6 +20,10 @@
 #
 # The scene decides what a tap means (walk over first? open a menu?), by
 # listening to the `tapped` signal. This node only handles looks and hit tests.
+#
+# In a 3D scene: put the Interactable in a CanvasLayer (screen space) and
+# set `anchor_3d` to a node in the 3D world. Each frame it moves to where
+# that node appears on screen, and hides while it's behind the camera.
 # ---------------------------------------------------------------------------
 class_name Interactable
 extends Node2D
@@ -42,8 +46,11 @@ const HINT_COLOR := Color(1.0, 0.82, 0.4)
 		visible = value
 ## Tiles where the player should stand to use it. Empty = usable from anywhere.
 var approach_cells: Array[Vector2i] = []
+## 3D scenes only: the 3D node this spot sits on (see the top of this file).
+var anchor_3d: Node3D
 
 var hinted := false
+var _in_view := true   # false while a 3D anchor is behind the camera
 var _time := 0.0
 var _label: Label
 
@@ -76,7 +83,7 @@ func set_hinted(on: bool) -> void:
 
 # Is this world point (in the same space as our parent's parent...) on it?
 func contains(world_point: Vector2) -> bool:
-	return enabled and is_visible_in_tree() \
+	return enabled and _in_view and is_visible_in_tree() \
 		and global_position.distance_to(world_point) <= tap_radius
 
 
@@ -97,13 +104,28 @@ static func find_at(tree: SceneTree, world_point: Vector2) -> Interactable:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if anchor_3d:
+		_follow_anchor()
 	if hinted:
 		var bob := sin(_time * 4.0) * 6.0
 		_label.position = Vector2(-_label.size.x / 2.0, -tap_radius - 96.0 + bob)
 	queue_redraw()
 
 
+# Move to where the 3D anchor shows up on screen.
+func _follow_anchor() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not is_instance_valid(anchor_3d):
+		return
+	var point := anchor_3d.global_position
+	_in_view = not camera.is_position_behind(point)
+	position = camera.unproject_position(point)
+	_label.visible = hinted and _in_view and hint_text != ""
+
+
 func _draw() -> void:
+	if not _in_view:
+		return
 	# A gently pulsing ring: "you can tap me".
 	var pulse := 0.5 + 0.5 * sin(_time * 3.0)
 	var ring := RING_COLOR
