@@ -1,168 +1,165 @@
 # plane_cabin.gd
 # ---------------------------------------------------------------------------
-# Chapter 0: Landing in Istanbul. This script runs the chapter's FLOW:
+# Chapter 0: Landing in Istanbul, seen through the player's own eyes
+# (first person). This script runs the chapter's FLOW:
 #
 #   1. "landing"   Window view: the city slides past, touchdown, slow down.
-#                  The camera pulls out to the cabin. You're in your seat.
-#   2. "seated"    After a pause the seatbelt sign dings off, and the
+#                  Then we pull back from the window to your seat.
+#   2. "seated"    After a pause the seatbelt sign dings off and the
 #                  "Tap to stand up" button appears.
-#   3. "standing"  Free to walk. Hints point at the overhead bin (your bag
-#                  + the "Freshen up" screen), then at Elif, the attendant.
-#   4. "welcomed"  Elif has said hello. With your bag in hand, the door
-#                  opens. Walking into it starts the jet bridge walk.
+#   3. "standing"  You step into your aisle and look up at your bin: tap it
+#                  for your bag (and the "Freshen up" screen). Then you face
+#                  down the aisle: tap Elif (or anywhere) to walk to her.
+#   4. "welcomed"  Elif has said hello. The door opens; tap it to walk out
+#                  over the jet bridge.
 #   5. "done"      Fade to the (placeholder) arrival hall.
 #
 # The step is saved in GameState["chapter_00_step"] every time it changes,
 # so closing the app and coming back continues from the same step.
 #
-# Scene tree (see plane_cabin.tscn); most children are filled in by code:
+# The camera ("Eyes") moves between named POSES: where your eyes are and
+# which way you look. Scene tree (see plane_cabin.tscn):
 #   PlaneCabin
-#   ├── Floor        cabin_floor.gd     floor, far walls, windows, jet bridge
-#   ├── Actors       (Y-sorted)         seats, passengers, Elif, the player
-#   ├── Overhead     cabin_overhead.gd  near walls, door, overhead bins
-#   ├── Camera       follow_camera.gd   follows the player
-#   ├── HUD          cabin_hud.gd       seatbelt sign, goal, buttons
+#   ├── Cabin         cabin_3d.gd      the 3D greybox cabin, built in code
+#   ├── Sun           warm evening light coming through the left windows
+#   ├── Environment   background colour and soft ambient light
+#   ├── Eyes          the Camera3D: what the player sees
+#   ├── Hotspots      (CanvasLayer) tappable rings/hints over 3D objects
+#   ├── HUD           cabin_hud.gd     seatbelt sign, goal, buttons
 #   └── WindowLayer
-#       └── WindowView window_view.gd   the close-up window and skyline
+#       └── WindowView window_view.gd  the close-up window and skyline
 # ---------------------------------------------------------------------------
-extends Node2D
+extends Node3D
 
 const DIALOGUE_FILE := "res://data/dialogue/chapter_00.json"
 const NEXT_SCENE := "res://scenes/chapter_01_arrival/arrival_hall.tscn"
 
-const CABIN_ZOOM := 0.95           # normal view: a tile is about 90 units wide (~50 pt on an iPhone)
-const WINDOW_ZOOM := 3.0           # the opening shot, close to the window
-const CABIN_OFFSET := Vector2(0, -70)      # look a little above the player's feet
-const WINDOW_OFFSET := Vector2(24, -108)   # from the player's seat to their window
-const SEATBELT_PAUSE := 2.5        # seconds in your seat before the "ding"
-const TAP_MAX_MOVE := 24.0         # a finger that moves further isn't a tap
+const SEATBELT_PAUSE := 2.5    # seconds in your seat before the "ding"
+const WALK_SECONDS := 7.5      # the walk down the aisle to Elif
+const BRIDGE_SECONDS := 4.5    # the walk along the jet bridge
+const TAP_MAX_MOVE := 24.0     # a finger that moves further isn't a tap
 
-const PASSENGER_SKIN: Array[Color] = [Color("f1c7a5"), Color("d9a07a"), Color("a86b4c"), Color("6e4430")]
-
-@onready var floor_layer: CabinFloor = $Floor
-@onready var actors: Node2D = $Actors
-@onready var overhead: CabinOverhead = $Overhead
-@onready var camera: FollowCamera = $Camera
+@onready var cabin: Cabin3D = $Cabin
+@onready var eyes: Camera3D = $Eyes
+@onready var hotspots: CanvasLayer = $Hotspots
 @onready var hud: CabinHud = $HUD
 @onready var window_view: WindowView = $WindowLayer/WindowView
-
-var layout := CabinLayout.new()
-var avatar: Person
-var walker: GridWalker
 
 # The tappable things.
 var window_spot: Interactable
 var bin_spot: Interactable
-var attendant_spot: Interactable
+var elif_spot: Interactable
 var door_spot: Interactable
 
-var _busy := false                 # a cutscene or menu is running: ignore taps
-var _exiting := false              # walking out over the jet bridge
-var _pending: Interactable = null  # walking over to use this
+var _place := "seat"           # where you are: "seat", "aisle", "elif" or "door"
+var _busy := false             # a cutscene or menu is running: ignore taps
+var _walking := false          # walking: makes the camera bob gently
+var _bob_time := 0.0
 var _touch_start := Vector2.ZERO
 
 
 func _ready() -> void:
-	_build_cabin()
+	_make_spots()
 	hud.stand_pressed.connect(_on_stand_pressed)
-
-	camera.bounds = layout.world_bounds()
-	camera.target = avatar
-	camera.zoom = Vector2.ONE * CABIN_ZOOM
 
 	# Pick up where the player left off.
 	match _step():
 		"landing":
 			_play_opening()
 		"seated":
-			avatar.seated = true
-			camera.snap_to_target()
+			_set_pose("seated")
+			_place = "seat"
 			_seatbelt_ding()
-		_:
-			avatar.seated = false
+		"standing":
+			_set_pose("aisle" if _freshened() else "at_bin")
+			_place = "aisle"
 			hud.set_seatbelt(false)
-			camera.snap_to_target()
-			_open_door_if_ready()
+			_refresh()
+		_:   # "welcomed" (or "done", which Boot normally skips)
+			_set_pose("facing_door")
+			_place = "elif"
+			hud.set_seatbelt(false)
+			_open_door(0.0)
 			_refresh()
 
 
 # ---------------------------------------------------------------------------
-# Building the cabin
+# Camera poses
 # ---------------------------------------------------------------------------
 
-func _build_cabin() -> void:
-	# The player first, so that when sitting they're drawn BEHIND their own
-	# seat back (Y-sort draws equal heights in tree order).
-	avatar = Person.new()
-	avatar.look = Person.look_from_avatar(GameState.data["avatar"], GameState.data["chapter_00_freshened"])
-	actors.add_child(avatar)
-	walker = GridWalker.new()
-	avatar.add_child(walker)
-	walker.setup(layout.grid, CabinLayout.PLAYER_SEAT)
-	walker.stepped.connect(_on_stepped)
-	walker.arrived.connect(_on_arrived)
-
-	# Seats, most of them taken. A fixed seed: same passengers every time.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2024
-	for cell in layout.seat_cells():
-		var look := {}
-		var is_ours := cell == CabinLayout.PLAYER_SEAT or cell == CabinLayout.BESIDE_SEAT
-		if not is_ours and rng.randf() < 0.7:
-			look = _random_look(rng, false)
-		actors.add_child(CabinPiece.new(CabinPiece.Kind.SEAT, cell, look))
-	for cell in CabinLayout.GALLEY:
-		actors.add_child(CabinPiece.new(CabinPiece.Kind.GALLEY, cell))
-	for cell in CabinLayout.LAVATORIES:
-		actors.add_child(CabinPiece.new(CabinPiece.Kind.LAVATORY, cell))
-
-	# Passengers standing in the aisles, getting their things together.
-	for cell in CabinLayout.STANDING:
-		var person := Person.new()
-		person.look = _random_look(rng, true)
-		person.position = Iso.cell_center(cell)
-		actors.add_child(person)
-
-	# Elif, the flight attendant.
-	var attendant := Person.new()
-	attendant.look = { "skin": Color("d9a07a"), "hair": Color("2a1d18"), "top": Color("2f4b7c"),
-		"legs": Color("26365a"), "scarf": Color("c8553d") }
-	attendant.position = Iso.cell_center(CabinLayout.ATTENDANT)
-	actors.add_child(attendant)
-
-	# The tappable things.
-	window_spot = _make_spot(floor_layer, CabinFloor.player_window_point(), "Your window", 52,
-		[CabinLayout.PLAYER_SEAT], _look_out_window)
-	bin_spot = _make_spot(overhead, CabinOverhead.player_bin_point(), "Your bag", 60,
-		[CabinLayout.PLAYER_SEAT, CabinLayout.BESIDE_SEAT, Vector2i(9, 2)], _open_bin)
-	attendant_spot = _make_spot(attendant, Vector2(0, -62), "Elif", 62,
-		layout.walkable_neighbours(CabinLayout.ATTENDANT), _talk_to_attendant)
-	door_spot = _make_spot(overhead, Iso.cell_center(CabinLayout.DOOR) + Vector2(0, -60), "Exit", 64,
-		[CabinLayout.DOOR], _start_exit)
+# Every place the camera can be. "yaw" turns left (+) or right (-), "pitch"
+# looks up (+) or down (-), both in degrees. Positions are in metres (see
+# the map at the top of cabin_3d.gd).
+func _pose(pose_name: String) -> Dictionary:
+	var seat_z := cabin.row_z(Cabin3D.PLAYER_ROW)
+	var aisle := Cabin3D.AISLE_X
+	var door_z := (Cabin3D.DOOR_Z0 + Cabin3D.DOOR_Z1) / 2.0
+	match pose_name:
+		"window_close":   # leaning towards your window (the opening shot)
+			return { "at": Vector3(0.35, 1.15, seat_z + 0.05), "yaw": 70.0, "pitch": 0.0 }
+		"seated":         # sitting in your seat, looking ahead (window on the left)
+			return { "at": Vector3(0.5, 1.2, seat_z + 0.12), "yaw": 12.0, "pitch": -3.0 }
+		"at_bin":         # standing in the aisle, looking up at your bin
+			return { "at": Vector3(aisle, 1.6, seat_z + 0.95), "yaw": 18.0, "pitch": 12.0 }
+		"aisle":          # standing in the aisle, looking towards the front
+			return { "at": Vector3(aisle, 1.6, seat_z + 0.95), "yaw": 0.0, "pitch": -6.0 }
+		"at_elif":        # stopped in front of Elif
+			return { "at": Vector3(aisle, 1.6, 2.55), "yaw": 0.0, "pitch": -6.0 }
+		"facing_door":    # same spot, turned to the open door
+			return { "at": Vector3(aisle, 1.6, 2.55), "yaw": 35.0, "pitch": -4.0 }
+		"galley":         # in front of the first row, on the way to the door
+			return { "at": Vector3(0.85, 1.6, 1.45), "yaw": 70.0, "pitch": -3.0 }
+		"in_doorway":
+			return { "at": Vector3(0.2, 1.6, door_z), "yaw": 90.0, "pitch": -2.0 }
+		"bridge_end":
+			return { "at": Vector3(-Cabin3D.BRIDGE_LENGTH + 1.5, 1.6, door_z), "yaw": 90.0, "pitch": 0.0 }
+	push_error("Unknown pose: " + pose_name)
+	return _pose("aisle")
 
 
-func _random_look(rng: RandomNumberGenerator, with_bag: bool) -> Dictionary:
-	var look := {
-		"skin": PASSENGER_SKIN[rng.randi() % PASSENGER_SKIN.size()],
-		"hair": Person.HAIR_COLORS[rng.randi() % 3],   # mostly natural colours
-		"top": Color.from_hsv(rng.randf(), 0.25, 0.65),  # muted, so the player stands out
-		"legs": Color("4a4458"),
-	}
-	if with_bag:
-		look["bag"] = Color.from_hsv(rng.randf(), 0.3, 0.5)
-	return look
+# Jump straight to a pose.
+func _set_pose(pose_name: String) -> void:
+	var pose := _pose(pose_name)
+	eyes.position = pose["at"]
+	eyes.rotation_degrees = Vector3(pose["pitch"], pose["yaw"], 0)
 
 
-func _make_spot(parent: Node2D, point: Vector2, hint: String, radius: float,
-		approach: Array[Vector2i], on_tap: Callable) -> Interactable:
+# Glide to a pose over `seconds`. Use with `await`.
+func _move_eyes(pose_name: String, seconds: float, trans := Tween.TRANS_SINE) -> void:
+	var pose := _pose(pose_name)
+	var tween := create_tween().set_parallel().set_trans(trans).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(eyes, "position", pose["at"], seconds)
+	tween.tween_property(eyes, "rotation_degrees", Vector3(pose["pitch"], pose["yaw"], 0), seconds)
+	await tween.finished
+
+
+func _process(delta: float) -> void:
+	# A gentle up-and-down "head bob" while walking.
+	if _walking:
+		_bob_time += delta
+		eyes.v_offset = sin(_bob_time * 8.0) * 0.025
+	else:
+		eyes.v_offset = lerpf(eyes.v_offset, 0.0, 10.0 * delta)
+
+
+# ---------------------------------------------------------------------------
+# Tappable things
+# ---------------------------------------------------------------------------
+
+func _make_spots() -> void:
+	window_spot = _spot(cabin.window_anchor, "Your window", 60.0, _look_out_window)
+	bin_spot = _spot(cabin.bin_anchor, "Your bag", 80.0, _open_bin)
+	elif_spot = _spot(cabin.elif_anchor, "Elif", 80.0, _on_elif_tapped)
+	door_spot = _spot(cabin.door_anchor, "Exit", 90.0, _walk_out)
+
+
+# A 2D tappable ring that follows a 3D point on screen.
+func _spot(anchor: Node3D, hint: String, radius: float, on_tap: Callable) -> Interactable:
 	var spot := Interactable.new()
 	spot.hint_text = hint
 	spot.tap_radius = radius
-	spot.approach_cells = approach
-	# Floor and Overhead sit at (0, 0), so for them a world point is also a
-	# local one. For a person, `point` is relative to their feet.
-	spot.position = point
-	parent.add_child(spot)
+	spot.anchor_3d = anchor
+	hotspots.add_child(spot)
 	spot.tapped.connect(on_tap)
 	return spot
 
@@ -185,71 +182,55 @@ func _freshened() -> bool:
 	return GameState.data["chapter_00_freshened"]
 
 
-# Turn tappable things on or off, and point the hints at the next thing to
-# do, based on where the player is in the chapter.
+# Turn tappable things on or off and point the hint at the next thing to
+# do, based on the step and where you are.
 func _refresh() -> void:
 	var step := _step()
-	var free_to_roam := step in ["standing", "welcomed"] and not _exiting
-	window_spot.enabled = step != "landing" and not _exiting
-	bin_spot.enabled = free_to_roam
-	attendant_spot.enabled = free_to_roam
-	door_spot.enabled = free_to_roam and step == "welcomed" and _freshened()
+	window_spot.enabled = _place in ["seat", "aisle"] and step in ["seated", "standing"]
+	bin_spot.enabled = _place == "aisle" and step == "standing"
+	elif_spot.enabled = _freshened() and _place in ["aisle", "elif"] and step in ["standing", "welcomed"]
+	door_spot.enabled = step == "welcomed" and _place == "elif"
 
-	for spot in [window_spot, bin_spot, attendant_spot, door_spot]:
+	for spot in [window_spot, bin_spot, elif_spot, door_spot]:
 		spot.set_hinted(false)
-	overhead.bin_highlighted = false
-	camera.also_show = null
+	cabin.set_bin_glow(false)
 
 	var goal := ""
 	if step == "seated":
 		goal = "Wait for the seatbelt sign"
-	elif free_to_roam and not _freshened():
+	elif step == "standing" and not _freshened():
 		goal = "Get your bag from the overhead bin"
 		bin_spot.set_hinted(true)
-		overhead.bin_highlighted = true
-	elif free_to_roam and step == "standing":
-		goal = "Say hello to Elif at the front"
-		attendant_spot.set_hinted(true)
-		camera.also_show = attendant_spot   # keep Elif and the player in view
-	elif free_to_roam:
-		goal = "Head out through the front door"
+		cabin.set_bin_glow(_place == "aisle")
+	elif step == "standing":
+		goal = "Walk down the aisle to Elif"
+		elif_spot.set_hinted(true)
+	elif step == "welcomed" and _place == "elif":
+		goal = "Step out through the door"
 		door_spot.set_hinted(true)
-		camera.also_show = door_spot
 	hud.set_goal(goal)
-	# The seatbelt sign only matters until you stand up.
 	hud.show_seatbelt_sign(step in ["landing", "seated"])
-
-
-func _open_door_if_ready() -> void:
-	if _step() == "welcomed" and _freshened():
-		layout.set_door_open(true)
-		overhead.door_open = true
 
 
 # ---------------------------------------------------------------------------
 # The chapter's moments
 # ---------------------------------------------------------------------------
 
-# 1. Landing, then pull the camera out from the window to the cabin.
+# 1. Landing, then pull back from the window to your seat.
 func _play_opening() -> void:
 	_busy = true
 	hud.visible = false
-	avatar.seated = true
-	camera.zoom = Vector2.ONE * WINDOW_ZOOM
-	camera.target_offset = WINDOW_OFFSET
-	camera.snap_to_target()
+	_set_pose("window_close")
 	_refresh()
 
 	await window_view.play_landing()
 
 	window_view.pull_out(1.4)
-	var pull := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	pull.tween_property(camera, "zoom", Vector2.ONE * CABIN_ZOOM, 2.4)
-	pull.tween_property(camera, "target_offset", CABIN_OFFSET, 2.4)
-	await pull.finished
+	await _move_eyes("seated", 2.4)
 
 	hud.visible = true
 	_busy = false
+	_place = "seat"
 	_set_step("seated")
 	_seatbelt_ding()
 
@@ -267,13 +248,16 @@ func _seatbelt_ding() -> void:
 
 
 func _on_stand_pressed() -> void:
-	if _step() != "seated":
+	if _step() != "seated" or _busy:
 		return
+	_busy = true
 	hud.show_stand_button(false)
 	AudioManager.play_sfx("stand_up")
-	avatar.seated = false
 	_set_step("standing")
-	hud.show_toast("Tap the floor to walk. Tap glowing things to use them.", 3.5)
+	await _move_eyes("at_bin", 1.8)   # step out into the aisle, look up
+	_place = "aisle"
+	_busy = false
+	_refresh()
 
 
 # Tapping your window: look outside for as long as you like.
@@ -284,10 +268,14 @@ func _look_out_window() -> void:
 	_busy = false
 
 
-# 3. The overhead bin: take your bag and freshen up.
+# 3a. The overhead bin: open it, take your bag and freshen up.
 func _open_bin() -> void:
 	_busy = true
 	AudioManager.play_sfx("bin_open")
+	var lid := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	lid.tween_property(cabin.bin_lid_pivot, "rotation_degrees:z", 75.0, 0.5)
+	await lid.finished
+
 	var layer := CanvasLayer.new()
 	layer.layer = 9
 	add_child(layer)
@@ -296,43 +284,78 @@ func _open_bin() -> void:
 	await screen.closed
 	layer.queue_free()
 
+	create_tween().tween_property(cabin.bin_lid_pivot, "rotation_degrees:z", 0.0, 0.4)
 	var first_time := not _freshened()
 	GameState.data["chapter_00_freshened"] = true
 	GameState.save_game()
-	avatar.look = Person.look_from_avatar(GameState.data["avatar"], true)
 	if first_time:
 		hud.show_toast("Bag in hand. Ready for Istanbul!")
+		await _move_eyes("aisle", 1.4)   # turn to face down the aisle
 	_busy = false
-	_open_door_if_ready()
 	_refresh()
+
+
+func _on_elif_tapped() -> void:
+	if _place == "aisle":
+		_walk_to_elif()
+	else:
+		_talk_to_elif()
+
+
+# 3b. Walk straight down your aisle and stop in front of Elif.
+func _walk_to_elif() -> void:
+	_busy = true
+	elif_spot.set_hinted(false)
+	hud.set_goal("")
+	_walking = true
+	var target := _pose("at_elif")
+	var walk := create_tween().set_parallel()
+	walk.tween_property(eyes, "position", target["at"], WALK_SECONDS) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Turn towards her near the end of the walk.
+	walk.tween_property(eyes, "rotation_degrees", Vector3(target["pitch"], target["yaw"], 0), 1.5) \
+		.set_delay(WALK_SECONDS - 1.5).set_trans(Tween.TRANS_SINE)
+	await walk.finished
+	_walking = false
+	_place = "elif"
+	_talk_to_elif()
 
 
 # 4. Elif's welcome (the words live in data/dialogue/chapter_00.json).
-func _talk_to_attendant() -> void:
+func _talk_to_elif() -> void:
 	_busy = true
 	var conversation := "attendant_again" if _step() == "welcomed" else "attendant_welcome"
 	await Dialogue.play(DIALOGUE_FILE, conversation)
-	_busy = false
 	if _step() == "standing":
 		_set_step("welcomed")
-	_open_door_if_ready()
+		_open_door(1.2)
+		await _move_eyes("facing_door", 1.4)
+	_busy = false
 	_refresh()
-	if not _freshened():
-		hud.show_toast("Don't forget your bag in the overhead bin!")
+
+
+# Slide the door panel forward, into the wall. 0 seconds = instantly.
+func _open_door(seconds: float) -> void:
+	var open_at := Vector3(-0.15, 0, Cabin3D.DOOR_Z0 - 0.95)
+	if seconds <= 0.0:
+		cabin.door_panel.position = open_at
+		return
+	AudioManager.play_sfx("door_open")
+	create_tween().set_trans(Tween.TRANS_SINE).tween_property(cabin.door_panel, "position", open_at, seconds)
 
 
 # 5. Out of the door, over the jet bridge, into the airport.
-func _start_exit() -> void:
-	if _exiting:
-		return
-	_exiting = true
-	_pending = null
+func _walk_out() -> void:
+	_busy = true
+	_place = "door"
 	_refresh()
 	hud.set_goal("")
 	hud.show_toast("Hoş geldiniz! Welcome to Istanbul.", 4.0)
-	walker.speed = 170.0   # a calm stroll
-	walker.walk_to(CabinLayout.BRIDGE_END)
-	await walker.arrived
+	_walking = true
+	await _move_eyes("galley", 1.6)
+	await _move_eyes("in_doorway", 1.4)
+	await _move_eyes("bridge_end", BRIDGE_SECONDS, Tween.TRANS_LINEAR)
+	_walking = false
 
 	GameState.data["chapter_00_step"] = "done"
 	GameState.data["current_chapter"] = 1
@@ -355,66 +378,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if touch.position.distance_to(_touch_start) > TAP_MAX_MOVE:
 		return   # it was a swipe, not a tap
-	# Screen position -> world position (undoing the camera's zoom and pan).
-	var world := get_canvas_transform().affine_inverse() * touch.position
-	_on_tap(world)
+	_on_tap(touch.position)
 
 
-func _on_tap(world: Vector2) -> void:
-	if _busy or _exiting or Dialogue.is_playing() or window_view.visible:
+# `point` is a screen position; the hotspots live in screen space too.
+func _on_tap(point: Vector2) -> void:
+	if _busy or Dialogue.is_playing() or window_view.visible:
 		return
 
-	var spot := Interactable.find_at(get_tree(), world)
+	var spot := Interactable.find_at(get_tree(), point)
 	if spot:
-		_use(spot)
+		spot.tapped.emit()
 		return
 
+	# A tap on nothing in particular: nudge the player towards the goal.
 	match _step():
-		"landing":
-			return
 		"seated":
 			hud.show_toast("Wait for the ding, then tap the button to stand up.")
-			return
-
-	var target := layout.nearest_walkable(Iso.to_cell(world), walker.cell)
-	_pending = null
-	if walker.walk_to(target):
-		floor_layer.show_tap_marker(target)
-
-
-# Use a tappable thing, walking over to it first if needed.
-func _use(spot: Interactable) -> void:
-	if spot.approach_cells.is_empty() or (walker.cell in spot.approach_cells and not walker.is_walking()):
-		spot.tapped.emit()
-		return
-	if _step() == "seated":
-		hud.show_toast("Wait for the ding, then tap the button to stand up.")
-		return
-
-	# Of the tiles we could stand on to use it, walk to the nearest one.
-	var best := Vector2i.ZERO
-	var best_length := -1
-	for cell in spot.approach_cells:
-		var route := walker.path_to(cell)
-		if not route.is_empty() and (best_length < 0 or route.size() < best_length):
-			best = cell
-			best_length = route.size()
-	if best_length < 0:
-		hud.show_toast("Can't get there right now.")
-		return
-	_pending = spot
-	walker.walk_to(best)
-	floor_layer.show_tap_marker(best)
-
-
-func _on_arrived(cell: Vector2i) -> void:
-	if _pending and cell in _pending.approach_cells:
-		var spot := _pending
-		_pending = null
-		spot.tapped.emit()
-
-
-func _on_stepped(cell: Vector2i) -> void:
-	# Walking into the open doorway (however you got there) starts the exit.
-	if cell == CabinLayout.DOOR and not _exiting:
-		_start_exit()
+		"standing":
+			if not _freshened():
+				hud.show_toast("Your bag first: tap the glowing bin above your seat.")
+			elif _place == "aisle":
+				_walk_to_elif()   # anywhere ahead: off you go down the aisle
+		"welcomed":
+			hud.show_toast("Tap the open door when you're ready.")
