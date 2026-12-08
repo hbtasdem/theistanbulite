@@ -5,7 +5,7 @@
 # rosy cheeks). Real models will replace this.
 #
 #     var attendant := Person3D.new()
-#     attendant.look = { "skin": ..., "hair": ..., "top": ..., "scarf": ... }
+#     attendant.look = { "skin": ..., "hair": ..., "top": ..., "scarf": ..., "hat": ... }
 #     attendant.seated = false
 #     attendant.head_turn = 40.0      # look a bit to their left
 #     attendant.waving = true         # a gentle, friendly wave
@@ -60,6 +60,13 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		_sphere(0.016, Vector3(side * 0.042, 0.015, 0.108), EYE, head)  # eyes
 		_sphere(0.02, Vector3(side * 0.065, -0.03, 0.09), CHEEK, head)  # rosy cheeks
+	if look.has("hat"):
+		# A small round hat, tilted a little to one side.
+		var hat := CylinderMesh.new()
+		hat.top_radius = 0.075
+		hat.bottom_radius = 0.085
+		hat.height = 0.08
+		_add(hat, Vector3(0.02, 0.13, -0.01), look["hat"], head).rotation_degrees.z = -10.0
 
 	if waving:
 		# A shoulder that rocks gently; the arm points up from it.
@@ -96,7 +103,7 @@ func _box(size: Vector3, at: Vector3, color: Color, parent: Node3D) -> void:
 	_add(mesh, at, color, parent)
 
 
-func _add(mesh: Mesh, at: Vector3, color: Color, parent: Node3D) -> void:
+func _add(mesh: Mesh, at: Vector3, color: Color, parent: Node3D) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 1.0
@@ -105,3 +112,4 @@ func _add(mesh: Mesh, at: Vector3, color: Color, parent: Node3D) -> void:
 	part.mesh = mesh
 	part.position = at
 	parent.add_child(part)
+	return part
