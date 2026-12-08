@@ -56,10 +56,10 @@ const GULL := Color("f7f8fa")
 const GULL_EDGE := Color("6f7f90")
 const RUNWAY := Color("5a5f6b")
 const WING := Color("dfe3ea")
-const CABIN_WALL := Color("ede7dd")
-const WASH := Color("cfe6f7")   # bright morning light: the same blue as the 3D cabin windows
-const FRAME_INNER := Color("cfc6b8")
-const FRAME_OUTER := Color("b9afa3")
+const CABIN_WALL := Color("eef0f2")   # cool light grey, like the 3D cabin
+const WASH := Color("d6eaf8")   # bright morning light: the same blue as the 3D cabin windows
+const FRAME_INNER := Color("dfe3e7")
+const FRAME_OUTER := Color("c3c8ce")
 
 # --- Timing of the landing (seconds) ---
 const DESCENT_SECONDS := 7.0      # the slow reveal

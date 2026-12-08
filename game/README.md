@@ -181,8 +181,10 @@ named "poses" (seated, at the bin, in the aisle, in front of Elif...).
 Only five other passengers are on board, so the cabin feels calm: one
 waves at you, a little kid peeks over a seat, and the others glance around
 (`PASSENGERS` in `cabin_3d.gd`; faces and the wave are in `person_3d.gd`).
-The cabin is warm and soft: cream walls, half-closed window shades and a
-few dim lamps under the overhead bins.
+The cabin's look is a calm, modern one: cool light greys and soft whites,
+charcoal and slate seats, oval windows, open overhead bins and cool white
+light along the ceiling, with small copper and red touches. The front wall
+you walk towards is dark slate with copper waves and a simple tulip.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
 where it left off. **Replay from the plane** (in Chapter 1's zones) resets it.
