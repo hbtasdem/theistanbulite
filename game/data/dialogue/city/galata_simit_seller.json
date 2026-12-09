@@ -1,0 +1,41 @@
+{
+	"first_visit": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Kemal Bey",
+				"lines": ["Taze simit! Fresh simit, still warm!", "First time in Galata? Then you need a simit: sesame outside, soft inside."],
+				"choices": [
+					{"text": "One, please!", "next": "buy"},
+					{"text": "Just looking around", "next": "looking"}
+				]
+			},
+			"buy": {
+				"speaker": "Kemal Bey",
+				"lines": ["Buyurun, here you go!", "It's best with a glass of çay. The tea garden is just over there.", "I've sold simit by this tower for thirty years. My granddaughter Defne says I'm part of the view now."]
+			},
+			"looking": {
+				"speaker": "Kemal Bey",
+				"lines": ["Look all you like! The tower isn't going anywhere. It's been standing since the 1300s.", "Come back when you're hungry."]
+			}
+		}
+	},
+	"second_visit": {
+		"start": "back",
+		"steps": {
+			"back": {
+				"speaker": "Kemal Bey",
+				"lines": ["Ah, you came back! Hoş geldin.", "Look, Defne drew this. She studies architecture.", "She says the tower is the hardest thing to draw. It's round, and the evening light never sits still on it.", "Next time, she wants to know where you're travelling to."]
+			}
+		}
+	},
+	"later_visits": {
+		"start": "again",
+		"steps": {
+			"again": {
+				"speaker": "Kemal Bey",
+				"lines": ["Hoş geldin again! Defne says hello.", "A warm one, just for you."]
+			}
+		}
+	}
+}

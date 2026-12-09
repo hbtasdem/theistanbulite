@@ -1,0 +1,5 @@
+{
+	"_note": "The placeholder city map. Points are in map units: the map is SIZE wide and tall, (0, 0) is the top-left corner (north-west).",
+	"size": [1000, 1000],
+	"airport": {"name": "Istanbul Airport (IST)", "map_pin": [170, 150]}
+}

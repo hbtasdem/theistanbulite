@@ -74,12 +74,37 @@ func _default_data() -> Dictionary:
 		"clock_minutes": 460.0,
 		# Tip ids the player has already seen (see data/tips/).
 		"seen_tips": [],
+
+		# The city (see docs/city-guide.md). Where the player is: a district
+		# id from data/city/districts.json and the ExitPoint they arrived at.
+		# An empty district means they haven't arrived yet (still on the map).
+		"city": { "district": "", "spawn": "" },
+		# How many times the player has talked to each city NPC (by NPC id),
+		# so their little stories carry on.
+		"npc_visits": {},
+		# Ids from data/city/collectibles.json, and secrets and mini-activities
+		# the player has found or done.
+		"postcards": [],
+		"souvenirs": [],
+		"secrets_found": [],
+		"activities_done": [],
 	}
 
 
 # Throw away the current data and start as a new player (does not save).
 func start_new_game() -> void:
 	data = _default_data()
+
+
+# Start the story again from the plane, keeping the player's look and
+# settings. Used by the "Replay from the plane" testing buttons. (Saves.)
+func restart_story() -> void:
+	var fresh := _default_data()
+	for key in ["chapter_00_step", "chapter_00_freshened", "chapter_01_step", "current_chapter",
+			"seen_tips", "city", "npc_visits", "postcards", "souvenirs", "secrets_found", "activities_done"]:
+		data[key] = fresh[key]
+	Layover.reset()
+	save_game()
 
 
 # Write the data to disk. Returns true if it worked.

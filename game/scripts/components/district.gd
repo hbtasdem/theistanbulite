@@ -1,0 +1,474 @@
+# district.gd
+# ---------------------------------------------------------------------------
+# The base of every district scene (district_base.tscn). A district is a
+# small hand-made isometric neighbourhood, like Galata. See
+# docs/city-guide.md, section 2 ("the district recipe").
+#
+# The scene tree of every district:
+#   District        this script; set `district_id` (an id in districts.json)
+#   ├── Ground      TileMapLayer: the floor. Tiles have a "walkable" flag
+#   ├── Decor       TileMapLayer: flowers, patterns (just looks)
+#   ├── Collision   TileMapLayer: paint extra "can't walk here" tiles (hidden in game)
+#   └── World       everything that stands on the tiles, y-sorted: the
+#                   landmark, people, props, exits. Add a district's things here.
+#
+# This script then adds the player, the camera, the HUD (goal + layover
+# clock), the phone, and a layer for cards and mini-activities.
+#
+# TAPPING: tap the floor to walk there. Tap something tappable (a CellNode
+# with tappable = true) and you walk next to it, then it does its thing
+# (its interact()). While that's going on, the layover clock pauses.
+#
+# THE RECIPE CHECK: in debug builds, the district checks at startup that it
+# has every ingredient from the guide (landmark, NPC, mini-activity, tip,
+# collectible, ambient life, secret, preferred time, exits) and prints a
+# warning in the Output panel for anything missing.
+# ---------------------------------------------------------------------------
+class_name District
+extends Node2D
+
+const TAP_MAX_MOVE := 24.0           # a finger that moves further isn't a tap
+const ZOOM_DEFAULT := 1.3            # about 8.5 tiles across a portrait phone
+const ZOOM_MIN := 0.9
+const ZOOM_MAX := 2.0
+# The time of day decides the light. Each entry: [starts at (minutes after
+# midnight), name]. The names match "preferred_time" in districts.json.
+const TIMES_OF_DAY := [[0, "night"], [6 * 60, "morning"], [11 * 60, "afternoon"],
+	[16 * 60 + 30, "golden_hour"], [19 * 60 + 30, "evening"], [21 * 60, "night"]]
+const TINTS := {
+	"morning": Color(1.0, 0.98, 0.95), "afternoon": Color(1, 1, 1),
+	"golden_hour": Color(1.0, 0.86, 0.72), "evening": Color(0.86, 0.8, 0.95),
+	"night": Color(0.55, 0.6, 0.82),
+}
+const MOMENTS := {
+	"morning": "Morning in %s: fresh and quiet.",
+	"afternoon": "Afternoon in %s: everyone's out.",
+	"golden_hour": "Golden hour in %s: the best light of the day.",
+	"evening": "Evening in %s: the lights come on.",
+	"night": "Night in %s: calm streets and city lights.",
+}
+
+## This district's id in data/city/districts.json.
+@export var district_id := ""
+
+@onready var ground: TileMapLayer = $Ground
+@onready var decor: TileMapLayer = $Decor
+@onready var collision: TileMapLayer = $Collision
+@onready var world: Node2D = $World
+
+var data: Dictionary = {}            # this district's entry in districts.json
+var grid := AStarGrid2D.new()        # where you can walk
+var player: Person
+var walker: GridWalker
+var camera: FollowCamera
+var hud: ChapterHud
+var phone: Phone
+var ui_layer: CanvasLayer            # cards and mini-activities go here
+var busy := false                    # using something: ignore taps
+
+var _pending: CellNode               # walking over to use this
+var _tint: CanvasModulate
+var _touches := {}                   # finger index -> position (for pinch zoom)
+var _pinched := false                # two fingers were down: not a tap
+var _touch_start := Vector2.ZERO
+
+
+func _ready() -> void:
+	data = CityData.district(district_id)
+	collision.visible = false   # it only marks tiles; nobody should see it
+	_build_grid()
+	_add_player()
+
+	camera = FollowCamera.new()
+	camera.target = player
+	camera.zoom = Vector2.ONE * ZOOM_DEFAULT
+	var area := ground.get_used_rect()
+	var left := Iso.point(area.position.x, area.end.y).x
+	var right := Iso.point(area.end.x, area.position.y).x
+	var top := Iso.point(area.position.x, area.position.y).y
+	var bottom := Iso.point(area.end.x, area.end.y).y
+	# Extra room at the top for the sky and skyline.
+	camera.bounds = Rect2(left - 64, top - 360, right - left + 128, bottom - top + 440)
+	add_child(camera)
+	camera.make_current()
+
+	for spawner in things_of(AmbientSpawner):
+		spawner.spawn(self)
+
+	_tint = CanvasModulate.new()
+	_tint.color = TINTS[time_of_day()]
+	add_child(_tint)
+	_build_background()
+	_build_ui()
+
+	if OS.is_debug_build():
+		check_recipe()
+
+	Layover.running = true
+	Layover.time_short.connect(_on_time_short)
+	_arrival_moment()
+
+
+func _exit_tree() -> void:
+	Layover.running = false
+
+
+# --- The walking grid ----------------------------------------------------------
+
+# Every tile with ground on it is walkable, unless:
+#   - its ground tile says walkable = false (water), or
+#   - it's painted on the Collision layer, or
+#   - something solid stands on it (a house, the tower, a person).
+func _build_grid() -> void:
+	grid.region = ground.get_used_rect()
+	grid.cell_size = Vector2(1, 1)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	var area := grid.region
+	for x in range(area.position.x, area.end.x):
+		for y in range(area.position.y, area.end.y):
+			var tile := ground.get_cell_tile_data(Vector2i(x, y))
+			if tile == null or not tile.get_custom_data("walkable"):
+				grid.set_point_solid(Vector2i(x, y))
+	for cell in collision.get_used_cells():
+		if grid.is_in_boundsv(cell):
+			grid.set_point_solid(cell)
+	for thing in cell_nodes():
+		if thing.solid:
+			for cell in thing.cells():
+				if grid.is_in_boundsv(cell):
+					grid.set_point_solid(cell)
+
+
+# Every CellNode in the World (the landmark, NPCs, props, exits...).
+func cell_nodes() -> Array[CellNode]:
+	var result: Array[CellNode] = []
+	result.assign(things_of(CellNode))
+	return result
+
+
+# Every node in the World made from a given script class, e.g.
+# things_of(ExitPoint). (Godot's find_children only knows built-in types.)
+func things_of(script_class) -> Array[Node]:
+	var result: Array[Node] = []
+	for node in world.find_children("*", "", true, false):
+		if is_instance_of(node, script_class):
+			result.append(node)
+	return result
+
+
+func walkable_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var area := grid.region
+	for x in range(area.position.x, area.end.x):
+		for y in range(area.position.y, area.end.y):
+			if not grid.is_point_solid(Vector2i(x, y)):
+				result.append(Vector2i(x, y))
+	return result
+
+
+# --- The player --------------------------------------------------------------------
+
+func _add_player() -> void:
+	player = Person.new()
+	player.name = "Player"
+	player.look = Person.look_from_avatar(GameState.data["avatar"])
+	player.add_to_group("player")
+	world.add_child(player)
+	walker = GridWalker.new()
+	player.add_child(walker)
+	walker.setup(grid, _spawn_cell())
+	walker.arrived.connect(_on_arrived)
+
+
+# Where you appear: at the ExitPoint you arrived by (saved in
+# GameState["city"]["spawn"]), or this district's "airport_arrival" exit.
+func _spawn_cell() -> Vector2i:
+	var city: Dictionary = GameState.data["city"]
+	var spawn: String = city.get("spawn", "")
+	if city.get("district", "") != district_id or spawn == "":
+		spawn = data.get("airport_arrival", "")
+	var first_free := Vector2i.ZERO
+	for exit in things_of(ExitPoint):
+		if exit.exit_id == spawn:
+			return exit.cell
+		first_free = exit.cell
+	return first_free
+
+
+# The entry for one of this district's exits in districts.json.
+func exit_data(exit_id: String) -> Dictionary:
+	for exit in data.get("exits", []):
+		if exit.get("id", "") == exit_id:
+			return exit
+	return {}
+
+
+# --- Using things -----------------------------------------------------------------
+
+# Walk next to `thing`, then use it.
+func use(thing: CellNode) -> void:
+	if not thing.walk_to_use:
+		_interact(thing)
+		return
+	var target := _approach_cell(thing)
+	if target == walker.cell and not walker.is_walking():
+		_interact(thing)
+	elif walker.walk_to(target):
+		_pending = thing
+	else:
+		show_toast("Can't get there from here.")
+
+
+# The walkable tile next to `thing` that's quickest to reach.
+func _approach_cell(thing: CellNode) -> Vector2i:
+	var best := walker.cell
+	var best_length := INF
+	for cell in thing.cells():
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = cell + step
+			if next in thing.cells() and thing.solid:
+				continue
+			var path := walker.path_to(next)
+			if not path.is_empty() and path.size() < best_length:
+				best = next
+				best_length = path.size()
+	# Things you can stand on (exits) are used from their own tile.
+	if not thing.solid and walker.path_to(thing.cell).size() > 0:
+		return thing.cell
+	return best
+
+
+func _on_arrived(_cell: Vector2i) -> void:
+	if _pending:
+		var thing := _pending
+		_pending = null
+		_interact(thing)
+
+
+func _interact(thing: CellNode) -> void:
+	busy = true
+	Layover.running = false   # reading and chatting don't use up the layover
+	await thing.interact(self)
+	Layover.running = true
+	busy = false
+
+
+func show_toast(text: String, seconds := 3.0) -> void:
+	hud.show_toast(text, seconds)
+
+
+# --- Time of day -------------------------------------------------------------------
+
+# "morning", "afternoon", "golden_hour", "evening" or "night", from the clock.
+static func time_of_day(minutes: float = -1.0) -> String:
+	if minutes < 0.0:
+		minutes = Layover.now()
+	var m := posmod(int(minutes), 24 * 60)
+	var result := "night"
+	for entry in TIMES_OF_DAY:
+		if m >= entry[0]:
+			result = entry[1]
+	return result
+
+
+# A short line about the light when you arrive, and an extra nice one when
+# you arrive at this district's favourite time ("preferred_time").
+func _arrival_moment() -> void:
+	var now := time_of_day()
+	var place: String = data.get("name", "")
+	if now == data.get("preferred_time", ""):
+		show_toast("✨ " + MOMENTS[now] % place, 4.0)
+	else:
+		show_toast("Tap the street to walk. Tap people and places to say hello.", 4.0)
+
+
+func _process(delta: float) -> void:
+	# The light follows the clock, changing gently.
+	_tint.color = _tint.color.lerp(TINTS[time_of_day()], 1.0 - exp(-0.5 * delta))
+
+
+func _on_time_short() -> void:
+	show_toast("Time to head back to the airport. Plenty of time if you go now!", 4.0)
+
+
+# --- Background and screen UI ---------------------------------------------------
+
+func _build_background() -> void:
+	var back := CanvasLayer.new()
+	back.layer = -1
+	add_child(back)
+	var sky := ColorRect.new()
+	sky.color = Color("cfe3ef")
+	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(sky)
+	# A far-away skyline behind the district (first child: drawn first).
+	var skyline := Skyline.new()
+	skyline.name = "skyline_placeholder"
+	skyline.add_to_group(PlaceholderArt.GROUP)
+	var area := ground.get_used_rect()
+	skyline.position = Iso.point(area.position.x, area.position.y) + Vector2(0, -40)
+	add_child(skyline)
+	move_child(skyline, 0)
+
+
+func _build_ui() -> void:
+	hud = ChapterHud.new()
+	add_child(hud)
+	hud.set_goal("Explore " + data.get("name", "the city"))
+	if OS.is_debug_build():
+		# A testing shortcut (debug builds only).
+		var replay := Button.new()
+		replay.text = "Replay from the plane"
+		replay.custom_minimum_size = Vector2(0, 72)
+		replay.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		replay.pressed.connect(func():
+			GameState.restart_story()
+			SceneRouter.change_scene("res://scenes/chapter_00_plane/plane_cabin.tscn"))
+		hud.column.add_child(replay)
+
+	var phone_layer := CanvasLayer.new()
+	phone_layer.layer = 20
+	add_child(phone_layer)
+	phone = preload("res://ui/phone/phone.tscn").instantiate()
+	phone_layer.add_child(phone)
+	phone.set_app(TicketScannerApp.new())   # shows your boarding pass
+	phone.peek()
+
+	ui_layer = CanvasLayer.new()
+	ui_layer.layer = 30   # above the phone
+	add_child(ui_layer)
+
+
+# --- Input: tap to walk or use, pinch or scroll to zoom --------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	var drag := event as InputEventScreenDrag
+	if touch:
+		if touch.pressed:
+			_touches[touch.index] = touch.position
+			if _touches.size() == 1:
+				_touch_start = touch.position
+				_pinched = false
+			else:
+				_pinched = true
+		else:
+			_touches.erase(touch.index)
+			if _touches.is_empty() and not _pinched:
+				_on_tap(touch.position)
+	elif drag and _touches.has(drag.index):
+		var before := _pinch_distance()
+		_touches[drag.index] = drag.position
+		var after := _pinch_distance()
+		if before > 0.0 and after > 0.0:
+			_zoom_by(after / before)
+	elif event is InputEventMagnifyGesture:
+		_zoom_by(event.factor)
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_by(1.1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_by(1.0 / 1.1)
+
+
+# Distance between two fingers, or 0 with fewer than two.
+func _pinch_distance() -> float:
+	if _touches.size() < 2:
+		return 0.0
+	var points: Array = _touches.values()
+	return (points[0] as Vector2).distance_to(points[1])
+
+
+func _zoom_by(factor: float) -> void:
+	var z := clampf(camera.zoom.x * factor, ZOOM_MIN, ZOOM_MAX)
+	camera.zoom = Vector2(z, z)
+
+
+func _on_tap(screen_point: Vector2) -> void:
+	if busy or Dialogue.is_playing() or SceneRouter.is_changing():
+		return
+	if screen_point.distance_to(_touch_start) > TAP_MAX_MOVE or phone.covers(screen_point):
+		return
+	var world_point := get_canvas_transform().affine_inverse() * screen_point
+	var spot := Interactable.find_at(get_tree(), world_point)
+	if spot and spot.get_parent() is CellNode:
+		use(spot.get_parent())
+		return
+	_pending = null
+	walker.walk_to(Iso.to_cell(world_point))
+
+
+# --- The recipe check (debug builds) ----------------------------------------------
+
+# Prints a warning for every ingredient of the district recipe that's
+# missing (docs/city-guide.md, section 2). Returns true if nothing is.
+func check_recipe() -> bool:
+	var missing: Array[String] = []
+	var needed := {
+		"a hero landmark (Landmark)": Landmark,
+		"a local character (NPC)": NPC,
+		"a cozy mini-activity (ActivitySpot)": ActivitySpot,
+		"a real tip card (TipSpot)": TipSpot,
+		"a collectible (Collectible)": Collectible,
+		"ambient life (AmbientSpawner)": AmbientSpawner,
+		"a secret (Secret)": Secret,
+	}
+	for what in needed:
+		if things_of(needed[what]).is_empty():
+			missing.append(what)
+	if data.is_empty():
+		missing.append("an entry in data/city/districts.json for '%s'" % district_id)
+	if not TINTS.has(data.get("preferred_time", "")):
+		missing.append("a preferred_time in districts.json (one of %s)" % ", ".join(TINTS.keys()))
+	# Every exit in the data needs an ExitPoint, and the other way round.
+	var points := {}
+	for exit in things_of(ExitPoint):
+		points[exit.exit_id] = true
+	if points.is_empty():
+		missing.append("exits (ExitPoint)")
+	for exit in data.get("exits", []):
+		if not points.has(exit.get("id", "")):
+			missing.append("an ExitPoint for the exit '%s'" % exit.get("id", ""))
+	for id in points:
+		if exit_data(id).is_empty():
+			missing.append("an entry in districts.json for the ExitPoint '%s'" % id)
+
+	for what in missing:
+		push_warning("District '%s' is missing %s" % [district_id, what])
+	if missing.is_empty():
+		print("District '%s': recipe check passed." % district_id)
+	return missing.is_empty()
+
+
+# ---------------------------------------------------------------------------
+# A placeholder skyline far behind the district: soft hills with domes and
+# minarets on the horizon, in hazy blue-grey. Real art replaces it.
+# ---------------------------------------------------------------------------
+class Skyline extends Node2D:
+	const HAZE := Color("b4c6d3")
+	const FAR := Color("c3d3de")
+
+	func _draw() -> void:
+		# Two layers of gentle hills.
+		for layer in [[FAR, -70.0, 0.0], [HAZE, -40.0, 1.3]]:
+			var points := PackedVector2Array([Vector2(-700, 60)])
+			for i in 29:
+				var x := -700.0 + i * 50.0
+				points.append(Vector2(x, layer[1] + sin(x * 0.012 + layer[2]) * 18.0))
+			points.append(Vector2(700, 60))
+			draw_colored_polygon(points, layer[0])
+		# A few domes, each with slender minarets, along the near hills.
+		for dome in [[-430.0, 34.0], [-160.0, 26.0], [250.0, 38.0], [480.0, 24.0]]:
+			var x: float = dome[0]
+			var r: float = dome[1]
+			var base_y := -40.0 + sin(x * 0.012 + 1.3) * 18.0 + 4.0
+			draw_rect(Rect2(x - r, base_y - r * 0.5, r * 2.0, r * 0.5), HAZE.darkened(0.06))
+			draw_circle(Vector2(x, base_y - r * 0.5), r, HAZE.darkened(0.06))
+			for side in [-1.0, 1.0]:
+				var mx: float = x + side * (r + 14.0)
+				draw_rect(Rect2(mx - 3, base_y - r * 2.4, 6, r * 2.4), HAZE.darkened(0.1))
+				draw_colored_polygon(PackedVector2Array([
+					Vector2(mx - 4, base_y - r * 2.4), Vector2(mx, base_y - r * 2.4 - 14), Vector2(mx + 4, base_y - r * 2.4)]),
+					HAZE.darkened(0.1))
