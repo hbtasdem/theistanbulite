@@ -27,11 +27,14 @@ game/
 ├── scenes/              Everything you can "go to", one folder per area
 │   ├── boot/            Boot: the first scene; shows the title, then moves on
 │   ├── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
-│   └── chapter_01_airport/  Chapter 1: the IST hall, then two isometric zones
+│   ├── chapter_01_airport/  Chapter 1: the IST hall, and the airport placeholder
+│   └── city/            The city: the city map, districts (Galata) and
+│                        mini-activities (see "The city" below)
 ├── scripts/             Code that is shared by many scenes
 │   ├── autoloads/       Always-present helpers (see "Autoloads" below)
 │   ├── components/      Reusable world pieces: Interactable, GridWalker,
-│   │                    FollowCamera, Person, Person3D
+│   │                    FollowCamera, Person, Person3D, and the city's
+│   │                    District and its recipe components
 │   ├── ui/              Reusable UI: SafeAreaContainer, DialogueBox,
 │   │                    FreshenUpScreen, ChapterHud, LayoverClock, TipCard
 │   └── utils/           Helpers with no node of their own (Iso maths)
@@ -45,6 +48,7 @@ game/
 │   ├── dialogue/
 │   ├── tickets/         Boarding passes the player scans
 │   ├── tips/            Real travel tips shown on tip cards
+│   ├── city/            Districts, transit, tips, collectibles, the map
 │   └── locations/
 └── ui/                  Shared UI scenes and theme.tres (font size, buttons)
     └── phone/           The phone (phone.tscn) and its apps
@@ -219,15 +223,71 @@ after the signs is isometric.
    after the scan, and Arrivals is greyed out when `Layover.can_fit()`
    says there isn't time for a city trip (`CITY_TRIP_MINUTES`, 6 hours).
 4. **Choosing**: the ceiling lifts away and the camera rises into the
-   isometric view, then the next scene fades in:
-   `stay_in_airport.tscn` or `into_the_city.tscn`. Both are small
-   isometric placeholders (`iso_zone.gd`): tap the floor to walk; the
-   clock and phone come along. Buttons: **Back to the hall** (choose
-   again) and **Replay from the plane**.
+   isometric view, then the next scene fades in. **International
+   Transfer** goes to `stay_in_airport.tscn`, a small isometric
+   placeholder (`iso_zone.gd`) until the user study (GitHub issue #4)
+   shapes the airport story. **Arrivals / Exit** goes to the city map
+   (see "The city" below).
 
 Progress is saved in `GameState.data["chapter_01_step"]` (`bridge`,
 `hall`, `signs`, `transfer`, `city`); Boot resumes from it. Reaching a
 working sign choice takes about 15 seconds.
+
+## The city
+
+The full plan is in [`docs/city-guide.md`](../docs/city-guide.md). The
+city is **district dioramas joined by real Istanbul transport, chosen
+from a city map**. Built so far (build order step 1, and the map from
+issue #11):
+
+1. **The city map** (`scenes/city/city_map/`): a placeholder map of
+   Istanbul with a pin for the airport and one per district. Tap Galata:
+   a card shows the ways to get there from the airport (metro, Havaist
+   bus, taxi) with real travel times from `data/city/transit.json`.
+   Pick one: the route draws, the layover clock moves on by the trip
+   (`Layover.pass_time()`), and you arrive in Galata. A trip only shows
+   as possible if there's time to get there and back and still reach
+   the gate. Grey pins are districts that come later.
+2. **Districts** are built on `scenes/city/districts/district_base.tscn`
+   (script: `scripts/components/district.gd`). A district scene inherits
+   it and has three tile layers (Ground, Decor, Collision; 64x32
+   isometric tiles) and a y-sorted **World** with everything that
+   stands on the tiles. The district adds the player, the camera (pinch
+   or mouse-wheel zoom), the HUD with the layover clock, the phone, and
+   light that follows the time of day. While you read a card, talk or
+   pour tea, the clock pauses.
+3. **The district recipe**: every district has a Landmark, an NPC, an
+   ActivitySpot (mini-activity), a TipSpot, a Collectible, an
+   AmbientSpawner, a Secret, a `preferred_time` and ExitPoints. In debug
+   builds the district checks this at startup and prints a warning in
+   the Output panel for anything missing.
+4. **Galata** (`scenes/city/districts/galata/galata.tscn`): Galata Tower;
+   Kemal Bey the simit seller, whose story continues each visit; a tea
+   garden where you pour çay (`scenes/city/activities/tea_pouring/`); a
+   tip sign; a postcard rack (postcard + souvenir); a cat on a rooftop
+   (the secret, no ring: tap it to find it); passers-by, seagulls and
+   cats; and three exits (ferry, bridge, Tünel) that say "coming soon"
+   until the transit rides are built.
+
+**Moving things around in Galata**: open `galata.tscn`, select a thing
+under World and change its **Cell** in the Inspector (the tile it stands
+on); **Footprint** is how many tiles it covers. Paint the floor on the
+Ground layer with the tiles in `city_tileset.tres` (water is marked not
+walkable). Paint red tiles on the Collision layer for extra "can't walk
+here" spots.
+
+**Placeholder art**: every visual is its own node named `*_placeholder`
+(in the `placeholder` group), drawn with simple shapes by
+`placeholder_art.gd`. To add real art, replace that node with a Sprite2D
+using `assets/art/<area>/<object>_<state>.png`. Districts draw with
+nearest filtering, so pixel art stays crisp.
+
+**Facts**: tips and travel times marked `"verified": false` show a small
+red "not verified yet" note in debug builds. Check them before release.
+
+City progress is saved in GameState: `city` (which district and where
+you arrived), `npc_visits`, `postcards`, `souvenirs`, `secrets_found`,
+`activities_done`. Boot resumes in the district, or on the map.
 
 ### Planned (not built yet): "fits"
 
