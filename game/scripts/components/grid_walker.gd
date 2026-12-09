@@ -19,7 +19,7 @@ signal stepped(cell: Vector2i)   # entered a new tile
 signal arrived(cell: Vector2i)   # reached the end of the walk
 
 ## Walking speed in world pixels per second.
-@export var speed := 210.0
+@export var speed := 140.0
 
 var grid: AStarGrid2D
 var cell := Vector2i.ZERO        # the tile we're on (or leaving)

@@ -71,13 +71,13 @@ func _ready() -> void:
 
 	var camera := FollowCamera.new()
 	camera.target = avatar
-	camera.zoom = Vector2(0.85, 0.85)   # a little further out: see more of the zone
+	camera.zoom = Vector2(1.275, 1.275)   # tiles are 64x32: this shows about as much as before
 	# Let the camera show the whole floor plus some space around it.
 	var left := Iso.point(0, GRID_SIZE.y).x
 	var right := Iso.point(GRID_SIZE.x, 0).x
 	var top := Iso.point(0, 0).y
 	var bottom := Iso.point(GRID_SIZE.x, GRID_SIZE.y).y
-	camera.bounds = Rect2(left - 150, top - 400, right - left + 300, bottom - top + 600)
+	camera.bounds = Rect2(left - 100, top - 270, right - left + 200, bottom - top + 400)
 	add_child(camera)
 	camera.make_current()
 
@@ -98,15 +98,15 @@ func _layout_airport() -> void:
 	_floor_b = Color("e1dbd1")
 	# Rows of gate seats.
 	for row in [3, 5]:
-		_block(Rect2i(5, row, 5, 1), 14.0, Color("5e6e8c"))
+		_block(Rect2i(5, row, 5, 1), 10.0, Color("5e6e8c"))
 	# A café counter and a shop.
-	_block(Rect2i(0, 0, 3, 1), 40.0, Color("b9876a"))
-	_block(Rect2i(9, 8, 3, 3), 70.0, Color("2f4b7c"))
+	_block(Rect2i(0, 0, 3, 1), 27.0, Color("b9876a"))
+	_block(Rect2i(9, 8, 3, 3), 47.0, Color("2f4b7c"))
 	# The yellow gate sign on a post.
-	_block(Rect2i(10, 1, 1, 1), 110.0, Color("ffc20e"))
+	_block(Rect2i(10, 1, 1, 1), 73.0, Color("ffc20e"))
 	# A few plants.
-	_block(Rect2i(0, 6, 1, 1), 30.0, Color("6f9f5a"))
-	_block(Rect2i(4, 11, 1, 1), 30.0, Color("6f9f5a"))
+	_block(Rect2i(0, 6, 1, 1), 20.0, Color("6f9f5a"))
+	_block(Rect2i(4, 11, 1, 1), 20.0, Color("6f9f5a"))
 	_traveler(Vector2i(7, 2))
 	_traveler(Vector2i(3, 4))
 
@@ -116,12 +116,12 @@ func _layout_airport() -> void:
 func _layout_city() -> void:
 	_floor_a = Color("d9cfc0")
 	_floor_b = Color("cfc4b3")
-	_block(Rect2i(0, 0, 3, 3), 90.0, Color("e6b99c"))
-	_block(Rect2i(4, 0, 3, 2), 110.0, Color("f2dcc8"))
-	_block(Rect2i(8, 0, 4, 2), 80.0, Color("e8d9a8"))
-	_block(Rect2i(0, 5, 2, 3), 70.0, Color("dfe3e6"))
-	_block(Rect2i(9, 5, 3, 3), 160.0, Color("b8a48c"))   # the stone tower
-	_block(Rect2i(6, 9, 1, 1), 30.0, Color("6f9f5a"))    # a street tree
+	_block(Rect2i(0, 0, 3, 3), 60.0, Color("e6b99c"))
+	_block(Rect2i(4, 0, 3, 2), 73.0, Color("f2dcc8"))
+	_block(Rect2i(8, 0, 4, 2), 53.0, Color("e8d9a8"))
+	_block(Rect2i(0, 5, 2, 3), 47.0, Color("dfe3e6"))
+	_block(Rect2i(9, 5, 3, 3), 107.0, Color("b8a48c"))   # the stone tower
+	_block(Rect2i(6, 9, 1, 1), 20.0, Color("6f9f5a"))    # a street tree
 	_traveler(Vector2i(5, 4))
 	_traveler(Vector2i(8, 9))
 
@@ -222,7 +222,7 @@ func _draw() -> void:
 	# The two front edges of the floor, so it reads as a raised platform.
 	var w := float(GRID_SIZE.x)
 	var h := float(GRID_SIZE.y)
-	var edge := Vector2(0, 24)
+	var edge := Vector2(0, 16)
 	draw_colored_polygon(PackedVector2Array([Iso.point(0, h), Iso.point(w, h),
 		Iso.point(w, h) + edge, Iso.point(0, h) + edge]), _floor_a.darkened(0.2))
 	draw_colored_polygon(PackedVector2Array([Iso.point(w, 0), Iso.point(w, h),
