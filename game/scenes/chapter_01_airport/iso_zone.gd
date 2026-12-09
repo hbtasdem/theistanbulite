@@ -1,15 +1,16 @@
 # iso_zone.gd
 # ---------------------------------------------------------------------------
-# A small isometric placeholder zone, used by two scenes:
-#   stay_in_airport.tscn  (kind = "airport")  the cozy airside story mode
-#   into_the_city.tscn    (kind = "city")     later: Touristanbul, Galata Tower
+# A small isometric placeholder zone for "Stay in the airport"
+# (stay_in_airport.tscn): the cozy airside story mode comes here once the
+# user study (GitHub issue #4) is done. (The city side is built properly:
+# see scenes/city/ and docs/city-guide.md.)
 #
 # From here on, exploring is isometric: you see your character from above
 # and tap the floor to walk there (GridWalker finds the way around things).
 # The layover clock keeps running, and the phone sits at the edge.
 #
-# Each zone is a small grid of tiles with a few simple blocks on it (see
-# _layout_airport() and _layout_city()). Blocks and people are sorted by
+# The zone is a small grid of tiles with a few simple blocks on it (see
+# _layout_airport()). Blocks and people are sorted by
 # their height on screen, so things in front are drawn in front.
 # ---------------------------------------------------------------------------
 extends Node2D
@@ -19,8 +20,6 @@ const CHAPTER_0 := "res://scenes/chapter_00_plane/plane_cabin.tscn"
 const GRID_SIZE := Vector2i(12, 12)
 const TAP_MAX_MOVE := 24.0
 
-## Which zone this is: "airport" or "city".
-@export var kind := "airport"
 
 var hud: ChapterHud
 var phone: Phone
@@ -42,7 +41,7 @@ func _ready() -> void:
 	sky.layer = -1
 	add_child(sky)
 	var background := ColorRect.new()
-	background.color = Color("d6e6f0") if kind == "city" else Color("ece7df")
+	background.color = Color("ece7df")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sky.add_child(background)
@@ -56,10 +55,7 @@ func _ready() -> void:
 	_things.y_sort_enabled = true   # lower on screen = drawn later (in front)
 	add_child(_things)
 
-	if kind == "city":
-		_layout_city()
-	else:
-		_layout_airport()
+	_layout_airport()
 
 	# You.
 	avatar = Person.new()
@@ -111,21 +107,6 @@ func _layout_airport() -> void:
 	_traveler(Vector2i(3, 4))
 
 
-# The city: a cobbled street with pastel houses, and a round stone tower
-# in the distance (Galata Tower comes later).
-func _layout_city() -> void:
-	_floor_a = Color("d9cfc0")
-	_floor_b = Color("cfc4b3")
-	_block(Rect2i(0, 0, 3, 3), 60.0, Color("e6b99c"))
-	_block(Rect2i(4, 0, 3, 2), 73.0, Color("f2dcc8"))
-	_block(Rect2i(8, 0, 4, 2), 53.0, Color("e8d9a8"))
-	_block(Rect2i(0, 5, 2, 3), 47.0, Color("dfe3e6"))
-	_block(Rect2i(9, 5, 3, 3), 107.0, Color("b8a48c"))   # the stone tower
-	_block(Rect2i(6, 9, 1, 1), 20.0, Color("6f9f5a"))    # a street tree
-	_traveler(Vector2i(5, 4))
-	_traveler(Vector2i(8, 9))
-
-
 # A solid box on the grid that you can't walk through.
 func _block(cells: Rect2i, height: float, color: Color) -> void:
 	for x in range(cells.position.x, cells.end.x):
@@ -156,10 +137,7 @@ func _traveler(cell: Vector2i) -> void:
 func _build_ui() -> void:
 	hud = ChapterHud.new()
 	add_child(hud)
-	if kind == "city":
-		hud.set_goal("Into the city: coming soon. Touristanbul and Galata Tower are next!")
-	else:
-		hud.set_goal("Stay in the airport: coming soon. A cozy airside story is next!")
+	hud.set_goal("Stay in the airport: coming soon. A cozy airside story is next!")
 	hud.show_toast("Tap the floor to walk around.")
 
 	# Testing buttons at the bottom.
