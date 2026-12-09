@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/components/district.gd" id="1_hq6xf"]
+[ext_resource type="TileSet" path="res://scenes/city/districts/city_tileset.tres" id="2_cdb1c"]
+
+[node name="District" type="Node2D" unique_id=411551880]
+texture_filter = 1
+script = ExtResource("1_hq6xf")
+
+[node name="Ground" type="TileMapLayer" parent="." unique_id=1246772363]
+position = Vector2(-32, 0)
+tile_set = ExtResource("2_cdb1c")
+
+[node name="Decor" type="TileMapLayer" parent="." unique_id=596301041]
+position = Vector2(-32, 0)
+tile_set = ExtResource("2_cdb1c")
+
+[node name="Collision" type="TileMapLayer" parent="." unique_id=1983043163]
+position = Vector2(-32, 0)
+tile_set = ExtResource("2_cdb1c")
+
+[node name="World" type="Node2D" parent="." unique_id=1920106331]
+y_sort_enabled = true

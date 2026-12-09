@@ -96,6 +96,17 @@ func start_new_game() -> void:
 	data = _default_data()
 
 
+# Start the story again from the plane, keeping the player's look and
+# settings. Used by the "Replay from the plane" testing buttons. (Saves.)
+func restart_story() -> void:
+	var fresh := _default_data()
+	for key in ["chapter_00_step", "chapter_00_freshened", "chapter_01_step", "current_chapter",
+			"seen_tips", "city", "npc_visits", "postcards", "souvenirs", "secrets_found", "activities_done"]:
+		data[key] = fresh[key]
+	Layover.reset()
+	save_game()
+
+
 # Write the data to disk. Returns true if it worked.
 func save_game() -> bool:
 	data["save_version"] = SAVE_VERSION

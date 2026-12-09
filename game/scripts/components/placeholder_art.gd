@@ -1,0 +1,206 @@
+# placeholder_art.gd
+# ---------------------------------------------------------------------------
+# Stand-in art for the city, drawn with simple shapes. It's ONLY for layout
+# and flow: real art from the artist replaces it later (docs/city-guide.md,
+# section 7). Don't spend effort making these pretty.
+#
+# Each placeholder is its own node (named *_placeholder, in the
+# "placeholder" group), separate from logic, collision and tapping. To swap
+# in real art: delete this node and add a Sprite2D with the artist's image
+# (assets/art/<area>/<object>_<state>.png) in its place.
+#
+# Pick what to draw with `kind`. Big things (HOUSE, TOWER) cover their
+# parent CellNode's footprint; small things are drawn around the node.
+# ---------------------------------------------------------------------------
+class_name PlaceholderArt
+extends Node2D
+
+enum Kind { HOUSE, TOWER, CART, TEA_TABLE, TIP_SIGN, POSTCARD_RACK, SIGNPOST, CAT, TREE, LAMP }
+
+const GROUP := "placeholder"
+const INK := Color("2b2238")
+
+@export var kind := Kind.HOUSE
+## Height in pixels (houses, towers, signposts).
+@export var height := 60.0
+## The main colour (walls, cart, cat fur...).
+@export var color := Color("e8d5b5")
+## The roof colour (houses, the tower's cap).
+@export var roof_color := Color("b5543c")
+## Text for signposts.
+@export var label := ""
+## Raise the drawing, e.g. a cat sitting on a roof.
+@export var lift := 0.0
+
+var _time := 0.0
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+
+
+func _process(delta: float) -> void:
+	# Only cats move a little (a tail flick), so only they redraw.
+	if kind == Kind.CAT:
+		_time += delta
+		queue_redraw()
+
+
+func _draw() -> void:
+	match kind:
+		Kind.HOUSE: _draw_house()
+		Kind.TOWER: _draw_tower()
+		Kind.CART: _draw_cart()
+		Kind.TEA_TABLE: _draw_tea_table()
+		Kind.TIP_SIGN: _draw_tip_sign()
+		Kind.POSTCARD_RACK: _draw_postcard_rack()
+		Kind.SIGNPOST: _draw_signpost()
+		Kind.CAT: _draw_cat(Vector2(0, -lift))
+		Kind.TREE: _draw_tree()
+		Kind.LAMP: _draw_lamp()
+
+
+# The parent's footprint, as grid numbers: [x0, y0, x1, y1], and the shift
+# that turns world positions into our own (the parent sits at its anchor).
+func _footprint() -> Array:
+	var owner_cell := get_parent() as CellNode
+	if owner_cell == null:
+		return [0, 0, 1, 1, Vector2.ZERO]
+	var c := owner_cell.cell
+	var f := owner_cell.footprint
+	return [c.x, c.y, c.x + f.x, c.y + f.y, -owner_cell.anchor_point()]
+
+
+# A house: a box with a flat roof rim, a row of windows and a door.
+func _draw_house() -> void:
+	var fp := _footprint()
+	var o: Vector2 = fp[4]
+	Iso.draw_box(self, fp[0], fp[1], fp[2], fp[3], 0, height,
+		roof_color, color.darkened(0.08), color.darkened(0.25), o)
+	# A low parapet around the roof.
+	Iso.draw_box_outline(self, fp[0], fp[1], fp[2], fp[3], height, height + 4, roof_color.darkened(0.2), 2.0, o)
+	# Windows on the two visible faces (left face: along x at y = y1).
+	for i in range(1, (fp[2] - fp[0]) * 2, 2):
+		var gx: float = fp[0] + i * 0.5
+		for z in [height * 0.4, height * 0.75]:
+			draw_colored_polygon(_wall_window(Vector2(gx, fp[3]), z, true, o), Color("5d6f86"))
+	for i in range(1, (fp[3] - fp[1]) * 2, 2):
+		var gy: float = fp[1] + i * 0.5
+		for z in [height * 0.4, height * 0.75]:
+			draw_colored_polygon(_wall_window(Vector2(fp[2], gy), z, false, o), Color("4a5a70"))
+
+
+# A small window on a wall, centred on grid point `at`, at height z.
+func _wall_window(at: Vector2, z: float, on_left_face: bool, o: Vector2) -> PackedVector2Array:
+	var along := Vector2(0.15, 0) if on_left_face else Vector2(0, 0.15)
+	var a := at - along
+	var b := at + along
+	return PackedVector2Array([
+		o + Iso.point(a.x, a.y, z - 6), o + Iso.point(b.x, b.y, z - 6),
+		o + Iso.point(b.x, b.y, z + 6), o + Iso.point(a.x, a.y, z + 6)])
+
+
+# A round stone tower with a ring of windows, a balcony and a pointed cap.
+func _draw_tower() -> void:
+	var fp := _footprint()
+	var o: Vector2 = fp[4]
+	var base := o + Iso.point((fp[0] + fp[2]) / 2.0, (fp[1] + fp[3]) / 2.0)
+	var rx := 40.0
+	var ry := 20.0
+	var top := base - Vector2(0, height)
+	draw_colored_polygon(Iso.ellipse(base + Vector2(0, 6), rx + 14, ry + 7), Color(0, 0, 0, 0.15))
+	# The body: lighter on the left half, darker on the right (sun from the left).
+	draw_rect(Rect2(base.x - rx, top.y, rx, height), color)
+	draw_rect(Rect2(base.x, top.y, rx, height), color.darkened(0.18))
+	draw_colored_polygon(Iso.ellipse(base, rx, ry), color.darkened(0.18))
+	# Narrow windows up the side, and a row of arches near the top.
+	for z in [0.25, 0.45, 0.65]:
+		draw_rect(Rect2(base.x - 6, base.y - height * z - 10, 6, 14), Color("5d4b3f"))
+	for i in 5:
+		var wx := base.x - rx + 10 + i * 15
+		draw_rect(Rect2(wx, top.y + 14, 7, 16), Color("4a3d35"))
+	# The balcony ring, then the cone-shaped cap.
+	draw_colored_polygon(Iso.ellipse(top + Vector2(0, 8), rx + 7, ry + 4), color.darkened(0.35))
+	draw_colored_polygon(Iso.ellipse(top, rx, ry), color.lightened(0.1))
+	draw_colored_polygon(PackedVector2Array([
+		top + Vector2(-rx - 2, 0), top + Vector2(0, -height * 0.4), top + Vector2(rx + 2, 0)]), roof_color)
+	draw_colored_polygon(PackedVector2Array([
+		top + Vector2(0, -height * 0.4), top + Vector2(rx + 2, 0), top + Vector2(0, 6)]), roof_color.darkened(0.2))
+
+
+# A simit cart: a red box on wheels with a glass case full of simit rings.
+func _draw_cart() -> void:
+	var at := Vector2(26, -4)   # beside the seller
+	draw_colored_polygon(Iso.ellipse(at + Vector2(0, 6), 26, 10), Color(0, 0, 0, 0.15))
+	draw_rect(Rect2(at.x - 22, at.y - 34, 44, 26), color)                    # cart body
+	draw_rect(Rect2(at.x - 20, at.y - 58, 40, 24), Color(0.85, 0.93, 1.0, 0.8))  # glass case
+	for i in 3:
+		for j in 2:
+			draw_arc(at + Vector2(-12 + i * 12, -50 + j * 10), 5, 0, TAU, 12, Color("c98a3e"), 3.0)
+	draw_circle(at + Vector2(-14, -4), 6, INK)
+	draw_circle(at + Vector2(14, -4), 6, INK)
+
+
+# A round café table with two stools and a tulip glass of tea.
+func _draw_tea_table() -> void:
+	draw_colored_polygon(Iso.ellipse(Vector2(0, 4), 26, 10), Color(0, 0, 0, 0.15))
+	for side in [-1.0, 1.0]:
+		draw_rect(Rect2(side * 22 - 6, -14, 12, 14), Color("8a5a44"))
+		draw_colored_polygon(Iso.ellipse(Vector2(side * 22, -14), 8, 4), Color("a8744a"))
+	draw_rect(Rect2(-2, -26, 4, 26), Color("6b5a50"))
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -26), 20, 9), color)
+	# The tea glass: a little red-brown tulip on a saucer.
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -27), 7, 3), Color("c8343c"))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-4, -40), Vector2(4, -40), Vector2(2, -34), Vector2(4, -28), Vector2(-4, -28), Vector2(-2, -34)]),
+		Color("a4321f"))
+
+
+# A small "i" sign on a post: a tip lives here.
+func _draw_tip_sign() -> void:
+	draw_rect(Rect2(-2, -44, 4, 44), Color("6b6670"))
+	draw_circle(Vector2(0, -52), 14, Color("2f6db5"))
+	draw_string(ThemeDB.fallback_font, Vector2(-4, -45), "i", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+
+
+# A spinning rack of colourful postcards.
+func _draw_postcard_rack() -> void:
+	draw_rect(Rect2(-2, -58, 4, 58), Color("6b6670"))
+	var colors := [Color("e07a5f"), Color("3d7ea6"), Color("f2cc8f"), Color("81b29a")]
+	for row in 2:
+		for i in 2:
+			draw_rect(Rect2(-18 + i * 19, -56 + row * 22, 16, 20), colors[row * 2 + i])
+
+
+# A signpost with a label (exits: "Ferry to Kadıköy").
+func _draw_signpost() -> void:
+	draw_rect(Rect2(-2, -height, 4, height), Color("6b6670"))
+	var font := ThemeDB.fallback_font
+	var size := 16
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 16
+	draw_rect(Rect2(-width / 2.0, -height - 24, width, 24), color)
+	draw_string(font, Vector2(-width / 2.0 + 8, -height - 6), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color.WHITE)
+
+
+# A sitting cat (its tail flicks now and then).
+func _draw_cat(at: Vector2) -> void:
+	draw_colored_polygon(Iso.ellipse(at + Vector2(0, 2), 12, 5), Color(0, 0, 0, 0.15))
+	draw_colored_polygon(Iso.ellipse(at + Vector2(0, -8), 9, 10), color)        # body
+	draw_circle(at + Vector2(-3, -21), 7, color)                                 # head
+	for ear in [-1.0, 1.0]:
+		var e := at + Vector2(-3 + ear * 4, -26)
+		draw_colored_polygon(PackedVector2Array([e + Vector2(-3, 2), e + Vector2(0, -6), e + Vector2(3, 2)]), color)
+	var flick := sin(_time * 3.0) * 4.0 if fmod(_time, 4.0) < 1.0 else 0.0
+	draw_line(at + Vector2(8, -4), at + Vector2(16, -14 + flick), color.darkened(0.15), 3.0)
+
+
+func _draw_tree() -> void:
+	draw_colored_polygon(Iso.ellipse(Vector2(0, 4), 18, 8), Color(0, 0, 0, 0.15))
+	draw_rect(Rect2(-3, -30, 6, 30), Color("7a5a44"))
+	draw_circle(Vector2(0, -44), 18, color)
+	draw_circle(Vector2(-10, -36), 12, color.darkened(0.08))
+
+
+func _draw_lamp() -> void:
+	draw_rect(Rect2(-2, -64, 4, 64), INK)
+	draw_circle(Vector2(0, -66), 6, Color("ffe2a0"))

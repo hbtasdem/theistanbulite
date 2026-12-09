@@ -197,13 +197,7 @@ func _on_back_to_hall() -> void:
 
 # Start over from the plane: resets Chapter 0 and 1 (your look is kept).
 func _on_replay() -> void:
-	GameState.data["chapter_00_step"] = "landing"
-	GameState.data["chapter_00_freshened"] = false
-	GameState.data["chapter_01_step"] = "bridge"
-	GameState.data["current_chapter"] = 0
-	GameState.data["seen_tips"] = []
-	Layover.reset()
-	GameState.save_game()
+	GameState.restart_story()
 	SceneRouter.change_scene(CHAPTER_0)
 
 
