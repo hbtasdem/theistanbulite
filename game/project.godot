@@ -23,6 +23,7 @@ GameState="*res://scripts/autoloads/game_state.gd"
 SceneRouter="*res://scripts/autoloads/scene_router.gd"
 AudioManager="*res://scripts/autoloads/audio_manager.gd"
 Dialogue="*res://scripts/autoloads/dialogue.gd"
+Layover="*res://scripts/autoloads/layover.gd"
 
 [display]
 

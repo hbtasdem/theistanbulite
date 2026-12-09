@@ -58,6 +58,22 @@ func _default_data() -> Dictionary:
 		# Steps, in order: "landing", "seated", "standing", "welcomed", "done"
 		"chapter_00_step": "landing",
 		"chapter_00_freshened": false,   # has the player used the overhead bin?
+
+		# Chapter 1 (the IST hall) progress. Steps, in order:
+		#   "bridge"   walking in over the jet bridge
+		#   "hall"     in the hall, on the way to the signs
+		#   "signs"    standing under the yellow signs, choosing
+		#   "transfer" chose International Transfer (stay in the airport)
+		#   "city"     chose Arrivals / Exit (into the city)
+		"chapter_01_step": "bridge",
+
+		# The player's trip, filled in when they scan their boarding pass
+		# (empty until then). See scripts/autoloads/layover.gd.
+		"trip": {},
+		# The in-game time of day, in minutes after midnight (460 = 07:40).
+		"clock_minutes": 460.0,
+		# Tip ids the player has already seen (see data/tips/).
+		"seen_tips": [],
 	}
 
 

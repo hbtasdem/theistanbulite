@@ -1,0 +1,12 @@
+{
+	"_comment": "The boarding pass the player scans in Chapter 1. Times are 24-hour HH:MM on the day you land. The layover is worked out from them.",
+	"passenger": "You",
+	"flight": "TK 1907",
+	"from": "IST",
+	"to": "HND",
+	"to_city": "Tokyo",
+	"gate": "F4",
+	"seat": "32A",
+	"lands_at": "07:40",
+	"departs_at": "16:40"
+}

@@ -27,13 +27,13 @@ game/
 ├── scenes/              Everything you can "go to", one folder per area
 │   ├── boot/            Boot: the first scene; shows the title, then moves on
 │   ├── chapter_00_plane/  Chapter 0: on the plane, landing in Istanbul
-│   └── chapter_01_arrival/  Placeholder "Arrival hall (coming next)"
+│   └── chapter_01_airport/  Chapter 1: the IST hall, then two isometric zones
 ├── scripts/             Code that is shared by many scenes
 │   ├── autoloads/       Always-present helpers (see "Autoloads" below)
 │   ├── components/      Reusable world pieces: Interactable, GridWalker,
 │   │                    FollowCamera, Person, Person3D
 │   ├── ui/              Reusable UI: SafeAreaContainer, DialogueBox,
-│   │                    FreshenUpScreen
+│   │                    FreshenUpScreen, ChapterHud, LayoverClock, TipCard
 │   └── utils/           Helpers with no node of their own (Iso maths)
 ├── assets/              Files made outside Godot (stored with Git LFS)
 │   ├── art/             Sprites, tiles, backgrounds
@@ -43,8 +43,11 @@ game/
 ├── data/                Game content as JSON, so it can change without code
 │   ├── quests/
 │   ├── dialogue/
+│   ├── tickets/         Boarding passes the player scans
+│   ├── tips/            Real travel tips shown on tip cards
 │   └── locations/
 └── ui/                  Shared UI scenes and theme.tres (font size, buttons)
+    └── phone/           The phone (phone.tscn) and its apps
 ```
 
 **Rules of thumb**
@@ -68,6 +71,7 @@ changes. Any script can use them by name.
 | `SceneRouter` | `scripts/autoloads/scene_router.gd`   | `SceneRouter.change_scene(path)` fades out, swaps scene, fades in. |
 | `AudioManager`| `scripts/autoloads/audio_manager.gd`  | `AudioManager.play_sfx("seatbelt_ding")`, `play_loop` / `stop_loop`. |
 | `Dialogue`    | `scripts/autoloads/dialogue.gd`       | `await Dialogue.play(file, conversation_id)` shows a conversation. |
+| `Layover`     | `scripts/autoloads/layover.gd`        | The layover clock: time of day, time left until the flight, and the "never miss a flight" rules. |
 
 **GameState and saving**
 
@@ -93,7 +97,22 @@ changes. Any script can use them by name.
 - To add a real sound, drop a file with that exact name into
   `assets/audio/sfx/`. No code changes needed.
 - Names used so far: `engine_hum` (loop), `touchdown`, `seatbelt_ding`,
-  `stand_up`, `bin_open`, `ui_tap`.
+  `stand_up`, `bin_open`, `ui_tap`, `door_open`, `scan_ok`.
+
+**Layover (the "never miss a flight" pillar)**
+
+- The clock starts when the boarding pass is scanned
+  (`Layover.start_from_ticket(...)`). The trip and the time of day are
+  saved in `GameState.data["trip"]` and `["clock_minutes"]`.
+- Time only passes while a scene sets `Layover.running = true`, at
+  `GAME_MINUTES_PER_SECOND` (0.5: one real minute is 30 game minutes).
+- **Before offering anything that takes time, call
+  `Layover.can_fit(minutes)`.** It says yes only if, afterwards, there is
+  still `HEAD_TO_GATE_MINUTES` (90) left. Grey out what doesn't fit and
+  say why, kindly.
+- Under 90 minutes, `is_time_short()` is true and `time_short` fires: show
+  a gentle "head to your gate". The clock never runs past boarding time
+  (45 minutes before departure), so the flight can't be missed.
 
 **Dialogue**
 
@@ -121,6 +140,18 @@ changes. Any script can use them by name.
   add new ones at the END of a list, so saved numbers stay valid).
 - **Person3D** (`scripts/components/person_3d.gd`): the same idea in 3D,
   built from capsules and spheres, standing or seated.
+- **Phone** (`ui/phone/phone.tscn`): the player's phone. It peeks in at
+  the right edge (1/3 of the screen tall); swiping it in (or tapping it)
+  makes it big in the middle. `phone.set_app(control)` puts an app on its
+  screen; apps live in `ui/phone/apps/`. `phone.covers(point)` tells a
+  scene to ignore world taps that were meant for the phone.
+- **TicketScannerApp** (`ui/phone/apps/ticket_scanner_app.gd`): scans the
+  boarding pass from `data/tickets/` and starts the layover clock.
+- **ChapterHud** (`scripts/ui/chapter_hud.gd`): goal text top left, the
+  **LayoverClock** top right (hidden until the scan), toasts at the bottom.
+- **TipCard** (`scripts/ui/tip_card.gd`): `await TipCard.show_tip(layer,
+  file, id)` shows a tip from `data/tips/` once. To add a tip, add an
+  entry to the JSON file; keep it true and note its source.
 
 ## Chapter 0: Landing in Istanbul (first-person greybox)
 
@@ -142,15 +173,61 @@ named "poses" (seated, at the bin, in the aisle, in front of Elif...).
    glows. Tapping it opens the Freshen up screen (skin, hair, top, bag,
    accessory), saved in `GameState.data["avatar"]`.
 4. **Elif**: you face down the aisle. Tap her (or anywhere) and you walk
-   straight to her (about 7.5 s, `WALK_SECONDS`). She welcomes you
+   straight to her (about 5 s, `WALK_SECONDS`). She welcomes you
    (dialogue from JSON).
-5. **Door** slides open and you turn towards it. Tap it to walk out over
-   the jet bridge to the placeholder arrival hall.
+5. **Door** slides open and you turn towards it. Tap it to walk out and
+   down the jet bridge, straight into Chapter 1 with no cut (see below).
 
-Only five other passengers are on board, so the cabin feels calm.
+Only five other passengers are on board, so the cabin feels calm: one
+waves at you, a little kid peeks over a seat, and the others glance around
+(`PASSENGERS` in `cabin_3d.gd`; faces and the wave are in `person_3d.gd`).
+The cabin's look is a calm, modern one: cool light greys and soft whites,
+charcoal and slate seats, oval windows, open overhead bins and cool white
+light along the ceiling, with small copper and red touches. The front wall
+you walk towards is dark slate with copper waves and a simple tulip.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
-where it left off. The arrival hall's **Replay Chapter 0** button resets it.
+where it left off. **Replay from the plane** (in Chapter 1's zones) resets it.
+
+## Chapter 1: Istanbul Airport (IST)
+
+The main hall is first person (`scenes/chapter_01_airport/ist_hall.gd`, the
+3D hall is built in `ist_hall_3d.gd`, with a map at the top). Everything
+after the signs is isometric.
+
+1. **Jet bridge**: you keep walking from the plane into the hall in one
+   go. There's no fade: the plane, the jet bridge and the hall are one
+   world, built in **both** chapters' scenes (`IstHall3D.placement()` says
+   where the hall stands, seen from the cabin). Halfway down the bridge,
+   Chapter 0 switches to Chapter 1 with `SceneRouter.swap_scene_now()`,
+   handing over the exact camera position (`IstHall3D.handoff_eyes`), so
+   both scenes show the same picture at that moment. On the way, the
+   cabin's light blends into the hall's daylight (`IstHall3D.AMBIENT_*`,
+   `SUN_*`), so nothing jumps. The walk slows down just inside the hall.
+2. **The hall**: big, bright and airy: a high ceiling of warm wood slats
+   with skylights, white walls and columns, wooden benches, a café and
+   shops with signs that stick out from the wall so you can read them
+   as you walk. A few travelers stroll back and forth with suitcases;
+   where they are comes from the clock (`Time.get_ticks_msec()`), so they
+   don't jump at the handover. Your phone peeks in from the
+   right: swipe it in and scan your boarding pass. That fills in your
+   flight, gate, departure time and layover, and the clock appears.
+   Tap anywhere to walk to the signs (6 seconds).
+3. **The signs**: yellow-and-black overhead signs split into
+   **International Transfer** and **Arrivals / Exit**. A tip card
+   (Touristanbul) shows the first time you get here. The signs only work
+   after the scan, and Arrivals is greyed out when `Layover.can_fit()`
+   says there isn't time for a city trip (`CITY_TRIP_MINUTES`, 6 hours).
+4. **Choosing**: the ceiling lifts away and the camera rises into the
+   isometric view, then the next scene fades in:
+   `stay_in_airport.tscn` or `into_the_city.tscn`. Both are small
+   isometric placeholders (`iso_zone.gd`): tap the floor to walk; the
+   clock and phone come along. Buttons: **Back to the hall** (choose
+   again) and **Replay from the plane**.
+
+Progress is saved in `GameState.data["chapter_01_step"]` (`bridge`,
+`hall`, `signs`, `transfer`, `city`); Boot resumes from it. Reaching a
+working sign choice takes about 15 seconds.
 
 ### Planned (not built yet): "fits"
 
