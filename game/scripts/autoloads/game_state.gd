@@ -74,6 +74,20 @@ func _default_data() -> Dictionary:
 		"clock_minutes": 460.0,
 		# Tip ids the player has already seen (see data/tips/).
 		"seen_tips": [],
+
+		# The city (see docs/city-guide.md). Where the player is: a district
+		# id from data/city/districts.json and the ExitPoint they arrived at.
+		# An empty district means they haven't arrived yet (still on the map).
+		"city": { "district": "", "spawn": "" },
+		# How many times the player has talked to each city NPC (by NPC id),
+		# so their little stories carry on.
+		"npc_visits": {},
+		# Ids from data/city/collectibles.json, and secrets and mini-activities
+		# the player has found or done.
+		"postcards": [],
+		"souvenirs": [],
+		"secrets_found": [],
+		"activities_done": [],
 	}
 
 

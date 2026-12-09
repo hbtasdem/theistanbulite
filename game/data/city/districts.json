@@ -1,0 +1,46 @@
+{
+	"galata": {
+		"name": "Galata",
+		"side": "europe",
+		"description": "A hill of old stone streets around a round medieval tower, right above the water.",
+		"scene": "res://scenes/city/districts/galata/galata.tscn",
+		"unlocked_by_default": true,
+		"preferred_time": "golden_hour",
+		"map_pin": [585, 600],
+		"exits": [
+			{"id": "karakoy_pier", "transit": "ferry_karakoy_kadikoy", "to": "kadikoy"},
+			{"id": "bridge_end", "transit": "walk_galata_bridge", "to": "eminonu"},
+			{"id": "tunel_station", "transit": "tunel", "to": "istiklal"}
+		]
+	},
+	"istiklal": {
+		"name": "İstiklal",
+		"side": "europe",
+		"description": "A long, busy walking street with a little red tram.",
+		"scene": "",
+		"unlocked_by_default": false,
+		"preferred_time": "evening",
+		"map_pin": [612, 535],
+		"exits": []
+	},
+	"eminonu": {
+		"name": "Eminönü",
+		"side": "europe",
+		"description": "Ferry piers, the Spice Bazaar and fish sandwiches by the water.",
+		"scene": "",
+		"unlocked_by_default": false,
+		"preferred_time": "morning",
+		"map_pin": [520, 665],
+		"exits": []
+	},
+	"kadikoy": {
+		"name": "Kadıköy",
+		"side": "asia",
+		"description": "A lively market neighbourhood on the Asian side.",
+		"scene": "",
+		"unlocked_by_default": false,
+		"preferred_time": "afternoon",
+		"map_pin": [735, 770],
+		"exits": []
+	}
+}
