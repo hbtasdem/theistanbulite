@@ -98,6 +98,10 @@ func _ready() -> void:
 	var bottom := Iso.point(area.end.x, area.end.y).y
 	# Extra room at the top for the sky and skyline.
 	camera.bounds = Rect2(left - 64, top - 360, right - left + 128, bottom - top + 440)
+	# With Surroundings filling the screen, the camera may show all of them.
+	var around := surroundings()
+	if around:
+		camera.bounds = around.view_bounds()
 	add_child(camera)
 	camera.make_current()
 
@@ -149,6 +153,14 @@ func _build_grid() -> void:
 			for cell in thing.cells():
 				if grid.is_in_boundsv(cell):
 					grid.set_point_solid(cell)
+
+
+# The district's Surroundings node (rooftops and water around it), or null.
+func surroundings() -> Surroundings:
+	for child in get_children():
+		if child is Surroundings:
+			return child
+	return null
 
 
 # Every CellNode in the World (the landmark, NPCs, props, exits...).
@@ -333,6 +345,9 @@ func _build_background() -> void:
 	skyline.add_to_group(PlaceholderArt.GROUP)
 	var area := ground.get_used_rect()
 	skyline.position = Iso.point(area.position.x, area.position.y) + Vector2(0, -40)
+	if surroundings():
+		# The rooftops and their mosques fill the view instead.
+		skyline.visible = false
 	add_child(skyline)
 	move_child(skyline, 0)
 

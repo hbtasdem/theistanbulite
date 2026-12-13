@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/components/secret.gd" id="11_3sj2u"]
 [ext_resource type="Script" path="res://scripts/components/exit_point.gd" id="12_ac07s"]
 [ext_resource type="Script" path="res://scripts/components/ambient_spawner.gd" id="13_i8i2s"]
+[ext_resource type="Script" path="res://scripts/components/surroundings.gd" id="20_surr"]
 
 [node name="Galata" unique_id=411551880 instance=ExtResource("0_base")]
 district_id = "galata"
@@ -350,3 +351,9 @@ roof_color = Color(0, 0, 0, 1)
 
 [node name="AmbientLife" type="Node2D" parent="World" unique_id=1483140718]
 script = ExtResource("13_i8i2s")
+
+[node name="Surroundings" type="Node2D" parent="." unique_id=1771234501]
+script = ExtResource("20_surr")
+bridge_x = 11
+pier_y = 11
+mosques = Array[Vector2i]([Vector2i(-10, 3), Vector2i(3, -11), Vector2i(-9, -8)])
