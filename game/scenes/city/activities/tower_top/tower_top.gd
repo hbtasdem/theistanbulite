@@ -1,39 +1,51 @@
 # tower_top.gd
 # ---------------------------------------------------------------------------
-# The top of Galata Tower: the balcony on a clear day, looking across the
-# Bosphorus to Üsküdar. This is where Hezârfen Ahmed Çelebi is said to have
-# jumped from, in the 1630s, and flown to Üsküdar on wings he made himself
-# (a legend: we only have the traveller Evliya Çelebi's word for it).
+# The top of Galata Tower: the balcony on a clear day, with the whole city
+# around you. This is where Hezârfen Ahmed Çelebi is said to have jumped
+# from, in the 1630s, and flown across the Bosphorus to Üsküdar on wings he
+# made himself (a legend: we only have the traveller Evliya Çelebi's word).
 #
-#   Swipe up to throw a paper glider. A longer, faster swipe throws it
-#   further. It glides away over the water until it comes down, and you see
-#   how far it got. Your best throw is remembered.
+#   Drag sideways to walk around the balcony and look at the city: Beyoğlu,
+#   the Bosphorus and Üsküdar, Sultanahmet, Eminönü and the Galata Bridge,
+#   Süleymaniye.
 #
-# Nothing can go wrong: every throw gets a friendly line, and none of them
-# reaches Üsküdar (only Hezârfen did, as the story goes).
+#   Facing Üsküdar, swipe up to throw a paper glider at the Maiden's Tower.
+#   It glides off gently, swaying a little and leaving a dashed trail in
+#   the sky. A strong, quick swipe lands it right by the Maiden's Tower; a
+#   gentle one splashes down before it.
+#
+# Nothing can go wrong: every throw gets a friendly line.
 # ---------------------------------------------------------------------------
 extends MiniActivity
 
 const CARD := Color("fff8e8")
 const INK := Color("2b2238")
 
-# The flight, in metres. The balcony is about 50 m above the ground.
-const BALCONY_HEIGHT := 50.0
-const GLIDE_RATIO := 4.5          # metres forward for each metre it sinks
-const CRUISE_SPEED := 7.0         # metres per second, once the throw wears off
-const TIME_SCALE := 3.0           # the flight plays faster than real time
-const USKUDAR_METRES := 3500      # about how far it is to Üsküdar
+const FLIGHT_SECONDS := 3.2       # from your hand to the splash
+const MAIDEN_AT := 0.28           # where the Maiden's Tower is, round the balcony
+const THROW_FROM := 0.27          # you can throw when facing about here...
+const THROW_RANGE := 0.06         # ...give or take this much
+
+# What you see in each direction, going round: [where (0..1 round the
+# balcony), name]. 0 is north.
+const PLACES := [
+	[0.0, "Beyoğlu"], [0.25, "Üsküdar"], [0.46, "Sultanahmet"],
+	[0.62, "Eminönü"], [0.73, "Süleymaniye"],
+]
+# Between these two directions you look over Beyoğlu's roofs, not water.
+const ROOFS_FROM := 0.86
+const ROOFS_TO := 0.1
 
 var _view: ViewFromTheTop
 var _hint: Label
 var _done_buttons: HBoxContainer
 
-# The glider: how far away it is, how high (from the balcony), and how fast.
-var distance := 0.0
-var height := 0.0
-var speed := 0.0
-var climb := 0.0                  # up or down speed
-var drift := 0.0                  # sideways, just for looks
+## Which way you're facing, 0..1 round the balcony (0.25 = Üsküdar, east).
+var facing := THROW_FROM
+
+# The glider.
+var flight_time := 0.0            # seconds since the throw
+var closeness := 0.0              # 1 = lands right by the Maiden's Tower
 var flying := false
 var landed := false
 
@@ -67,6 +79,7 @@ func _ready() -> void:
 
 	_hint = _label("", 26)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.custom_minimum_size = Vector2(0, 150)   # room for the longest line, so the view never jumps
 	column.add_child(_hint)
 
 	_done_buttons = HBoxContainer.new()
@@ -81,62 +94,100 @@ func _ready() -> void:
 
 # A fresh glider in your hand.
 func _new_glider() -> void:
-	distance = 0.0
-	height = 0.0
-	speed = 0.0
-	climb = 0.0
-	drift = 0.0
+	flight_time = 0.0
 	flying = false
 	landed = false
-	_done_buttons.visible = false
-	_hint.text = "Swipe up to throw. A longer, faster swipe throws it further."
+	_show_buttons(false)
+	_view.clear_trail()
+	_update_hint()
 
 
-# Throw it. `power` is 0..1 (how long and fast the swipe was), `aim` is
-# -1..1 (how far left or right it leaned).
-func throw(power: float, aim: float) -> void:
+# Show or hide "Throw another" and "Go back down". Hidden, they still keep
+# their space, so the view doesn't change size (and the trail stays put).
+func _show_buttons(on: bool) -> void:
+	_done_buttons.modulate.a = 1.0 if on else 0.0
+	for button: Button in _done_buttons.get_children():
+		button.disabled = not on
+
+
+# The hint while the glider is in your hand: it depends on where you face.
+func _update_hint() -> void:
 	if flying or landed:
 		return
+	if can_throw():
+		_hint.text = "Swipe up to throw at the Maiden's Tower. Drag sideways to look around."
+	else:
+		_hint.text = "Enjoy the view! Walk back round to Üsküdar to throw your glider."
+
+
+# You can only throw towards Üsküdar and the Maiden's Tower.
+func can_throw() -> bool:
+	return absf(wrapf(facing - THROW_FROM, -0.5, 0.5)) <= THROW_RANGE
+
+
+# Walk round the balcony by `amount` (a fraction of the way round).
+func turn(amount: float) -> void:
+	facing = wrapf(facing + amount, 0.0, 1.0)
+	_update_hint()
+
+
+# The name of what you see in direction `f` (the nearest place).
+func place_name(f: float) -> String:
+	var best: String = PLACES[0][1]
+	var best_gap := 2.0
+	for place in PLACES:
+		var gap := absf(wrapf(f - place[0], -0.5, 0.5))
+		if gap < best_gap:
+			best_gap = gap
+			best = place[1]
+	return best
+
+
+# Is direction `f` over Beyoğlu's roofs (rather than water)?
+func over_roofs(f: float) -> bool:
+	return f >= ROOFS_FROM or f < ROOFS_TO
+
+
+# Throw it. `power` is 0..1 (how long and quick the swipe was).
+func throw(power: float) -> void:
+	if flying or landed or not can_throw():
+		return
 	power = clampf(power, 0.0, 1.0)
-	speed = lerpf(8.0, 22.0, power)
-	climb = lerpf(0.5, 4.0, power)
-	drift = aim * 6.0
+	closeness = clampf(0.35 + power * 0.7, 0.0, 1.0)
+	flight_time = 0.0
 	flying = true
-	_hint.text = "Fly, little glider!"
+	_hint.text = "Wheee!"
+
+
+## How far along the flight it is, 0 (in your hand) to 1 (splash).
+func progress() -> float:
+	return clampf(flight_time / FLIGHT_SECONDS, 0.0, 1.0)
 
 
 func _process(delta: float) -> void:
 	if flying:
-		var dt := delta * TIME_SCALE
-		# The throw wears off, then it glides: a little forward speed, sinking
-		# slowly. A light wind lifts it now and then.
-		speed = move_toward(speed, CRUISE_SPEED, 2.5 * dt)
-		var gust := sin(distance * 0.05) * 0.6
-		climb = move_toward(climb, -speed / GLIDE_RATIO + gust, 1.2 * dt)
-		distance += speed * dt
-		height += climb * dt
-		if height <= -BALCONY_HEIGHT:
-			height = -BALCONY_HEIGHT
+		flight_time += delta
+		if flight_time >= FLIGHT_SECONDS:
 			_land()
+	elif landed:
+		flight_time += delta   # keeps counting, so the trail can fade out
 	_view.queue_redraw()
 
 
 func _land() -> void:
 	flying = false
 	landed = true
-	var metres := int(distance)
-	var best := int(GameState.data.get("glider_best", 0))
-	var text := "Your glider flew %d m towards Üsküdar." % metres
-	if metres > best:
-		GameState.data["glider_best"] = metres
-		GameState.save_game()
-		if best > 0:
-			text += " Your best yet!"
+	flight_time = FLIGHT_SECONDS
+	var text := ""
+	if closeness >= 0.95:
+		text = "Bullseye! Your glider landed right by the Maiden's Tower."
+	elif closeness >= 0.75:
+		text = "So close! It splashed down just before the Maiden's Tower."
 	else:
-		text += " (Your best: %d m.)" % best
-	text += " Hezârfen, they say, made it all the way: about %s km!" % str(USKUDAR_METRES / 1000.0)
+		text = "It glided out over the Bosphorus and splashed down. Swipe harder to reach the Maiden's Tower!"
+	text += " Hezârfen, they say, flew even further: all the way to Üsküdar."
 	_hint.text = text
-	_done_buttons.visible = true
+	_show_buttons(true)
 
 
 func _label(text: String, font_size: int) -> Label:
@@ -157,15 +208,25 @@ func _button(text: String, on_press: Callable) -> Button:
 
 
 # ---------------------------------------------------------------------------
-# The view from the balcony on a clear day (placeholder drawing): blue sky,
-# the Bosphorus with its ferries, Üsküdar across the water, the Maiden's
-# Tower, Hagia Sophia and the Blue Mosque on the right, and Karaköy's
-# rooftops below the railing.
+# The view from the balcony on a clear day (placeholder drawing). It's one
+# long picture that goes all the way round (PANORAMA view-widths long), and
+# the part you're facing is shown. Going round from north:
 #
-# The glider starts big, right in front of you, and gets smaller as it flies
-# away towards the horizon.
+#   Beyoğlu's roofs - the Bosphorus and Üsküdar, with the Maiden's Tower -
+#   Topkapı, Hagia Sophia and the Blue Mosque - the Galata Bridge to
+#   Eminönü and Yeni Mosque - Süleymaniye above the Golden Horn - Beyoğlu
+#
+# Karaköy's rooftops and the balcony railing are in front of it all.
+#
+# The glider is drawn pointing up and away from you, so you see its whole
+# body: two white wings with dusty-pink folds and the keel in the middle.
+# In your hand it's big. Thrown, it rises a little, then glides gently down
+# to the water by the Maiden's Tower, swaying as it turns and getting
+# smaller all the way. Its dashed trail stays in the sky and fades after
+# the splash.
 # ---------------------------------------------------------------------------
 class ViewFromTheTop extends Control:
+	const PANORAMA := 4.0                # how many view-widths make the full circle
 	const SKY_TOP := Color("5fb8ec")
 	const SKY_LOW := Color("d2effc")
 	const CLOUD := Color("ffffff")
@@ -174,39 +235,71 @@ class ViewFromTheTop extends Control:
 	const WATER_FAR := Color("7cc6e8")
 	const SPARKLE := Color("e6f7ff")
 	const ASIA := Color("9dbfa8")         # Üsküdar's hills, hazy in the distance
-	const ASIA_HOUSES: Array[Color] = [Color("f4efe4"), Color("f2c7a0"), Color("e8a28a"), Color("f7e3b0")]
-	const OLD_CITY := Color("b9cfa0")     # the historic peninsula, a little nearer
+	const HOUSES: Array[Color] = [Color("f6c86b"), Color("f2a38a"), Color("9fd8cf"), Color("f4b6c2"),
+		Color("f7e3b0"), Color("b9d9f2")]
+	const FAR_HOUSES: Array[Color] = [Color("f4efe4"), Color("f2c7a0"), Color("e8a28a"), Color("f7e3b0")]
+	const OLD_CITY := Color("b9cfa0")     # the historic peninsula
 	const HAGIA_SOPHIA := Color("e2a08a")  # its famous pinkish-red walls
 	const BLUE_MOSQUE := Color("c9d3dc")
 	const DOME := Color("8fa3b8")
+	const ROOF := Color("e0623f")
+	const LABEL := Color("2b5a78")
 	const RAILING := Color("3b2f3c")
 	const PAPER := Color("ffffff")
-	const GLIDER_SIZE := 150.0           # its half wingspan in your hand, in pixels
+	const FOLD := Color("d9b3ae")        # the dusty pink of the folds
+	const OUTLINE := Color("2b2238")
+	const WING_SPAN := 0.38              # half its wingspan in your hand, as a part of the view's width
+	const NOSE_HEIGHT := 0.46            # how tall it is in your hand, as a part of the view's height
+	const TRAIL_FADE := 2.5              # seconds the trail takes to fade after the splash
 
 	var activity
 	var _press_at := Vector2.ZERO
 	var _press_time := 0
+	var _turning := false                # this drag walks round the balcony
+	# The glider's trail: where it has been, as fractions of the panorama's
+	# width and the view's height (so it stays put in the sky if you look
+	# around, or if the view changes size), and how wide.
+	var _trail: Array[Vector3] = []
 
 	func _ready() -> void:
-		clip_contents = true   # the rooftops and the glider stay inside the view
+		clip_contents = true   # the panorama and the glider stay inside the view
+
+	func clear_trail() -> void:
+		_trail.clear()
+
+	func _panorama_width() -> float:
+		return size.x * PANORAMA
 
 	func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
-		if button == null or button.button_index != MOUSE_BUTTON_LEFT:
+		if button and button.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			if button.pressed:
+				_press_at = button.position
+				_press_time = Time.get_ticks_msec()
+				_turning = false
+				return
+			if _turning:
+				_turning = false
+				return
+			# Released without turning: was it a swipe up?
+			var swipe := button.position - _press_at
+			if swipe.y > -40.0:
+				return   # too short, or not upwards
+			var seconds := maxf((Time.get_ticks_msec() - _press_time) / 1000.0, 0.05)
+			var length := clampf(-swipe.y / (size.y * 0.6), 0.0, 1.0)
+			var quickness := clampf(0.25 / seconds, 0.0, 1.0)
+			activity.throw(length * 0.6 + quickness * 0.4)
 			return
-		accept_event()
-		if button.pressed:
-			_press_at = button.position
-			_press_time = Time.get_ticks_msec()
-			return
-		# Released: was it a swipe up?
-		var swipe := button.position - _press_at
-		if swipe.y > -40.0:
-			return   # too short, or not upwards
-		var seconds := maxf((Time.get_ticks_msec() - _press_time) / 1000.0, 0.05)
-		var length := clampf(-swipe.y / (size.y * 0.6), 0.0, 1.0)
-		var quickness := clampf(0.25 / seconds, 0.0, 1.0)
-		activity.throw(length * 0.6 + quickness * 0.4, clampf(swipe.x / 300.0, -1.0, 1.0))
+		# Dragging sideways walks you round the balcony.
+		var motion := event as InputEventMouseMotion
+		if motion and motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			accept_event()
+			var moved := motion.position - _press_at
+			if not _turning and absf(moved.x) > 24.0 and absf(moved.x) > absf(moved.y):
+				_turning = true
+			if _turning:
+				activity.turn(-motion.relative.x / _panorama_width())
 
 	# Where things are, from this view's size.
 	func _horizon() -> float:
@@ -215,121 +308,228 @@ class ViewFromTheTop extends Control:
 	func _railing_top() -> float:
 		return size.y * 0.92
 
-	# Where the glider is on screen, `distance` metres away and `height`
-	# metres above the balcony. z is how big it looks: 1 in your hand, and
-	# quickly smaller as it flies off towards the horizon.
-	func _glider_at(distance: float, height: float) -> Vector3:
-		var near := 1.0 / (1.0 + distance / 8.0)
-		var hand := Vector2(size.x * 0.5, _railing_top() - 20)
-		var y := lerpf(_horizon() + 6.0, hand.y, near) - height * 4.0 * near
-		var x: float = hand.x + activity.drift * distance * 0.6 * near
-		return Vector3(x, y, near)
+	# A panorama x -> where it is on screen right now.
+	func _to_screen(p: Vector2) -> Vector2:
+		var wide := _panorama_width()
+		return Vector2(size.x / 2.0 + wrapf(p.x / wide - activity.facing, -0.5, 0.5) * wide, p.y)
+
+	# Where the glider's tail is, at `u` (0 = in your hand, 1 = splash), in
+	# panorama coordinates: from your hand to where it lands, rising a little
+	# first and curving gently to the side.
+	func _flight_point(u: float) -> Vector2:
+		var wide := _panorama_width()
+		var horizon := _horizon()
+		var start := Vector2(activity.THROW_FROM * wide, size.y * 0.97)
+		var tower := Vector2(activity.MAIDEN_AT * wide - 26, horizon + 24)
+		var c: float = activity.closeness
+		# Shorter throws land nearer you (lower down), short of the tower.
+		var end: Vector2 = Vector2(lerpf(start.x, tower.x, 0.4 + 0.6 * c), lerpf(horizon + 160, tower.y, c))
+		var eased := 1.0 - pow(1.0 - u, 1.6)            # quick at first, gentle at the end
+		var p := start.lerp(end, eased)
+		p.y -= sin(u * PI) * 70.0 * (1.0 - u)           # a little lift after the throw
+		p.x += sin(u * TAU) * 40.0 * (1.0 - u)          # a soft S-curve as it turns
+		return p
+
+	# How big the glider is at `u`: 1 in your hand, very small far away.
+	func _glider_scale(u: float) -> float:
+		return pow(1.0 - u, 2.4) * 0.97 + 0.03
+
+	# How it's turned at `u`: it sways gently from side to side as it glides.
+	func _glider_turn(u: float) -> float:
+		return sin(u * TAU * 1.5) * 0.3 * (1.0 - u * 0.5)
 
 	func _draw() -> void:
 		var w := size.x
 		var horizon := _horizon()
-		var font := get_theme_default_font()
+		var wide := _panorama_width()
 
-		# The sky: deep blue at the top, pale near the horizon, a few clouds.
+		# The sky, the same all round: deep blue at the top, pale lower down.
 		for k in 10:
 			var t := k / 10.0
 			draw_rect(Rect2(0, horizon * t, w, horizon / 10.0 + 1.0), SKY_TOP.lerp(SKY_LOW, t))
-		draw_circle(Vector2(w * 0.86, horizon * 0.18), 22, SUN)
-		for cloud in [Vector3(0.18, 0.22, 1.0), Vector3(0.62, 0.12, 0.8), Vector3(0.45, 0.4, 0.6)]:
-			var c := Vector2(w * cloud.x, horizon * cloud.y)
-			var r: float = 26.0 * cloud.z
+
+		# The water, the same all round (Beyoğlu's roofs cover it in the north):
+		# lighter far away, deep blue close up.
+		draw_rect(Rect2(0, horizon, w, size.y - horizon), WATER)
+		for k in 6:
+			var t := k / 6.0
+			draw_rect(Rect2(0, horizon + t * 60.0, w, 11), WATER_FAR.lerp(WATER, t))
+
+		# The panorama, shifted so the way you're facing is in the middle. It
+		# goes round, so it's drawn up to three times side by side.
+		var start: float = w / 2.0 - activity.facing * wide
+		for k in [-1, 0, 1]:
+			var offset: float = start + k * wide
+			if offset + wide * 1.15 < 0.0 or offset - wide * 0.15 > w:
+				continue
+			draw_set_transform(Vector2(offset, 0))
+			_draw_panorama(wide, horizon)
+		draw_set_transform(Vector2.ZERO)
+
+		# The glider's trail in the sky, and the splash where it came down.
+		_draw_trail()
+		if activity.landed:
+			var splash := _to_screen(_flight_point(1.0))
+			var grow: float = minf((activity.flight_time - activity.FLIGHT_SECONDS) * 2.0, 1.0)
+			draw_arc(splash, 6.0 + 10.0 * grow, 0, TAU, 24, PAPER, 2.5)
+			draw_arc(splash, 10.0 + 18.0 * grow, 0, TAU, 24, SPARKLE, 1.5)
+
+		# The balcony railing in front of you. Its bars slide past as you walk round.
+		var rail := _railing_top()
+		draw_rect(Rect2(0, rail, w, size.y - rail), Color("cbb89a"))       # the stone ledge
+		draw_rect(Rect2(0, rail - 34, w, 6), RAILING)                       # the top rail
+		var gap := w / 24.0
+		var bar := fposmod(start, gap)
+		while bar < w:
+			draw_line(Vector2(bar, rail - 30), Vector2(bar, rail), RAILING, 2.5)
+			bar += gap
+
+		# Which way you're facing, at the top.
+		_draw_facing_label()
+
+		# Last, so it's in front of everything while it's still close to you.
+		_draw_glider()
+
+	# The whole circle, in panorama coordinates (0 to `wide`, a little more
+	# at the end so the join doesn't show).
+	func _draw_panorama(wide: float, horizon: float) -> void:
+		var h := size.y
+		var font := get_theme_default_font()
+		var rng := RandomNumberGenerator.new()
+
+		# The sun, in the south, and clouds all round.
+		draw_circle(Vector2(wide * 0.5, horizon * 0.18), 22, SUN)
+		rng.seed = 3
+		for k in 9:
+			var c := Vector2(wide * (k + rng.randf()) / 9.0, horizon * rng.randf_range(0.1, 0.45))
+			var r := rng.randf_range(16.0, 28.0)
 			draw_circle(c, r, CLOUD)
 			draw_circle(c + Vector2(r * 1.1, 6), r * 0.8, CLOUD)
 			draw_circle(c + Vector2(-r * 1.1, 8), r * 0.7, CLOUD)
 			draw_rect(Rect2(c.x - r * 1.7, c.y + 4, r * 3.6, r * 0.75), CLOUD)
 
-		# The Bosphorus: lighter far away, deep blue close up, sparkling.
-		draw_rect(Rect2(0, horizon, w, size.y - horizon), WATER)
-		for k in 6:
-			var t := k / 6.0
-			draw_rect(Rect2(0, horizon + t * 60.0, w, 11), WATER_FAR.lerp(WATER, t))
-		var rng := RandomNumberGenerator.new()
+		# Sparkles on the water.
 		rng.seed = 5
-		for k in 40:
-			var p := Vector2(rng.randf() * w, horizon + 20 + rng.randf() * (size.y * 0.42))
-			var len := 4.0 + (p.y - horizon) * 0.06
-			draw_line(p, p + Vector2(len, 0), SPARKLE, 2.0)
+		for k in 140:
+			var p := Vector2(rng.randf() * wide, horizon + 20 + rng.randf() * (h * 0.42))
+			if activity.over_roofs(p.x / wide):
+				continue
+			var length := 4.0 + (p.y - horizon) * 0.06
+			draw_line(p, p + Vector2(length, 0), SPARKLE, 2.0)
 
-		# Across the water: Üsküdar, on the Asian side. Hazy hills dotted with
-		# houses, and a mosque by the shore.
-		var asia := PackedVector2Array([Vector2(-10, horizon + 2)])
-		for k in 7:
-			asia.append(Vector2(w * 0.62 * k / 6.0, horizon - 14.0 - 10.0 * sin(k * 1.2 + 0.5)))
-		asia.append(Vector2(w * 0.66, horizon + 2))
-		draw_colored_polygon(asia, ASIA)
-		for k in 22:
-			var hx := rng.randf_range(4, w * 0.6)
-			var hy := horizon - rng.randf_range(2, 14)
-			draw_rect(Rect2(hx, hy, 5, 4), ASIA_HOUSES[k % ASIA_HOUSES.size()])
-		_draw_mosque(Vector2(w * 0.3, horizon - 2), 0.8, 2, ASIA.darkened(0.25), ASIA.darkened(0.25))
-		draw_string(font, Vector2(w * 0.3 - 34, horizon - 52), "Üsküdar", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("2b5a78"))
-
-		# The Maiden's Tower, on its little island in the water.
-		var maiden := Vector2(w * 0.42, horizon + 26)
+		# East: Üsküdar on the Asian side, hazy hills dotted with houses, and
+		# the Maiden's Tower on its little island.
+		_draw_hills(wide * 0.1, wide * 0.38, horizon, 14.0, ASIA, rng, 50)
+		_draw_mosque(Vector2(wide * 0.24, horizon - 2), 0.8, 2, ASIA.darkened(0.25), ASIA.darkened(0.25))
+		_draw_label(font, "Üsküdar", Vector2(wide * 0.24, horizon - 52))
+		var maiden := Vector2(wide * activity.MAIDEN_AT, horizon + 26)
 		draw_colored_polygon(Iso.ellipse(maiden, 16, 4), Color("d8c7ae"))
 		draw_rect(Rect2(maiden.x - 10, maiden.y - 10, 20, 10), Color("f4efe4"))
 		draw_rect(Rect2(maiden.x - 4, maiden.y - 28, 8, 18), Color("f4efe4"))
 		draw_colored_polygon(PackedVector2Array([Vector2(maiden.x - 6, maiden.y - 28),
 			Vector2(maiden.x + 6, maiden.y - 28), Vector2(maiden.x, maiden.y - 40)]), Color("7a8ea3"))
 
-		# On the right, nearer: the old city, with Hagia Sophia and the Blue Mosque.
-		var old_city := PackedVector2Array([Vector2(w * 0.6, horizon + 40), Vector2(w * 0.66, horizon - 4),
-			Vector2(w * 0.8, horizon - 16), Vector2(w + 10, horizon - 20), Vector2(w + 10, horizon + 40)])
+		# South to west: the old city, a little nearer, across the water.
+		var old_city := PackedVector2Array([Vector2(wide * 0.38, horizon + 40)])
+		for k in 13:
+			var x := lerpf(wide * 0.39, wide * 0.8, k / 12.0)
+			old_city.append(Vector2(x, horizon - 12.0 - 10.0 * sin(k * 0.9)))
+		old_city.append(Vector2(wide * 0.81, horizon + 40))
 		draw_colored_polygon(old_city, OLD_CITY)
-		_draw_mosque(Vector2(w * 0.74, horizon - 4), 1.2, 4, HAGIA_SOPHIA, HAGIA_SOPHIA.darkened(0.15))
-		_draw_mosque(Vector2(w * 0.9, horizon - 10), 1.2, 6, BLUE_MOSQUE, DOME)
-		draw_string(font, Vector2(w * 0.68, horizon + 34), "Sultanahmet", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("2b5a78"))
+		# Topkapı Palace among its trees, on the point.
+		for k in 6:
+			draw_circle(Vector2(wide * 0.4 + k * 14, horizon - 6 - (k % 2) * 4), 9, OLD_CITY.darkened(0.25))
+		draw_rect(Rect2(wide * 0.405, horizon - 14, 60, 12), Color("f4efe4"))
+		draw_rect(Rect2(wide * 0.405 + 40, horizon - 26, 6, 12), Color("f4efe4"))
+		_draw_mosque(Vector2(wide * 0.45, horizon - 4), 1.2, 4, HAGIA_SOPHIA, HAGIA_SOPHIA.darkened(0.15))
+		_draw_mosque(Vector2(wide * 0.5, horizon - 8), 1.2, 6, BLUE_MOSQUE, DOME)
+		_draw_label(font, "Sultanahmet", Vector2(wide * 0.475, horizon + 32))
+		# Süleymaniye, big on its hill above the Golden Horn.
+		_draw_mosque(Vector2(wide * 0.73, horizon - 14), 1.4, 4, BLUE_MOSQUE, DOME)
+		_draw_label(font, "Süleymaniye", Vector2(wide * 0.73, horizon - 84))
+		# Eminönü: Yeni Mosque by the water, and the Galata Bridge leading to
+		# it from Karaköy, right below you.
+		_draw_mosque(Vector2(wide * 0.62, horizon + 14), 1.1, 2, BLUE_MOSQUE, DOME)
+		_draw_label(font, "Eminönü", Vector2(wide * 0.62, horizon - 50))
+		_draw_bridge(Vector2(wide * 0.6, h * 0.86), Vector2(wide * 0.625, horizon + 30))
+		# Further west, the Golden Horn runs inland between low hills.
+		_draw_hills(wide * 0.8, wide * 0.87, horizon, 6.0, ASIA, rng, 10)
+
+		# North: Beyoğlu's roofs, all the way to the horizon (no water here).
+		_draw_beyoglu(wide, horizon, rng)
+		_draw_label(font, "Beyoğlu", Vector2(wide * 1.0, horizon - 40))
 
 		# Ferries crossing, with white wakes, and a few seagulls.
-		for ferry in [Vector2(0.14, 0.12), Vector2(0.58, 0.3)]:
-			var f := Vector2(w * ferry.x, horizon + size.y * ferry.y * 0.5)
+		for ferry in [Vector3(0.18, 0.12, 1.0), Vector3(0.33, 0.3, -1.0), Vector3(0.56, 0.22, 1.0), Vector3(0.68, 0.34, -1.0)]:
+			var f := Vector2(wide * ferry.x, horizon + h * ferry.y * 0.5)
 			var k: float = 1.0 + ferry.y * 2.0   # nearer ferries look bigger
-			draw_line(f + Vector2(-40 * k, 6 * k), f + Vector2(-4, 6 * k), SPARKLE, 3.0)
-			draw_rect(Rect2(f.x, f.y, 40 * k, 8 * k), Color("f4efe4"))
-			draw_rect(Rect2(f.x + 8 * k, f.y - 7 * k, 22 * k, 7 * k), Color("f4efe4"))
-			draw_rect(Rect2(f.x + 16 * k, f.y - 13 * k, 5 * k, 6 * k), Color("2b2238"))
-		for gull in [Vector2(0.3, 0.55), Vector2(0.36, 0.5), Vector2(0.7, 0.32)]:
-			var g := Vector2(w * gull.x, horizon * gull.y)
+			var back: float = -ferry.z           # the wake trails behind
+			draw_line(f + Vector2(back * 44 * k, 6 * k), f + Vector2(back * 4, 6 * k), SPARKLE, 3.0)
+			draw_rect(Rect2(f.x - 20 * k, f.y, 40 * k, 8 * k), Color("f4efe4"))
+			draw_rect(Rect2(f.x - 11 * k, f.y - 7 * k, 22 * k, 7 * k), Color("f4efe4"))
+			draw_rect(Rect2(f.x - 2 * k, f.y - 13 * k, 5 * k, 6 * k), OUTLINE)
+		rng.seed = 9
+		for k in 10:
+			var g := Vector2(rng.randf() * wide, horizon * rng.randf_range(0.3, 0.7))
 			draw_polyline(PackedVector2Array([g + Vector2(-9, -4), g, g + Vector2(9, -4)]), Color("f8fbff"), 2.5)
 
-		# Where it came down: rings on the water.
-		if activity.landed:
-			var splash := _glider_at(activity.distance, -activity.BALCONY_HEIGHT)
-			var r: float = 18.0 * splash.z + 4.0
-			draw_arc(Vector2(splash.x, splash.y), r, 0, TAU, 24, PAPER, 2.0)
-			draw_arc(Vector2(splash.x, splash.y), r * 1.8, 0, TAU, 24, SPARKLE, 1.5)
-
-		# Karaköy's rooftops far below, between you and the water.
+		# Karaköy's rooftops far below, between you and the view.
 		var roofs_y := _railing_top() - 6
 		rng.seed = 11
 		var x0 := -10.0
-		while x0 < w:
+		while x0 < wide + 90.0:
 			var bw := rng.randf_range(44, 80)
 			var bh := rng.randf_range(60, 120)
-			var wall: Color = [Color("f6c86b"), Color("f2a38a"), Color("9fd8cf"), Color("f4b6c2"), Color("f7e3b0"), Color("b9d9f2")][rng.randi() % 6]
-			draw_rect(Rect2(x0, roofs_y - bh, bw, bh + 6), wall)
+			draw_rect(Rect2(x0, roofs_y - bh, bw, bh + 6), HOUSES[rng.randi() % HOUSES.size()])
 			draw_colored_polygon(PackedVector2Array([Vector2(x0 - 3, roofs_y - bh), Vector2(x0 + bw / 2.0, roofs_y - bh - 18),
-				Vector2(x0 + bw + 3, roofs_y - bh)]), Color("e0623f"))
+				Vector2(x0 + bw + 3, roofs_y - bh)]), ROOF)
 			for row in int(bh / 30.0):
 				for col in int(bw / 22.0):
 					draw_rect(Rect2(x0 + 8 + col * 22, roofs_y - bh + 10 + row * 30, 7, 12), Color("335a80"))
 			x0 += bw + rng.randf_range(2, 8)
 
-		# The balcony railing in front of you: a top rail and thin bars.
-		var rail := _railing_top()
-		draw_rect(Rect2(0, rail, w, size.y - rail), Color("cbb89a"))       # the stone ledge
-		draw_rect(Rect2(0, rail - 34, w, 6), RAILING)                       # the top rail
-		for k in 25:
-			var x := w * k / 24.0
-			draw_line(Vector2(x, rail - 30), Vector2(x, rail), RAILING, 2.5)
+	# Low hills on the horizon between x0 and x1, dotted with little houses.
+	func _draw_hills(x0: float, x1: float, horizon: float, rise: float, color: Color, rng: RandomNumberGenerator, houses: int) -> void:
+		var hills := PackedVector2Array([Vector2(x0, horizon + 2)])
+		for k in 9:
+			hills.append(Vector2(lerpf(x0, x1, k / 8.0), horizon - rise - rise * 0.7 * sin(k * 1.2 + 0.5)))
+		hills.append(Vector2(x1, horizon + 2))
+		draw_colored_polygon(hills, color)
+		rng.seed = int(x0)
+		for k in houses:
+			var hx := rng.randf_range(x0 + 6, x1 - 6)
+			draw_rect(Rect2(hx, horizon - rng.randf_range(2, rise), 5, 4), FAR_HOUSES[k % FAR_HOUSES.size()])
 
-		# Last, so it's in front of everything while it's still close to you.
-		_draw_glider()
+	# Beyoğlu, to the north: rows of colourful houses, smaller towards the
+	# horizon. It covers the water from ROOFS_FROM round to ROOFS_TO.
+	func _draw_beyoglu(wide: float, horizon: float, rng: RandomNumberGenerator) -> void:
+		var x0: float = wide * activity.ROOFS_FROM
+		var x1: float = wide * (1.0 + activity.ROOFS_TO)
+		draw_rect(Rect2(x0, horizon - 20, x1 - x0, size.y - horizon + 20), Color("e9d6bd"))
+		rng.seed = 21
+		for row in 10:
+			var t := row / 9.0
+			var y := lerpf(horizon - 4, _railing_top() - 70, pow(t, 1.4))
+			var bw := lerpf(10, 60, t)
+			var bh := lerpf(12, 80, t)
+			var x := x0 + rng.randf() * bw
+			while x < x1:
+				var wall := HOUSES[rng.randi() % HOUSES.size()]
+				draw_rect(Rect2(x, y - bh, bw, bh), wall)
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 1, y - bh), Vector2(x + bw / 2.0, y - bh - bh * 0.3),
+					Vector2(x + bw + 1, y - bh)]), ROOF)
+				x += bw + rng.randf_range(1, 4)
+
+	# The Galata Bridge, from near (below you) to far (at Eminönü), with a
+	# row of fishermen along it.
+	func _draw_bridge(near: Vector2, far: Vector2) -> void:
+		draw_colored_polygon(PackedVector2Array([near + Vector2(-34, 0), far + Vector2(-6, 0),
+			far + Vector2(6, 0), near + Vector2(34, 0)]), Color("c9c4bc"))
+		for k in 12:
+			var p := near.lerp(far, (k + 0.5) / 12.0)
+			var s := lerpf(3.0, 1.0, (k + 0.5) / 12.0)
+			draw_rect(Rect2(p.x - 12 * s - 2 * s, p.y - 6 * s, 3 * s, 6 * s), OUTLINE)            # a fisherman
+			draw_line(p + Vector2(-12 * s, -6 * s), p + Vector2(-26 * s, -16 * s), OUTLINE, 1.0)   # their rod
 
 	# A mosque seen from far away: a base, a big dome, and minarets.
 	func _draw_mosque(at: Vector2, k: float, minarets: int, walls: Color, dome: Color) -> void:
@@ -346,21 +546,86 @@ class ViewFromTheTop extends Control:
 			draw_colored_polygon(PackedVector2Array([Vector2(x - 2.5 * k, top), Vector2(x + 2.5 * k, top),
 				Vector2(x, top - 9 * k)]), dome)
 
-	# The paper glider, seen from behind: two wings and a keel. In your hand
-	# it's big; the further it flies, the smaller it gets.
+	# A place's name, centred on `at`.
+	func _draw_label(font: Font, text: String, at: Vector2) -> void:
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_string(font, at - Vector2(width / 2.0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, LABEL)
+
+	# "◀ Facing Üsküdar ▶" at the top of the view.
+	func _draw_facing_label() -> void:
+		var font := get_theme_default_font()
+		var text := "◀  Facing %s  ▶" % activity.place_name(activity.facing)
+		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var box := Rect2(size.x / 2.0 - width / 2.0 - 16, 12, width + 32, 40)
+		draw_rect(box, Color(1, 1, 1, 0.75))
+		draw_string(font, Vector2(box.position.x + 16, box.position.y + 28), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, OUTLINE)
+
+
+	# A saved trail point -> panorama coordinates, at the view's current size.
+	func _trail_point(t: Vector3) -> Vector2:
+		return Vector2(t.x * _panorama_width(), t.y * size.y)
+
+	# The dashed trail behind the glider, like the dotted line in a doodle:
+	# thicker close to you, thinner far away. It fades after the splash.
+	func _draw_trail() -> void:
+		if _trail.size() < 2:
+			return
+		var alpha := 0.9
+		if activity.landed:
+			alpha *= clampf(1.0 - (activity.flight_time - activity.FLIGHT_SECONDS) / TRAIL_FADE, 0.0, 1.0)
+		if alpha <= 0.0:
+			return
+		var travelled := 0.0   # along the trail, to switch between dash and gap
+		for k in _trail.size() - 1:
+			var a := _to_screen(_trail_point(_trail[k]))
+			var b := _to_screen(_trail_point(_trail[k + 1]))
+			if absf(a.x - b.x) > size.x:
+				continue   # (where the panorama wraps round)
+			travelled += a.distance_to(b)
+			if fmod(travelled, 22.0) < 13.0:   # 13 px dash, 9 px gap
+				draw_line(a, b, Color(1, 1, 1, alpha), _trail[k].z)
+
+	# The paper glider, pointing up and away from you, so you see its body:
+	# the outer edges of the two wings meet at the nose, and the keel (the
+	# middle fold) sits between them. Drawn with its tail at `at`.
 	func _draw_glider() -> void:
 		if activity.landed:
-			return
-		var at := _glider_at(activity.distance, activity.height)
-		var s := GLIDER_SIZE * at.z + 4.0
-		var tilt: float = sin(Time.get_ticks_msec() / 300.0) * 0.15 if activity.flying else 0.0
-		draw_set_transform(Vector2(at.x, at.y), tilt)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(-s, s * 0.25), Vector2(0, s * 0.1)]), PAPER)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(s, s * 0.25), Vector2(0, s * 0.1)]),
-			PAPER.darkened(0.08))
-		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(0, s * 0.1), Vector2(s * 0.08, s * 0.4)]),
-			PAPER.darkened(0.2))
-		# A thin outline, so it shows against the sky and the clouds.
-		draw_polyline(PackedVector2Array([Vector2(-s, s * 0.25), Vector2(0, -s * 0.3), Vector2(s, s * 0.25),
-			Vector2(0, s * 0.1), Vector2(-s, s * 0.25)]), Color("8fa3b8"), maxf(1.0, s * 0.02))
+			return   # it's in the water: only the splash shows
+		var at := Vector2.ZERO
+		var k := 1.0
+		var turn := 0.0
+		if activity.flying:
+			var u: float = activity.progress()
+			var here := _flight_point(u)
+			at = _to_screen(here)
+			k = _glider_scale(u)
+			turn = _glider_turn(u)
+			_trail.append(Vector3(here.x / _panorama_width(), here.y / size.y, clampf(4.0 * k + 1.5, 1.5, 4.0)))
+		elif activity.can_throw():
+			at = Vector2(size.x * 0.5, size.y * 0.97 + sin(Time.get_ticks_msec() / 500.0) * 5.0)
+		else:
+			return   # facing elsewhere: the glider waits in your hand, out of sight
+		var w := size.x * WING_SPAN
+		var h := size.y * NOSE_HEIGHT
+		draw_set_transform(at, turn, Vector2(k, k))
+		var nose := Vector2(0, -h)
+		# The wings: white, with a dusty-pink band along the middle fold.
+		draw_colored_polygon(PackedVector2Array([nose, Vector2(-w, 0), Vector2(0, -h * 0.04)]), PAPER)
+		draw_colored_polygon(PackedVector2Array([nose, Vector2(0, -h * 0.04), Vector2(w, 0)]), PAPER.darkened(0.04))
+		draw_colored_polygon(PackedVector2Array([nose, Vector2(-w * 0.3, -h * 0.02), Vector2(0, -h * 0.04)]), FOLD.lightened(0.35))
+		draw_colored_polygon(PackedVector2Array([nose, Vector2(0, -h * 0.04), Vector2(w * 0.3, -h * 0.02)]), FOLD.lightened(0.2))
+		# The keel: the middle fold, hanging below the wings, in pink.
+		var keel_top := Vector2(0, -h * 0.62)
+		var keel := PackedVector2Array([keel_top, Vector2(-w * 0.2, h * 0.02), Vector2(0, h * 0.08), Vector2(w * 0.2, h * 0.02)])
+		draw_colored_polygon(keel, FOLD)
+		draw_colored_polygon(PackedVector2Array([keel_top, Vector2(0, h * 0.08), Vector2(w * 0.2, h * 0.02)]), FOLD.darkened(0.12))
+		# Bold cartoon outlines: the wings, the keel, and the middle fold line.
+		# (The drawing is scaled by k, so divide: 4 px on screen up close,
+		# thinner as it gets small.)
+		var line := clampf(6.0 * k, 1.0, 4.0) / k
+		draw_polyline(PackedVector2Array([Vector2(-w, 0), nose, Vector2(w, 0), Vector2(-w, 0)]), OUTLINE, line)
+		var keel_outline := keel.duplicate()
+		keel_outline.append(keel[0])
+		draw_polyline(keel_outline, OUTLINE, line)
+		draw_line(keel_top, Vector2(0, h * 0.08), OUTLINE, line * 0.7)
 		draw_set_transform(Vector2.ZERO)
