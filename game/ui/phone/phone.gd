@@ -38,6 +38,11 @@ const INK := Color("2b2238")
 ## the phone all the way from the edge to the middle.
 const DRAG_SHARE := 0.45
 
+## When true (the city), putting the phone away slides it right off the
+## screen instead of leaving it peeking at the edge. Swiping in from the
+## edge (the scene's job) or open() brings it back.
+var hidden_when_tucked := false
+
 var _body: Panel            # the phone itself (scaled and moved)
 var _app_holder: Control    # the app goes in here
 var _status_time: Label
@@ -156,7 +161,10 @@ func open() -> void:
 
 
 func tuck() -> void:
-	_animate_to(0.0)
+	if hidden_when_tucked:
+		slide_out()
+	else:
+		_animate_to(0.0)
 
 
 # Slide away off the right edge of the screen and hide (peek() brings it back).
@@ -288,8 +296,10 @@ func _on_release() -> void:
 	# After a swipe, snap to whichever end is closer to where it was heading.
 	if _press_t < 0.5:
 		_animate_to(1.0 if _t > 0.3 else 0.0)
+	elif _t < 0.75:
+		tuck()
 	else:
-		_animate_to(0.0 if _t < 0.75 else 1.0)
+		_animate_to(1.0)
 
 
 # Tapping the dimmed world closes the phone.

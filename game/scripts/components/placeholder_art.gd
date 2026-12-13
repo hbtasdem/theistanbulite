@@ -19,6 +19,12 @@ enum Kind { HOUSE, TOWER, CART, TEA_TABLE, TIP_SIGN, POSTCARD_RACK, SIGNPOST, CA
 
 const GROUP := "placeholder"
 const INK := Color("2b2238")
+## One floor of a house, in pixels. Houses get a row of windows per floor.
+const STOREY := 40.0
+## Small things people use (carts, tables, signs, cats) are drawn at this
+## size, so they match the people (District.PEOPLE_SCALE) next to them.
+const PROP_SCALE := 0.7
+const SMALL_KINDS := [Kind.CART, Kind.TEA_TABLE, Kind.TIP_SIGN, Kind.POSTCARD_RACK, Kind.CAT]
 
 @export var kind := Kind.HOUSE
 ## Height in pixels (houses, towers, signposts).
@@ -47,6 +53,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if kind in SMALL_KINDS:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PROP_SCALE)
 	match kind:
 		Kind.HOUSE: _draw_house()
 		Kind.TOWER: _draw_tower()
@@ -55,7 +63,7 @@ func _draw() -> void:
 		Kind.TIP_SIGN: _draw_tip_sign()
 		Kind.POSTCARD_RACK: _draw_postcard_rack()
 		Kind.SIGNPOST: _draw_signpost()
-		Kind.CAT: _draw_cat(Vector2(0, -lift))
+		Kind.CAT: _draw_cat(Vector2(0, -lift / PROP_SCALE))   # lift stays in real pixels
 		Kind.TREE: _draw_tree()
 		Kind.LAMP: _draw_lamp()
 
@@ -71,7 +79,8 @@ func _footprint() -> Array:
 	return [c.x, c.y, c.x + f.x, c.y + f.y, -owner_cell.anchor_point()]
 
 
-# A house: a box with a flat roof rim, a row of windows and a door.
+# A house: a box with a flat roof rim and a row of windows on every floor.
+# Set `height` in whole floors (STOREY): Galata's houses are 3 to 5 floors.
 func _draw_house() -> void:
 	var fp := _footprint()
 	var o: Vector2 = fp[4]
@@ -80,13 +89,15 @@ func _draw_house() -> void:
 	# A low parapet around the roof.
 	Iso.draw_box_outline(self, fp[0], fp[1], fp[2], fp[3], height, height + 4, roof_color.darkened(0.2), 2.0, o)
 	# Windows on the two visible faces (left face: along x at y = y1).
-	for i in range(1, (fp[2] - fp[0]) * 2, 2):
-		var gx: float = fp[0] + i * 0.5
-		for z in [height * 0.4, height * 0.75]:
+	var floors := maxi(1, roundi(height / STOREY))
+	var floor_height := height / floors
+	for f in floors:
+		var z := floor_height * (f + 0.55)   # the middle of this floor
+		for i in range(1, (fp[2] - fp[0]) * 2, 2):
+			var gx: float = fp[0] + i * 0.5
 			draw_colored_polygon(_wall_window(Vector2(gx, fp[3]), z, true, o), Color("5d6f86"))
-	for i in range(1, (fp[3] - fp[1]) * 2, 2):
-		var gy: float = fp[1] + i * 0.5
-		for z in [height * 0.4, height * 0.75]:
+		for i in range(1, (fp[3] - fp[1]) * 2, 2):
+			var gy: float = fp[1] + i * 0.5
 			draw_colored_polygon(_wall_window(Vector2(fp[2], gy), z, false, o), Color("4a5a70"))
 
 

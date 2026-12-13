@@ -122,6 +122,12 @@ func _show_welcome() -> void:
 	_clear_card()
 	_card_column.add_child(_label("Welcome to Istanbul!", 34))
 	_card_column.add_child(_label("Tap a coloured pin to see how to get there. Grey places open up later.", 24))
+	# The postcard album opens from the map too.
+	var album := PostcardAlbum.AlbumButton.new()
+	album.pressed.connect(func():
+		AudioManager.play_sfx("ui_tap")
+		PostcardAlbum.open(self))
+	_card_column.add_child(album)
 
 
 func _show_district(id: String) -> void:

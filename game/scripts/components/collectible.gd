@@ -34,5 +34,8 @@ func interact(district: District) -> void:
 	GameState.data["postcards"].append(collectible_id)
 	GameState.data["souvenirs"].append(collectible_id)
 	GameState.save_game()
+	# Show where it went: a little postcard flies into the album button.
+	await district.album_button.fly_in(district.ui_layer)
+	district.show_toast("Postcard added to your album. Tap Postcards to see it.")
 	if interactable:
 		interactable.set_hinted(false)

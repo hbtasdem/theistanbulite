@@ -4,6 +4,8 @@
 # inside the phone's safe area:
 #   top left:   the current goal ("Follow the yellow signs")
 #   top right:  the layover clock (appears after the boarding pass scan)
+#   under them: small buttons a scene adds with add_top_button()
+#               (the city's "Postcards" album button)
 #   bottom:     short messages ("toasts") that fade away
 #
 #     var hud := ChapterHud.new()
@@ -22,6 +24,7 @@ var _goal_panel: PanelContainer
 var _goal: Label
 var _toast: Label
 var _toast_tween: Tween
+var _top_buttons: HBoxContainer
 ## The column inside the safe area: scenes may add their own buttons to it
 ## (they appear at the bottom, under the toast).
 var column: VBoxContainer
@@ -66,11 +69,18 @@ func _ready() -> void:
 	_goal_panel.add_child(_goal)
 	_goal_panel.visible = false
 
+	# A row for small buttons under the goal (empty until a scene adds one).
+	_top_buttons = HBoxContainer.new()
+	_top_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_buttons.add_theme_constant_override("separation", 12)
+	_top_buttons.visible = false
+
 	clock = LayoverClock.new()
 	clock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	# Always in the top-right corner, even when there's no goal.
 	clock.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	top.add_child(clock)
+	column.add_child(_top_buttons)
 
 	# Push the toast to the bottom of the screen.
 	var spacer := Control.new()
@@ -94,6 +104,12 @@ func _ready() -> void:
 func set_goal(text: String) -> void:
 	_goal.text = text
 	_goal_panel.visible = text != ""
+
+
+# Add a small button in the row under the goal.
+func add_top_button(button: Control) -> void:
+	_top_buttons.add_child(button)
+	_top_buttons.visible = true
 
 
 # A short message at the bottom that fades away after `seconds`.

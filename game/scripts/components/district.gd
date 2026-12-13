@@ -31,6 +31,13 @@ const TAP_MAX_MOVE := 24.0           # a finger that moves further isn't a tap
 const ZOOM_DEFAULT := 1.3            # about 8.5 tiles across a portrait phone
 const ZOOM_MIN := 0.9
 const ZOOM_MAX := 2.0
+## People are drawn at this size in the city, so a house's floor is about
+## as tall as a person (the airport keeps people full size).
+const PEOPLE_SCALE := 0.68
+## The phone is hidden in the city: swipe left from this close to the right
+## edge of the screen (in pixels) to bring it out.
+const EDGE_SWIPE_ZONE := 60.0
+const EDGE_SWIPE_DISTANCE := 80.0
 # The time of day decides the light. Each entry: [starts at (minutes after
 # midnight), name]. The names match "preferred_time" in districts.json.
 const TIMES_OF_DAY := [[0, "night"], [6 * 60, "morning"], [11 * 60, "afternoon"],
@@ -64,6 +71,8 @@ var camera: FollowCamera
 var hud: ChapterHud
 var phone: Phone
 var ui_layer: CanvasLayer            # cards and mini-activities go here
+var album_button: PostcardAlbum.AlbumButton
+var _phone_tab: PhoneTab
 var busy := false                    # using something: ignore taps
 
 var _pending: CellNode               # walking over to use this
@@ -94,6 +103,8 @@ func _ready() -> void:
 
 	for spawner in things_of(AmbientSpawner):
 		spawner.spawn(self)
+	for person in things_of(Person):   # the player, locals, passers-by
+		person.scale = Vector2.ONE * PEOPLE_SCALE
 
 	_tint = CanvasModulate.new()
 	_tint.color = TINTS[time_of_day()]
@@ -254,6 +265,19 @@ func _interact(thing: CellNode) -> void:
 	busy = false
 
 
+# Open the postcard album. The clock pauses and the world ignores taps
+# while it's open.
+func open_album() -> void:
+	if busy:
+		return
+	AudioManager.play_sfx("ui_tap")
+	busy = true
+	Layover.running = false
+	await PostcardAlbum.open(self)
+	Layover.running = true
+	busy = false
+
+
 func show_toast(text: String, seconds := 3.0) -> void:
 	hud.show_toast(text, seconds)
 
@@ -317,6 +341,9 @@ func _build_ui() -> void:
 	hud = ChapterHud.new()
 	add_child(hud)
 	hud.set_goal("Explore " + data.get("name", "the city"))
+	album_button = PostcardAlbum.AlbumButton.new()
+	album_button.pressed.connect(open_album)
+	hud.add_top_button(album_button)
 	if OS.is_debug_build():
 		# A testing shortcut (debug builds only).
 		var replay := Button.new()
@@ -334,7 +361,13 @@ func _build_ui() -> void:
 	phone = preload("res://ui/phone/phone.tscn").instantiate()
 	phone_layer.add_child(phone)
 	phone.set_app(TicketScannerApp.new())   # shows your boarding pass
-	phone.peek()
+	# In the city the phone stays out of the way until you swipe it in from
+	# the right edge. A little tab at the edge shows where it is.
+	phone.hidden_when_tucked = true
+	_phone_tab = PhoneTab.new()
+	_phone_tab.pressed.connect(phone.open)
+	phone_layer.add_child(_phone_tab)
+	phone_layer.move_child(_phone_tab, 0)   # under the phone
 
 	ui_layer = CanvasLayer.new()
 	ui_layer.layer = 30   # above the phone
@@ -358,6 +391,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_touches.erase(touch.index)
 			if _touches.is_empty() and not _pinched:
 				_on_tap(touch.position)
+	elif drag and _touches.size() == 1 and _is_edge_swipe(drag.position):
+		_touches.clear()   # the finger now belongs to the phone, not a tap
+		phone.open()
 	elif drag and _touches.has(drag.index):
 		var before := _pinch_distance()
 		_touches[drag.index] = drag.position
@@ -371,6 +407,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom_by(1.1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_by(1.0 / 1.1)
+
+
+# A finger that went down at the right edge of the screen and has moved
+# left far enough: the player is pulling the phone out.
+func _is_edge_swipe(now: Vector2) -> bool:
+	var width := get_viewport_rect().size.x
+	return not phone.visible and _touch_start.x > width - EDGE_SWIPE_ZONE \
+		and _touch_start.x - now.x > EDGE_SWIPE_DISTANCE
 
 
 # Distance between two fingers, or 0 with fewer than two.
@@ -390,6 +434,9 @@ func _on_tap(screen_point: Vector2) -> void:
 	if busy or Dialogue.is_playing() or SceneRouter.is_changing():
 		return
 	if screen_point.distance_to(_touch_start) > TAP_MAX_MOVE or phone.covers(screen_point):
+		return
+	# Taps on screen buttons (the album, the phone's tab) aren't for the world.
+	if album_button.get_global_rect().has_point(screen_point) or _phone_tab.covers(screen_point):
 		return
 	var world_point := get_canvas_transform().affine_inverse() * screen_point
 	var spot := Interactable.find_at(get_tree(), world_point)
@@ -472,3 +519,51 @@ class Skyline extends Node2D:
 				draw_colored_polygon(PackedVector2Array([
 					Vector2(mx - 4, base_y - r * 2.4), Vector2(mx, base_y - r * 2.4 - 14), Vector2(mx + 4, base_y - r * 2.4)]),
 					HAZE.darkened(0.1))
+
+
+# ---------------------------------------------------------------------------
+# A small tab peeking out at the right edge of the screen: the corner of the
+# hidden phone, with an arrow saying "swipe me in". Tapping it opens the
+# phone too. It hides while the phone is out.
+# ---------------------------------------------------------------------------
+class PhoneTab extends Control:
+	signal pressed
+
+	const TAB_SIZE := Vector2(26, 120)
+
+	var _phone: Phone
+
+	func _ready() -> void:
+		size = TAB_SIZE
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		get_viewport().size_changed.connect(_place)
+		_place()
+
+	func _place() -> void:
+		var screen := get_viewport_rect().size
+		position = Vector2(screen.x - TAB_SIZE.x, screen.y * 0.6 - TAB_SIZE.y / 2.0)
+
+	func _process(_delta: float) -> void:
+		if _phone == null:
+			_phone = get_parent().get_node_or_null("Phone") as Phone
+		visible = _phone == null or not _phone.visible
+
+	func covers(point: Vector2) -> bool:
+		return visible and get_global_rect().has_point(point)
+
+	func _gui_input(event: InputEvent) -> void:
+		var button := event as InputEventMouseButton
+		if button and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed:
+			pressed.emit()
+			accept_event()
+
+	func _draw() -> void:
+		var body := StyleBoxFlat.new()
+		body.bg_color = Phone.BODY_COLOR
+		body.corner_radius_top_left = 14
+		body.corner_radius_bottom_left = 14
+		draw_style_box(body, Rect2(Vector2.ZERO, TAB_SIZE))
+		# A "‹" arrow: this way to pull it out.
+		var mid := TAB_SIZE / 2.0
+		draw_polyline(PackedVector2Array([mid + Vector2(4, -10), mid + Vector2(-4, 0), mid + Vector2(4, 10)]),
+			Color(1, 1, 1, 0.85), 3.0)

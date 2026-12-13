@@ -53,7 +53,10 @@ func _ready() -> void:
 	position = anchor_point()
 	if fades:
 		var fade := OccluderFade.new()
-		fade.half_width = (footprint.x + footprint.y) * Iso.HALF_W / 2.0
+		# The footprint's left corner is footprint.x tiles left of the front
+		# corner, its right corner footprint.y tiles right.
+		fade.left = footprint.x * Iso.HALF_W
+		fade.right = footprint.y * Iso.HALF_W
 		fade.height = screen_height
 		add_child(fade)
 	if tappable:
