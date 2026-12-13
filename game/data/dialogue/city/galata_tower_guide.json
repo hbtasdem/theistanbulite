@@ -1,0 +1,108 @@
+{
+	"first_visit": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Gizem",
+				"lines": [
+					"Hoş geldiniz! I'm Gizem. I've been taking people up this tower for twelve years.",
+					"Every stone here has a story. Want to hear one?"
+				],
+				"next": "menu"
+			},
+			"menu": {
+				"speaker": "Gizem",
+				"lines": ["What would you like to hear?"],
+				"choices": [
+					{"text": "The man who flew", "next": "hezarfen"},
+					{"text": "Something romantic", "next": "couples"},
+					{"text": "Tips for the top", "next": "tips"},
+					{"text": "I'm going up!", "next": "bye"}
+				]
+			},
+			"hezarfen": {
+				"speaker": "Gizem",
+				"lines": [
+					"Ah, Hezârfen Ahmed Çelebi! His name means 'a thousand sciences'. That's how clever people thought he was.",
+					"The story goes that in the 1630s, he strapped on wings he had made himself and jumped from the top of this tower.",
+					"He rode the wind right across the Bosphorus and landed in Üsküdar, on the Asian side!",
+					"They say the Sultan watched, gave him a bag of gold... then sent him far away, because a man who can fly was a little too clever.",
+					"We only know it from the traveller Evliya Çelebi, and historians aren't sure it really happened. But it's a good story, isn't it?",
+					"Up on the balcony, the side facing Üsküdar is his. Throw a paper glider for him."
+				],
+				"next": "more"
+			},
+			"couples": {
+				"speaker": "Gizem",
+				"lines": [
+					"There's a newer legend too.",
+					"They say if two people climb this tower together, they'll stay together forever.",
+					"I've seen proposals up there. Lots of them. Once, someone dropped the ring and we searched the balcony for an hour!",
+					"And if you came alone, that's all right. Send a postcard to someone from up there. That counts too."
+				],
+				"next": "more"
+			},
+			"tips": {
+				"speaker": "Gizem",
+				"lines": [
+					"Come about an hour before sunset. The light on the water then is the best of the whole day.",
+					"There's nearly always a queue, but it moves. Be patient.",
+					"And hold on to your hat! It's windy up there."
+				],
+				"next": "more"
+			},
+			"more": {
+				"speaker": "Gizem",
+				"lines": ["Anything else?"],
+				"choices": [
+					{"text": "The man who flew", "next": "hezarfen"},
+					{"text": "Something romantic", "next": "couples"},
+					{"text": "Tips for the top", "next": "tips"},
+					{"text": "I'm going up!", "next": "bye"}
+				]
+			},
+			"bye": {
+				"speaker": "Gizem",
+				"lines": ["İyi seyirler! Enjoy the view. The door is right behind me."]
+			}
+		}
+	},
+	"again": {
+		"start": "back",
+		"steps": {
+			"back": {
+				"speaker": "Gizem",
+				"lines": ["You're back! Good wind for gliders today."],
+				"choices": [
+					{"text": "The man who flew", "next": "hezarfen"},
+					{"text": "Something romantic", "next": "couples"},
+					{"text": "Tips for the top", "next": "tips"},
+					{"text": "Just saying hi", "next": "bye"}
+				]
+			},
+			"hezarfen": {
+				"speaker": "Gizem",
+				"lines": [
+					"Hezârfen again? He's my favourite too.",
+					"In the 1630s, the story goes, he flew from this tower all the way across the Bosphorus to Üsküdar, on wings he made himself.",
+					"Nobody can prove it. Nobody can disprove it either. That's what makes it a legend."
+				]
+			},
+			"couples": {
+				"speaker": "Gizem",
+				"lines": [
+					"Climb it together, stay together forever. That's what they say.",
+					"I'd still bring a postcard, just in case."
+				]
+			},
+			"tips": {
+				"speaker": "Gizem",
+				"lines": ["An hour before sunset, a little patience in the queue, and hold on to your hat. That's all you need."]
+			},
+			"bye": {
+				"speaker": "Gizem",
+				"lines": ["Hoşça kal! See you up there."]
+			}
+		}
+	}
+}
