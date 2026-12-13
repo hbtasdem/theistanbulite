@@ -1,6 +1,6 @@
 # tower_top.gd
 # ---------------------------------------------------------------------------
-# The top of Galata Tower: the balcony at sunset, looking across the
+# The top of Galata Tower: the balcony on a clear day, looking across the
 # Bosphorus to Üsküdar. This is where Hezârfen Ahmed Çelebi is said to have
 # jumped from, in the 1630s, and flown to Üsküdar on wings he made himself
 # (a legend: we only have the traveller Evliya Çelebi's word for it).
@@ -157,27 +157,38 @@ func _button(text: String, on_press: Callable) -> Button:
 
 
 # ---------------------------------------------------------------------------
-# The view from the balcony (placeholder drawing): a sunset sky, the
-# Bosphorus, the Asian shore with Üsküdar's mosque, and the railing in
-# front. The glider shrinks towards the horizon as it flies away.
+# The view from the balcony on a clear day (placeholder drawing): blue sky,
+# the Bosphorus with its ferries, Üsküdar across the water, the Maiden's
+# Tower, Hagia Sophia and the Blue Mosque on the right, and Karaköy's
+# rooftops below the railing.
+#
+# The glider starts big, right in front of you, and gets smaller as it flies
+# away towards the horizon.
 # ---------------------------------------------------------------------------
 class ViewFromTheTop extends Control:
-	const SKY_TOP := Color("f6c48a")
-	const SKY_LOW := Color("fbe3b8")
-	const SUN := Color("fff1c9")
-	const WATER := Color("e7a774")
-	const WATER_FAR := Color("efc08f")
-	const SHORE := Color("8a6a78")
-	const SHORE_NEAR := Color("6e5465")
+	const SKY_TOP := Color("5fb8ec")
+	const SKY_LOW := Color("d2effc")
+	const CLOUD := Color("ffffff")
+	const SUN := Color("fff6c2")
+	const WATER := Color("2f8fc6")
+	const WATER_FAR := Color("7cc6e8")
+	const SPARKLE := Color("e6f7ff")
+	const ASIA := Color("9dbfa8")         # Üsküdar's hills, hazy in the distance
+	const ASIA_HOUSES: Array[Color] = [Color("f4efe4"), Color("f2c7a0"), Color("e8a28a"), Color("f7e3b0")]
+	const OLD_CITY := Color("b9cfa0")     # the historic peninsula, a little nearer
+	const HAGIA_SOPHIA := Color("e2a08a")  # its famous pinkish-red walls
+	const BLUE_MOSQUE := Color("c9d3dc")
+	const DOME := Color("8fa3b8")
 	const RAILING := Color("3b2f3c")
 	const PAPER := Color("ffffff")
+	const GLIDER_SIZE := 150.0           # its half wingspan in your hand, in pixels
 
 	var activity
 	var _press_at := Vector2.ZERO
+	var _press_time := 0
 
 	func _ready() -> void:
 		clip_contents = true   # the rooftops and the glider stay inside the view
-	var _press_time := 0
 
 	func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
@@ -199,78 +210,115 @@ class ViewFromTheTop extends Control:
 
 	# Where things are, from this view's size.
 	func _horizon() -> float:
-		return size.y * 0.46
+		return size.y * 0.42
 
 	func _railing_top() -> float:
 		return size.y * 0.92
 
 	# Where the glider is on screen, `distance` metres away and `height`
-	# metres above the balcony. Further away = smaller and nearer the horizon.
+	# metres above the balcony. z is how big it looks: 1 in your hand, and
+	# quickly smaller as it flies off towards the horizon.
 	func _glider_at(distance: float, height: float) -> Vector3:
-		var near := 1.0 / (1.0 + distance / 45.0)
-		var hand := Vector2(size.x * 0.5, _railing_top() - 50)
-		var y := lerpf(_horizon(), hand.y, near) - height * 4.0 * near
+		var near := 1.0 / (1.0 + distance / 8.0)
+		var hand := Vector2(size.x * 0.5, _railing_top() - 20)
+		var y := lerpf(_horizon() + 6.0, hand.y, near) - height * 4.0 * near
 		var x: float = hand.x + activity.drift * distance * 0.6 * near
-		return Vector3(x, y, near)   # z: how big it looks (1 = in your hand)
+		return Vector3(x, y, near)
 
 	func _draw() -> void:
 		var w := size.x
 		var horizon := _horizon()
-		# The sky: warm, lighter towards the horizon, with a low sun.
-		for k in 8:
-			var t := k / 8.0
-			draw_rect(Rect2(0, horizon * t, w, horizon / 8.0 + 1.0), SKY_TOP.lerp(SKY_LOW, t))
-		draw_circle(Vector2(w * 0.78, horizon - 34), 26, SUN)
-		# The water, with a few sparkles in the sun's path.
+		var font := get_theme_default_font()
+
+		# The sky: deep blue at the top, pale near the horizon, a few clouds.
+		for k in 10:
+			var t := k / 10.0
+			draw_rect(Rect2(0, horizon * t, w, horizon / 10.0 + 1.0), SKY_TOP.lerp(SKY_LOW, t))
+		draw_circle(Vector2(w * 0.86, horizon * 0.18), 22, SUN)
+		for cloud in [Vector3(0.18, 0.22, 1.0), Vector3(0.62, 0.12, 0.8), Vector3(0.45, 0.4, 0.6)]:
+			var c := Vector2(w * cloud.x, horizon * cloud.y)
+			var r: float = 26.0 * cloud.z
+			draw_circle(c, r, CLOUD)
+			draw_circle(c + Vector2(r * 1.1, 6), r * 0.8, CLOUD)
+			draw_circle(c + Vector2(-r * 1.1, 8), r * 0.7, CLOUD)
+			draw_rect(Rect2(c.x - r * 1.7, c.y + 4, r * 3.6, r * 0.75), CLOUD)
+
+		# The Bosphorus: lighter far away, deep blue close up, sparkling.
 		draw_rect(Rect2(0, horizon, w, size.y - horizon), WATER)
-		draw_rect(Rect2(0, horizon, w, 14), WATER_FAR)
 		for k in 6:
-			var y := horizon + 20.0 + k * 16.0
-			draw_line(Vector2(w * 0.78 - 30 + k * 3, y), Vector2(w * 0.78 + 10 - k * 2, y), SUN, 2.0)
-		# The Asian shore, with Üsküdar's hills and a mosque with two minarets.
-		var shore := PackedVector2Array([Vector2(0, horizon)])
-		for k in 9:
-			shore.append(Vector2(w * k / 8.0, horizon - 10.0 - 8.0 * sin(k * 1.3)))
-		shore.append(Vector2(w, horizon))
-		draw_colored_polygon(shore, SHORE)
-		var mosque := Vector2(w * 0.36, horizon - 14)
-		draw_rect(Rect2(mosque.x - 22, mosque.y - 10, 44, 10), SHORE_NEAR)
-		draw_circle(mosque + Vector2(0, -10), 13, SHORE_NEAR)
-		for side in [-1, 1]:
-			draw_rect(Rect2(mosque.x + side * 30 - 2, mosque.y - 40, 4, 40), SHORE_NEAR)
-			draw_colored_polygon(PackedVector2Array([Vector2(mosque.x + side * 30 - 3, mosque.y - 40),
-				Vector2(mosque.x + side * 30 + 3, mosque.y - 40), Vector2(mosque.x + side * 30, mosque.y - 50)]), SHORE_NEAR)
-		var label_font := get_theme_default_font()
-		draw_string(label_font, mosque + Vector2(-34, -58), "Üsküdar", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, SHORE_NEAR)
-		# A ferry crossing.
-		draw_rect(Rect2(w * 0.15, horizon + 40, 46, 10), Color("f4efe4"))
-		draw_rect(Rect2(w * 0.15 + 12, horizon + 32, 20, 8), Color("f4efe4"))
+			var t := k / 6.0
+			draw_rect(Rect2(0, horizon + t * 60.0, w, 11), WATER_FAR.lerp(WATER, t))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		for k in 40:
+			var p := Vector2(rng.randf() * w, horizon + 20 + rng.randf() * (size.y * 0.42))
+			var len := 4.0 + (p.y - horizon) * 0.06
+			draw_line(p, p + Vector2(len, 0), SPARKLE, 2.0)
+
+		# Across the water: Üsküdar, on the Asian side. Hazy hills dotted with
+		# houses, and a mosque by the shore.
+		var asia := PackedVector2Array([Vector2(-10, horizon + 2)])
+		for k in 7:
+			asia.append(Vector2(w * 0.62 * k / 6.0, horizon - 14.0 - 10.0 * sin(k * 1.2 + 0.5)))
+		asia.append(Vector2(w * 0.66, horizon + 2))
+		draw_colored_polygon(asia, ASIA)
+		for k in 22:
+			var hx := rng.randf_range(4, w * 0.6)
+			var hy := horizon - rng.randf_range(2, 14)
+			draw_rect(Rect2(hx, hy, 5, 4), ASIA_HOUSES[k % ASIA_HOUSES.size()])
+		_draw_mosque(Vector2(w * 0.3, horizon - 2), 0.8, 2, ASIA.darkened(0.25), ASIA.darkened(0.25))
+		draw_string(font, Vector2(w * 0.3 - 34, horizon - 52), "Üsküdar", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("2b5a78"))
+
+		# The Maiden's Tower, on its little island in the water.
+		var maiden := Vector2(w * 0.42, horizon + 26)
+		draw_colored_polygon(Iso.ellipse(maiden, 16, 4), Color("d8c7ae"))
+		draw_rect(Rect2(maiden.x - 10, maiden.y - 10, 20, 10), Color("f4efe4"))
+		draw_rect(Rect2(maiden.x - 4, maiden.y - 28, 8, 18), Color("f4efe4"))
+		draw_colored_polygon(PackedVector2Array([Vector2(maiden.x - 6, maiden.y - 28),
+			Vector2(maiden.x + 6, maiden.y - 28), Vector2(maiden.x, maiden.y - 40)]), Color("7a8ea3"))
+
+		# On the right, nearer: the old city, with Hagia Sophia and the Blue Mosque.
+		var old_city := PackedVector2Array([Vector2(w * 0.6, horizon + 40), Vector2(w * 0.66, horizon - 4),
+			Vector2(w * 0.8, horizon - 16), Vector2(w + 10, horizon - 20), Vector2(w + 10, horizon + 40)])
+		draw_colored_polygon(old_city, OLD_CITY)
+		_draw_mosque(Vector2(w * 0.74, horizon - 4), 1.2, 4, HAGIA_SOPHIA, HAGIA_SOPHIA.darkened(0.15))
+		_draw_mosque(Vector2(w * 0.9, horizon - 10), 1.2, 6, BLUE_MOSQUE, DOME)
+		draw_string(font, Vector2(w * 0.68, horizon + 34), "Sultanahmet", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("2b5a78"))
+
+		# Ferries crossing, with white wakes, and a few seagulls.
+		for ferry in [Vector2(0.14, 0.12), Vector2(0.58, 0.3)]:
+			var f := Vector2(w * ferry.x, horizon + size.y * ferry.y * 0.5)
+			var k: float = 1.0 + ferry.y * 2.0   # nearer ferries look bigger
+			draw_line(f + Vector2(-40 * k, 6 * k), f + Vector2(-4, 6 * k), SPARKLE, 3.0)
+			draw_rect(Rect2(f.x, f.y, 40 * k, 8 * k), Color("f4efe4"))
+			draw_rect(Rect2(f.x + 8 * k, f.y - 7 * k, 22 * k, 7 * k), Color("f4efe4"))
+			draw_rect(Rect2(f.x + 16 * k, f.y - 13 * k, 5 * k, 6 * k), Color("2b2238"))
+		for gull in [Vector2(0.3, 0.55), Vector2(0.36, 0.5), Vector2(0.7, 0.32)]:
+			var g := Vector2(w * gull.x, horizon * gull.y)
+			draw_polyline(PackedVector2Array([g + Vector2(-9, -4), g, g + Vector2(9, -4)]), Color("f8fbff"), 2.5)
 
 		# Where it came down: rings on the water.
 		if activity.landed:
 			var splash := _glider_at(activity.distance, -activity.BALCONY_HEIGHT)
-			var r: float = 18.0 * splash.z + 3.0
-			draw_arc(Vector2(splash.x, splash.y), r, 0, TAU, 24, SUN, 2.0)
-			draw_arc(Vector2(splash.x, splash.y), r * 1.8, 0, TAU, 24, SUN.darkened(0.1), 1.5)
+			var r: float = 18.0 * splash.z + 4.0
+			draw_arc(Vector2(splash.x, splash.y), r, 0, TAU, 24, PAPER, 2.0)
+			draw_arc(Vector2(splash.x, splash.y), r * 1.8, 0, TAU, 24, SPARKLE, 1.5)
 
 		# Karaköy's rooftops far below, between you and the water.
 		var roofs_y := _railing_top() - 6
-		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var x0 := -10.0
 		while x0 < w:
 			var bw := rng.randf_range(44, 80)
 			var bh := rng.randf_range(60, 120)
-			var wall: Color = [Color("f2a38a"), Color("f7e3b0"), Color("9fd8cf"), Color("f4b6c2"), Color("fbd38d")][rng.randi() % 5]
-			draw_rect(Rect2(x0, roofs_y - bh, bw, bh + 6), wall.darkened(0.12))
+			var wall: Color = [Color("f6c86b"), Color("f2a38a"), Color("9fd8cf"), Color("f4b6c2"), Color("f7e3b0"), Color("b9d9f2")][rng.randi() % 6]
+			draw_rect(Rect2(x0, roofs_y - bh, bw, bh + 6), wall)
 			draw_colored_polygon(PackedVector2Array([Vector2(x0 - 3, roofs_y - bh), Vector2(x0 + bw / 2.0, roofs_y - bh - 18),
-				Vector2(x0 + bw + 3, roofs_y - bh)]), Color("c8553d"))
+				Vector2(x0 + bw + 3, roofs_y - bh)]), Color("e0623f"))
 			for row in int(bh / 30.0):
 				for col in int(bw / 22.0):
 					draw_rect(Rect2(x0 + 8 + col * 22, roofs_y - bh + 10 + row * 30, 7, 12), Color("335a80"))
 			x0 += bw + rng.randf_range(2, 8)
-
-		_draw_glider()
 
 		# The balcony railing in front of you: a top rail and thin bars.
 		var rail := _railing_top()
@@ -280,21 +328,39 @@ class ViewFromTheTop extends Control:
 			var x := w * k / 24.0
 			draw_line(Vector2(x, rail - 30), Vector2(x, rail), RAILING, 2.5)
 
-	# The paper glider: in your hand at the start, then flying away. The
-	# further it is, the smaller it gets and the closer to the horizon.
+		# Last, so it's in front of everything while it's still close to you.
+		_draw_glider()
+
+	# A mosque seen from far away: a base, a big dome, and minarets.
+	func _draw_mosque(at: Vector2, k: float, minarets: int, walls: Color, dome: Color) -> void:
+		draw_rect(Rect2(at.x - 22 * k, at.y - 12 * k, 44 * k, 12 * k), walls)
+		draw_circle(at + Vector2(0, -12 * k), 14 * k, dome)
+		draw_circle(at + Vector2(-15 * k, -11 * k), 6 * k, dome)
+		draw_circle(at + Vector2(15 * k, -11 * k), 6 * k, dome)
+		for m in minarets:
+			# Spread the minarets out evenly on both sides of the dome.
+			var side := -1.0 if m % 2 == 0 else 1.0
+			var x := at.x + side * (26.0 + 9.0 * int(m / 2)) * k
+			var top := at.y - (44.0 - 4.0 * int(m / 2)) * k
+			draw_rect(Rect2(x - 1.5 * k, top, 3 * k, at.y - top), walls)
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 2.5 * k, top), Vector2(x + 2.5 * k, top),
+				Vector2(x, top - 9 * k)]), dome)
+
+	# The paper glider, seen from behind: two wings and a keel. In your hand
+	# it's big; the further it flies, the smaller it gets.
 	func _draw_glider() -> void:
 		if activity.landed:
 			return
 		var at := _glider_at(activity.distance, activity.height)
-		var x := at.x
-		var y := at.y
-		var s := 40.0 * at.z + 4.0
+		var s := GLIDER_SIZE * at.z + 4.0
 		var tilt: float = sin(Time.get_ticks_msec() / 300.0) * 0.15 if activity.flying else 0.0
-		draw_set_transform(Vector2(x, y), tilt)
-		# A simple paper plane, seen from behind: two wings and a keel.
+		draw_set_transform(Vector2(at.x, at.y), tilt)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(-s, s * 0.25), Vector2(0, s * 0.1)]), PAPER)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(s, s * 0.25), Vector2(0, s * 0.1)]),
 			PAPER.darkened(0.08))
 		draw_colored_polygon(PackedVector2Array([Vector2(0, -s * 0.3), Vector2(0, s * 0.1), Vector2(s * 0.08, s * 0.4)]),
 			PAPER.darkened(0.2))
+		# A thin outline, so it shows against the sky and the clouds.
+		draw_polyline(PackedVector2Array([Vector2(-s, s * 0.25), Vector2(0, -s * 0.3), Vector2(s, s * 0.25),
+			Vector2(0, s * 0.1), Vector2(-s, s * 0.25)]), Color("8fa3b8"), maxf(1.0, s * 0.02))
 		draw_set_transform(Vector2.ZERO)
