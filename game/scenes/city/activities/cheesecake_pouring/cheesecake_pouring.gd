@@ -167,34 +167,50 @@ func _button(text: String, on_press: Callable) -> Button:
 # ---------------------------------------------------------------------------
 # One slice on a plate, its creamy cut side facing you (placeholder
 # drawing). The thin end points left; the dark outer crust is on the right.
-# The top is split into BINS strips from the thin end to the crust. Chocolate
-# on a strip covers that part of the top and runs down the cut side below it:
-# the more chocolate, the further down it runs.
+# The top is split into BINS strips, from the thin end all the way to the
+# back of the crust. Chocolate on a strip covers that part of the top and
+# runs down the side below it (the creamy cut side, or the dark crust at the
+# back): the more chocolate, the further down it runs.
 # ---------------------------------------------------------------------------
 class CakeView extends Control:
+	const JUG_SCALE := 2.2
 	var activity
 
 	# The cut side's rectangle, from this view's size.
 	func _cake_rect() -> Rect2:
 		var w := minf(size.x * 0.56, size.y * 0.8)
 		var h := w * 0.72
-		return Rect2((size.x - w) / 2.0 - w * 0.08, size.y * 0.36, w, h)
+		return Rect2((size.x - w) / 2.0 - w * 0.08, maxf(size.y * 0.5, 290.0), w, h)
 
 	# How far the top goes back (up on screen) at the crust end.
 	func _depth(cake: Rect2) -> float:
 		return cake.size.x * 0.24
 
+	# How wide the crust looks, going back on the right.
+	func _crust(cake: Rect2) -> float:
+		return _depth(cake) * 0.6
+
+	# The whole top, from the thin end to the back of the crust.
+	func _top_width(cake: Rect2) -> float:
+		return cake.size.x + _crust(cake)
+
+	# The top's front edge at screen x: the cut side's top edge, then (past
+	# the cut side) the crust's top edge, which goes up and back.
+	func _front_y(x: float, cake: Rect2) -> float:
+		if x <= cake.end.x:
+			return cake.position.y
+		return cake.position.y - _depth(cake) * minf((x - cake.end.x) / _crust(cake), 1.0)
+
 	# The top's back edge at screen x: a straight line from the thin end
 	# up to the back of the crust.
 	func _back_y(x: float, cake: Rect2) -> float:
-		var crust_x := cake.end.x + _depth(cake) * 0.6
-		var t := clampf((x - cake.position.x) / (crust_x - cake.position.x), 0.0, 1.0)
+		var t := clampf((x - cake.position.x) / _top_width(cake), 0.0, 1.0)
 		return cake.position.y - _depth(cake) * t
 
 	# A screen x -> how far along the top (0..1).
 	func _across(x: float) -> float:
 		var cake := _cake_rect()
-		return clampf((x - cake.position.x) / cake.size.x, 0.0, 0.999)
+		return clampf((x - cake.position.x) / _top_width(cake), 0.0, 0.999)
 
 	func _gui_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
@@ -258,7 +274,7 @@ class CakeView extends Control:
 
 		# The chocolate: for each run of strips with some, one glossy shape
 		# that covers part of the top and runs down the cut side.
-		var strip: float = cake.size.x / activity.BINS
+		var strip: float = _top_width(cake) / activity.BINS
 		var amounts := _smoothed()
 		var run: Array[int] = []
 		for i in activity.BINS + 1:
@@ -270,11 +286,12 @@ class CakeView extends Control:
 
 		# The jug and the stream while pouring.
 		if activity.is_pouring():
-			var x: float = left + cake.size.x * activity._pour_x
-			var spout := Vector2(x, top - depth - 120)
-			draw_line(spout, Vector2(x, lerpf(top, _back_y(x, cake), 0.4)), activity.CHOCOLATE, 7.0)
-			# A little blue jug, tipped over the slice, its spout over the stream.
-			draw_set_transform(spout + Vector2(26, -46), -1.92)   # tipped about 110 degrees
+			var x: float = left + _top_width(cake) * activity._pour_x
+			var spout := Vector2(x, top - depth - 110)
+			draw_line(spout, Vector2(x, lerpf(_front_y(x, cake), _back_y(x, cake), 0.4)), activity.CHOCOLATE, 9.0)
+			# A blue jug, tipped over the slice, its spout over the stream. It is
+			# drawn small and scaled up, so it is about as big as the slice.
+			draw_set_transform(spout + Vector2(26, -46) * JUG_SCALE, -1.92, Vector2.ONE * JUG_SCALE)   # tipped about 110 degrees
 			draw_rect(Rect2(-20, -30, 40, 52), activity.JUG)                          # body
 			draw_rect(Rect2(-22, -34, 44, 8), activity.JUG.darkened(0.2))             # rim
 			draw_arc(Vector2(24, -4), 13, -PI / 2.0, PI / 2.0, 12, activity.JUG.darkened(0.2), 5.0)   # handle
@@ -298,19 +315,22 @@ class CakeView extends Control:
 		var upper := PackedVector2Array()
 		var lower := PackedVector2Array()
 		var flows: Array[float] = []
+		var points: Array[Vector2] = []   # each step's x and front edge, for the drops and the shine
 		var steps := run.size() * 4   # every quarter strip, for smooth edges
 		for k in steps + 1:
 			var t := run[0] + k * 0.25
-			var x := clampf(cake.position.x + strip * t, cake.position.x + 2.0, cake.end.x - 2.0)
+			var x := clampf(cake.position.x + strip * t, cake.position.x + 2.0, cake.position.x + _top_width(cake) - 2.0)
+			var front := _front_y(x, cake)
+			points.append(Vector2(x, front))
 			var amount := _amount_at(t, amounts)
 			# The ends of the shape are rounded off.
 			var edge := minf(k, steps - k) / 2.0
 			var soften := clampf(sqrt(edge), 0.25, 1.0)
-			var reach := lerpf(cake.position.y, _back_y(x, cake), clampf(0.25 + amount * 0.6, 0.0, 0.95) * soften)
-			upper.append(Vector2(x, minf(reach, cake.position.y - 2.0)))
+			var reach := lerpf(front, _back_y(x, cake), clampf(0.25 + amount * 0.6, 0.0, 0.95) * soften)
+			upper.append(Vector2(x, minf(reach, front - 2.0)))
 			var flow: float = cake.size.y * 0.85 * clampf((amount - 0.1) / 1.1, 0.0, 1.0) * soften
 			flows.append(maxf(flow, 4.0))
-			lower.append(Vector2(x, cake.position.y + flows[-1]))
+			lower.append(Vector2(x, front + flows[-1]))
 		lower.reverse()
 		upper.append_array(lower)
 		draw_colored_polygon(upper, activity.CHOCOLATE)
@@ -322,12 +342,10 @@ class CakeView extends Control:
 			var lower_than_left := k == 0 or flows[k] >= flows[k - 1]
 			var lower_than_right := k == flows.size() - 1 or flows[k] > flows[k + 1]
 			if flows[k] > 16.0 and lower_than_left and lower_than_right:
-				var x := cake.position.x + strip * (run[0] + k * 0.25)
-				draw_circle(Vector2(x, cake.position.y + flows[k] - 2.0), strip * 0.3, activity.CHOCOLATE)
+				draw_circle(points[k] + Vector2(0, flows[k] - 2.0), strip * 0.3, activity.CHOCOLATE)
 		# Glossy shine: a soft streak on top, and one down the longest flow.
 		var mid := upper[steps / 4]
 		draw_line(mid + Vector2(-strip * 0.5, 3), mid + Vector2(strip * 0.5, 0), activity.CHOCOLATE_SHINE, 3.0)
 		if flows[longest] > 30.0:
-			var shine_x := cake.position.x + strip * (run[0] + longest * 0.25) - strip * 0.4
-			draw_line(Vector2(shine_x, cake.position.y + 10), Vector2(shine_x, cake.position.y + flows[longest] * 0.6),
-				activity.CHOCOLATE_SHINE, 3.0)
+			var shine := points[longest] + Vector2(-strip * 0.4, 0)
+			draw_line(shine + Vector2(0, 10), shine + Vector2(0, flows[longest] * 0.6), activity.CHOCOLATE_SHINE, 3.0)
