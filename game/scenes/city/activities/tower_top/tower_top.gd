@@ -598,21 +598,30 @@ class ViewFromTheTop extends Control:
 			if fmod(travelled, 22.0) < 13.0:   # 13 px dash, 9 px gap
 				draw_line(a, b, Color(1, 1, 1, alpha), _trail[k].z)
 
-	# The paper glider, pointing up and away from you, so you see its body:
-	# the outer edges of the two wings meet at the nose, and the keel (the
-	# middle fold) sits between them. Drawn with its tail at `at`.
+	# How much we see it from behind, at `u`: 0 on the way up (nose up, its
+	# whole body showing), turning to 1 as it glides down below us (the nose
+	# shortens and we see its back: the tail and the middle fold).
+	func _glider_pitch(u: float) -> float:
+		return smoothstep(RISE, RISE + 0.4, u)
+
+	# The paper glider, drawn with its tail at `at`. Nose up, you see its
+	# body: the two wings meet at the nose, and the keel (the middle fold)
+	# sits between them. Seen from behind (pitch 1), the nose is short, the
+	# wings spread flat, and the keel hangs below them like a fin.
 	func _draw_glider() -> void:
 		if activity.landed:
 			return   # it's in the water: only the splash shows
 		var at := Vector2.ZERO
 		var k := 1.0
 		var turn := 0.0
+		var pitch := 0.0
 		if activity.flying:
 			var u: float = activity.progress()
 			var here := _flight_point(u)
 			at = _to_screen(here)
 			k = _glider_scale(u)
 			turn = _glider_turn(u)
+			pitch = _glider_pitch(u)
 			_trail.append(Vector3(here.x / _panorama_width(), here.y / size.y, clampf(4.0 * k + 1.5, 1.5, 4.0)))
 		elif activity.can_throw():
 			at = Vector2(size.x * 0.5, size.y * 0.97 + sin(Time.get_ticks_msec() / 500.0) * 5.0)
@@ -621,24 +630,32 @@ class ViewFromTheTop extends Control:
 		var w := size.x * WING_SPAN
 		var h := size.y * NOSE_HEIGHT
 		draw_set_transform(at, turn, Vector2(k, k))
-		var nose := Vector2(0, -h)
+		# The shape, between nose-up (pitch 0) and from-behind (pitch 1).
+		var nose := Vector2(0, -h * lerpf(1.0, 0.28, pitch))
+		var tip_y := -h * 0.08 * pitch                                  # wing tips lift a little
+		var middle := Vector2(0, -h * 0.04 * (1.0 - pitch))
+		var keel_top := Vector2(0, -h * lerpf(0.62, 0.0, pitch))
+		var keel_bottom := Vector2(0, h * lerpf(0.08, 0.3, pitch))
+		var keel_side := w * lerpf(0.2, 0.09, pitch)
+		var left := Vector2(-w, tip_y)
+		var right := Vector2(w, tip_y)
 		# The wings: white, with a dusty-pink band along the middle fold.
-		draw_colored_polygon(PackedVector2Array([nose, Vector2(-w, 0), Vector2(0, -h * 0.04)]), PAPER)
-		draw_colored_polygon(PackedVector2Array([nose, Vector2(0, -h * 0.04), Vector2(w, 0)]), PAPER.darkened(0.04))
-		draw_colored_polygon(PackedVector2Array([nose, Vector2(-w * 0.3, -h * 0.02), Vector2(0, -h * 0.04)]), FOLD.lightened(0.35))
-		draw_colored_polygon(PackedVector2Array([nose, Vector2(0, -h * 0.04), Vector2(w * 0.3, -h * 0.02)]), FOLD.lightened(0.2))
-		# The keel: the middle fold, hanging below the wings, in pink.
-		var keel_top := Vector2(0, -h * 0.62)
-		var keel := PackedVector2Array([keel_top, Vector2(-w * 0.2, h * 0.02), Vector2(0, h * 0.08), Vector2(w * 0.2, h * 0.02)])
+		draw_colored_polygon(PackedVector2Array([nose, left, middle]), PAPER)
+		draw_colored_polygon(PackedVector2Array([nose, middle, right]), PAPER.darkened(0.04))
+		draw_colored_polygon(PackedVector2Array([nose, Vector2(-w * 0.3, middle.y), middle]), FOLD.lightened(0.35))
+		draw_colored_polygon(PackedVector2Array([nose, middle, Vector2(w * 0.3, middle.y)]), FOLD.lightened(0.2))
+		# The keel: the middle fold, in pink. From behind it's the back of the
+		# plane, hanging below the wings.
+		var keel := PackedVector2Array([keel_top, Vector2(-keel_side, h * 0.02), keel_bottom, Vector2(keel_side, h * 0.02)])
 		draw_colored_polygon(keel, FOLD)
-		draw_colored_polygon(PackedVector2Array([keel_top, Vector2(0, h * 0.08), Vector2(w * 0.2, h * 0.02)]), FOLD.darkened(0.12))
+		draw_colored_polygon(PackedVector2Array([keel_top, keel_bottom, Vector2(keel_side, h * 0.02)]), FOLD.darkened(0.12))
 		# Bold cartoon outlines: the wings, the keel, and the middle fold line.
 		# (The drawing is scaled by k, so divide: 4 px on screen up close,
 		# thinner as it gets small.)
 		var line := clampf(6.0 * k, 1.0, 4.0) / k
-		draw_polyline(PackedVector2Array([Vector2(-w, 0), nose, Vector2(w, 0), Vector2(-w, 0)]), OUTLINE, line)
+		draw_polyline(PackedVector2Array([left, nose, right, middle, left]), OUTLINE, line)
 		var keel_outline := keel.duplicate()
 		keel_outline.append(keel[0])
 		draw_polyline(keel_outline, OUTLINE, line)
-		draw_line(keel_top, Vector2(0, h * 0.08), OUTLINE, line * 0.7)
+		draw_line(keel_top, keel_bottom, OUTLINE, line * 0.7)
 		draw_set_transform(Vector2.ZERO)
