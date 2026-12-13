@@ -32,12 +32,12 @@ class_name Surroundings
 extends Node2D
 
 const STOREY := PlaceholderArt.STOREY
-const SKY := Color("cfe3ef")          # the same colour as the district's sky
-const WATER_HAZE := Color("dceaf2")
-const WALLS: Array[Color] = [Color("e8d5b5"), Color("dcc3a1"), Color("e9ddc9"), Color("d7b9a0"),
-	Color("c9cfc4"), Color("e3c7a8"), Color("cdbfae")]
-const ROOFS: Array[Color] = [Color("b5543c"), Color("a24e3a"), Color("8a5a44"), Color("6e4a3a"), Color("9b6a52")]
-const QUAY := Color("a89d90")
+const SKY := District.SKY             # far away, houses fade into the sky
+const WATER_HAZE := Color("bfe8f5")
+const WALLS: Array[Color] = [Color("f6c86b"), Color("f2a38a"), Color("9fd8cf"), Color("f7e3b0"),
+	Color("f4b6c2"), Color("fbd38d"), Color("b9d9f2"), Color("f9efe0"), Color("e98f6f"), Color("c7e3a5")]
+const ROOFS: Array[Color] = [Color("d4572f"), Color("c9502f"), Color("e0703f"), Color("b8452e"), Color("a8452f")]
+const QUAY := Color("d8c7ae")
 # Tiles in the district tileset (tiles_placeholder.png), by column.
 const TILE_COBBLE := 0
 const TILE_WATER := 3
@@ -165,8 +165,8 @@ func _collect_cells() -> void:
 func _haze(cell: Vector2i, water: bool) -> float:
 	var d := float(_distance(cell))
 	if water:
-		return clampf((d - 3.0) / 24.0, 0.0, 0.5)
-	return clampf((d - 2.0) / 16.0, 0.0, 1.0)   # far away: the same as the sky
+		return clampf((d - 6.0) / 30.0, 0.0, 0.35)
+	return clampf((d - 5.0) / 18.0, 0.0, 1.0)   # far away: the same as the sky
 
 
 # --- Drawing -----------------------------------------------------------------------
@@ -260,7 +260,7 @@ func _draw_house(cell: Vector2i) -> void:
 	Iso.draw_box(_ci, x, y, x + 1, y + 1, 0, height, roof, wall.darkened(0.08), wall.darkened(0.25))
 	if haze > 0.55:
 		return   # too far away to see windows
-	var glass := Color("5d6f86").lerp(SKY, haze)
+	var glass := Color("3f6f9a").lerp(SKY, haze)
 	for f in floors:
 		var z := STOREY * (f + 0.55)
 		_window(Vector2(x + 0.5, y + 1), z, true, glass)

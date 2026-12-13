@@ -33,7 +33,8 @@ screen_height = 200.0
 [node name="house_a_placeholder" type="Node2D" parent="World/house_a" unique_id=1721405005 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 160.0
-color = Color(0.9137255, 0.827451, 0.6901961, 1)
+color = Color(0.9647, 0.7843, 0.4196, 1)
+roof_color = Color(0.8314, 0.3412, 0.1843, 1)
 
 [node name="house_b" type="Node2D" parent="World" unique_id=917655994]
 script = ExtResource("3_f1nma")
@@ -45,8 +46,8 @@ screen_height = 160.0
 [node name="house_b_placeholder" type="Node2D" parent="World/house_b" unique_id=1107147092 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 120.0
-color = Color(0.9411765, 0.7882353, 0.65882355, 1)
-roof_color = Color(0.65882355, 0.39215687, 0.2901961, 1)
+color = Color(0.9490, 0.6392, 0.5412, 1)
+roof_color = Color(0.7216, 0.2706, 0.1804, 1)
 
 [node name="house_c" type="Node2D" parent="World" unique_id=1631807049]
 script = ExtResource("3_f1nma")
@@ -58,8 +59,8 @@ screen_height = 200.0
 [node name="house_c_placeholder" type="Node2D" parent="World/house_c" unique_id=1413679173 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 160.0
-color = Color(0.8745098, 0.8901961, 0.9019608, 1)
-roof_color = Color(0.5568628, 0.43529412, 0.3529412, 1)
+color = Color(0.6235, 0.8471, 0.8118, 1)
+roof_color = Color(0.7882, 0.3137, 0.1843, 1)
 
 [node name="house_d" type="Node2D" parent="World" unique_id=584729680]
 script = ExtResource("3_f1nma")
@@ -71,7 +72,8 @@ screen_height = 200.0
 [node name="house_d_placeholder" type="Node2D" parent="World/house_d" unique_id=2131786237 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 160.0
-color = Color(0.9098039, 0.8509804, 0.65882355, 1)
+color = Color(0.9686, 0.8902, 0.6902, 1)
+roof_color = Color(0.8314, 0.3412, 0.1843, 1)
 
 [node name="house_e" type="Node2D" parent="World" unique_id=1721489451]
 script = ExtResource("3_f1nma")
@@ -83,8 +85,8 @@ screen_height = 200.0
 [node name="house_e_placeholder" type="Node2D" parent="World/house_e" unique_id=789239919 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 160.0
-color = Color(0.9490196, 0.8627451, 0.78431374, 1)
-roof_color = Color(0.6039216, 0.41568628, 0.32156864, 1)
+color = Color(0.9569, 0.7137, 0.7608, 1)
+roof_color = Color(0.6588, 0.2706, 0.1843, 1)
 
 [node name="house_f" type="Node2D" parent="World" unique_id=1999499309]
 script = ExtResource("3_f1nma")
@@ -96,7 +98,8 @@ screen_height = 160.0
 [node name="house_f_placeholder" type="Node2D" parent="World/house_f" unique_id=1792310287 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 120.0
-color = Color(0.9019608, 0.7254902, 0.6117647, 1)
+color = Color(0.9843, 0.8275, 0.5529, 1)
+roof_color = Color(0.7882, 0.3137, 0.1843, 1)
 
 [node name="house_g" type="Node2D" parent="World" unique_id=1836836689]
 script = ExtResource("3_f1nma")
@@ -108,8 +111,8 @@ screen_height = 160.0
 [node name="house_g_placeholder" type="Node2D" parent="World/house_g" unique_id=304305236 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 120.0
-color = Color(0.8509804, 0.8862745, 0.8156863, 1)
-roof_color = Color(0.5411765, 0.3529412, 0.26666668, 1)
+color = Color(0.7255, 0.8510, 0.9490, 1)
+roof_color = Color(0.7216, 0.2706, 0.1804, 1)
 
 [node name="postcard_shop" type="Node2D" parent="World" unique_id=1415729753]
 script = ExtResource("3_f1nma")
@@ -121,8 +124,8 @@ screen_height = 160.0
 [node name="postcard_shop_placeholder" type="Node2D" parent="World/postcard_shop" unique_id=1379818554 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 120.0
-color = Color(0.7882353, 0.8745098, 0.9098039, 1)
-roof_color = Color(0.23921569, 0.49411765, 0.6509804, 1)
+color = Color(0.3529, 0.6627, 0.9020, 1)
+roof_color = Color(0.1843, 0.4275, 0.7098, 1)
 
 [node name="tunel_station" type="Node2D" parent="World" unique_id=1888568377]
 script = ExtResource("3_f1nma")
@@ -134,8 +137,8 @@ screen_height = 120.0
 [node name="tunel_station_placeholder" type="Node2D" parent="World/tunel_station" unique_id=209230068 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
 height = 80.0
-color = Color(0.8509804, 0.8117647, 0.7529412, 1)
-roof_color = Color(0.41960785, 0.3529412, 0.3137255, 1)
+color = Color(0.9137, 0.8235, 0.6902, 1)
+roof_color = Color(0.5412, 0.3529, 0.2667, 1)
 
 [node name="GalataTower" type="Node2D" parent="World" unique_id=357939536]
 script = ExtResource("5_3trdi")
@@ -190,6 +193,22 @@ kind = 3
 height = 0.0
 color = Color(0.95686275, 0.92156863, 0.8784314, 1)
 roof_color = Color(0, 0, 0, 1)
+
+[node name="CheesecakeCafe" type="Node2D" parent="World" unique_id=1771234502]
+script = ExtResource("8_4h87j")
+activity_id = "galata_cheesecake"
+activity_scene = "res://scenes/city/activities/cheesecake_pouring/cheesecake_pouring.tscn"
+cell = Vector2i(4, 7)
+tappable = true
+hint_text = "San Sebastian"
+tap_offset = Vector2(0, -50)
+
+[node name="cake_stall_placeholder" type="Node2D" parent="World/CheesecakeCafe" unique_id=1771234503 groups=["placeholder"]]
+script = ExtResource("4_qcm5y")
+kind = 10
+height = 0.0
+color = Color(0.9686, 0.7765, 0.8157, 1)
+roof_color = Color(0.8784, 0.4392, 0.5490, 1)
 
 [node name="TeaTable2" type="Node2D" parent="World" unique_id=707759171]
 script = ExtResource("3_f1nma")
