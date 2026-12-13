@@ -1,6 +1,17 @@
 # Story thread: Deniz's list
 
-**Status:** draft for review (revision 2). Nothing here is built yet.
+**Status:** draft for review (revision 3). The cheesecake café in Galata is built;
+the rest isn't yet.
+
+**What changed in revision 3**
+
+- Simit moves from Galata to **Eminönü**, the second district we build, next to
+  Yeni Mosque. Hasan amca and Susam go with it.
+- Galata gets a new local character: a **tower guide** who tells the tower's two
+  legends. This is the next thing we build, before Eminönü.
+- Galata's treat is now the **San Sebastian cheesecake** café.
+- **Galata Bridge** is a walk of its own, in first person like the jet bridge,
+  with the fishermen, the view and balık ekmek.
 
 ## The problem
 
@@ -58,19 +69,21 @@ have to finish them all.
 
 | # | Item, in Deniz's words | Where | Real tip it carries |
 |---|---|---|---|
-| 1 | "find Hasan amca's simit cart by Galata Tower. say hi from me. and pet his cat" | Galata Tower square | How you address an older man; how to eat simit; street cats |
-| 2 | "watch the sun go down from the top of the tower" | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
-| 3 | "go see the Blue Mosque. shoes off, look up" | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
-| 4 | "drink tea at the bottom of the hill, where the boats are" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
-| 5 | "send me a postcard before you fly" | Your gate | None. This is where the day comes together |
+| 1 | "watch the sun go down from the top of the tower. ask the guide about the guy who flew 🪽" | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
+| 2 | "walk across Galata Bridge. say hi to the fishermen and eat a balık ekmek" | Galata Bridge | Fish sandwich at the Eminönü end; mind the fishing lines; pickle juice (*turşu suyu*) on the side |
+| 3 | "find Hasan amca's simit cart by Yeni Mosque. say hi from me. and pet his cat" | Eminönü | How you address an older man; how to eat simit; street cats |
+| 4 | "go see the Blue Mosque. shoes off, look up" | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
+| 5 | "drink tea at the bottom of the hill, where the boats are" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
+| 6 | "send me a postcard before you fly" | Your gate | None. This is where the day comes together |
 
-Items 1, 2 and 5 are covered by the vertical slice (Galata, plus the gate screen).
-The others go live as their levels are built, and later levels (bazaars, ferry,
-Balat, Kadıköy) become new items the same way.
+The order follows the walk: Galata, down to the water, across the bridge, into
+Eminönü. Items 1 and 6 are covered by the vertical slice (Galata, plus the gate
+screen), items 2 and 3 come next, and the others go live as their levels are
+built. Later levels (bazaars, ferry, Balat, Kadıköy) become new items the same way.
 
 **Rules for the list**
 
-- **Item 5 always comes last, and it happens at the gate.** When the layover clock
+- **Item 6 always comes last, and it happens at the gate.** When the layover clock
   says it's time to head back, the screen doesn't just say "go to your gate". It
   says "write Deniz's postcard at your gate". The reminder that keeps people from
   missing their flight becomes the ending of the story (pillar 1).
@@ -93,18 +106,24 @@ Balat, Kadıköy) become new items the same way.
 
 **Sample messages**
 
-Item 1, the simit cart at Galata:
+Item 1, sunset from Galata:
+> **Deniz:** ok I'm jealous. the water on the left is the Golden Horn, the wide one is the Bosphorus. see the domes across the water? that's where you're going next
+
+After the guide's couples legend (see "Galata's local character"):
+> **Deniz:** they say if you climb it with someone you stay together forever. I climbed it alone so 🙃 your turn
+
+Item 2, Galata Bridge:
+> **Deniz:** the fishermen are there every single day, rain or not. don't walk right behind them when they cast 🎣 and get the balık ekmek at the end, with lemon. trust me
+
+Item 3, the simit cart in Eminönü:
 > **Hasan amca:** Deniz sent you? The little one who used to steal sesame seeds off my tray! Tell her I said hi.
 > **Deniz:** HE REMEMBERS ME 😭 *amca* means uncle. it's how you talk to any older man here, he'll love that you used it
 > **Deniz:** tear the simit, don't bite it like a bagel. afiyet olsun 🥯 (= enjoy your meal)
 
-Item 2, sunset from Galata:
-> **Deniz:** ok I'm jealous. the water on the left is the Golden Horn, the wide one is the Bosphorus. see the domes across the water? that's where you're going next
-
-Item 3, the Blue Mosque:
+Item 4, the Blue Mosque:
 > **Deniz:** shoulders and knees covered, they lend you a scarf at the door if you need one. and check the prayer times, they close to visitors for a bit around each one. worth the wait
 
-Item 4, tea in Karaköy:
+Item 5, tea in Karaköy:
 > **Deniz:** two glasses minimum, that's the law. if it's too strong just say *açık*, it means light. nobody will judge you (they will a little)
 
 An item that doesn't fit your time:
@@ -116,12 +135,61 @@ Time to head back:
 The postcard reply (the ending):
 > **Deniz:** got it. I'm putting it on my fridge. you're basically an Istanbulite now 🧡
 
-## The simit moment (Galata only)
+## Galata's local character: the tower guide
 
-**Now:** walking next to the cart in the Galata spike shows a "+1 Simit stamp
-collected" toast. There's no person and no reason to be there.
+**Next to build, before Eminönü.** With Hasan amca moving to Eminönü, Galata needs
+someone who belongs to the tower. That's the **tower guide** (name to be decided),
+an older local who has worked at the tower for years and loves its stories.
 
-**With the thread:** simit belongs to Galata and nowhere else, so it stays special.
+- The guide stands by the tower door. Talking to them is how you hear the tower's
+  two legends. Both are told **as legends**, never as facts.
+- **Hezârfen Ahmed Çelebi.** The guide tells how, in the 17th century, Hezârfen is
+  said to have flown from the tower across the Bosphorus to Üsküdar on wings he
+  made himself. The story comes from the traveller Evliya Çelebi, and historians
+  doubt it really happened, which the guide admits with a wink.
+  - **Optional moment at the top:** from the balcony, fold and throw a paper glider
+    and see how far it gets towards Üsküdar. It's short, can't fail, and shows off
+    the view. The best throw is kept as a postcard photo.
+- **The couples legend.** The guide adds that couples who climb the tower together
+  are said to stay together forever. Deniz reacts by text (see "Deniz's voice"),
+  which tells you a bit about her. If we later switch to a more sentimental story,
+  this legend can become a key moment.
+- The guide also carries the tower's real tips (go an hour before sunset, expect a
+  queue), so they come from a person rather than an info card.
+
+## Galata's treat: San Sebastian cheesecake (built)
+
+A small café on the street left of the square serves San Sebastian cheesecake,
+which has become a favourite in Istanbul. You get one slice and pour warm chocolate
+over it from a blue jug, like the cafés do at the table. It's a side activity, not
+a list item, and it can't go wrong: a drizzle, a perfect coat and a chocolate flood
+each get a friendly line.
+
+## Galata Bridge: a first-person walk
+
+Galata and Eminönü are joined by the bridge, and crossing it is its own moment. Like
+the jet bridge in the airport, the walk switches to **first person**, so you feel
+like you're really on the bridge.
+
+- **What you see:** the ornate railing in front of you, fishermen in a long row
+  with their rods over the water and buckets at their feet, ferries crossing, and
+  Yeni Mosque and Süleymaniye on the skyline ahead, in low golden light.
+- **Fish places:**
+  - Fishermen you can stop by. One shows you their bucket and says a line.
+  - The fish restaurants on the lower level, under the road.
+  - A **balık ekmek** (fish sandwich) stall at the Eminönü end, with lemon, salt
+    and pickle juice (*turşu suyu*).
+- Walking is simple: hold to walk forward, tap things on the way to stop for them.
+  The walk is short (well under a minute without stops), and the layover clock
+  keeps running like everywhere else (pillar 1).
+
+## The simit moment (Eminönü)
+
+**Now:** in the Galata build, a placeholder simit seller stands in the square.
+
+**With the thread:** simit belongs to Eminönü, by Yeni Mosque and the ferry piers,
+so each district has its own treat (cheesecake in Galata, simit in Eminönü). The
+placeholder seller moves there when Eminönü is built.
 
 - The cart gets a seller, **Hasan amca**, who knew Deniz as a kid. Walking up to him
   plays one short line (above) instead of the toast. This is the first time the
@@ -144,21 +212,20 @@ collected" toast. There's no person and no reason to be there.
 ## The cat: Susam
 
 **Now:** the Galata spike has three cats that wander around and sit. They look
-lovely but they aren't part of anything.
+lovely but they aren't part of anything. The Galata cats stay as they are.
 
 **With the thread:**
 
-- One of the three becomes **Susam** ("sesame"), Hasan amca's cat. She's named
-  after the seeds she waits for under the cart.
+- **Susam** ("sesame") is Hasan amca's cat, so she lives in Eminönü with him.
+  She's named after the seeds she waits for under the cart.
 - **Susam shows you the way without an arrow.** Once you've said hi to Hasan amca,
-  Susam walks ahead of you to the tower and sits by the door. The other two cats
-  keep wandering like they do now.
+  Susam walks ahead of you to Yeni Mosque's courtyard and sits by the steps.
 - **Tapping her is optional.** She blinks slowly and Deniz sends one tip: "street
   cats here belong to the whole street. neighbours feed them. let her come to you".
   That's true and useful in real life too (pillar 4).
 - **She's in the postcard if you want.** If you took a photo with her, it's one of
   the postcard images you can pick (pillar 5).
-- She stays in Galata. She's a reason to come back, not a pet you have to look after.
+- She stays in Eminönü. She's a reason to come back, not a pet you have to look after.
 
 **Art rules for Susam** (so she's easy to see but never bigger than the player):
 
@@ -179,8 +246,11 @@ lovely but they aren't part of anything.
   replies. The first message is sent by the boarding pass scan, after the time check.
 - `data/dialogue/deniz.json` for every Deniz line, so the copy can change without
   touching code. `data/quests/deniz_list.json` for the items and how long each takes.
-- In Galata: Hasan amca at the cart, the simit-making side quest, Susam's walk to the
-  tower, and the list tick instead of the simit toast.
+- **Build order:**
+  1. In Galata: the tower guide and the two legends, with the paper glider.
+  2. Galata Bridge: the first-person walk with the fishermen and balık ekmek.
+  3. Eminönü: Yeni Mosque, Hasan amca at the cart, the simit-making side quest,
+     Susam's walk, and the list tick instead of the simit toast.
 - The gate screen becomes the postcard screen for players who have the list.
 
 ## Open questions for Bae
@@ -192,3 +262,7 @@ lovely but they aren't part of anything.
    back, alongside the Istanbul home.
 3. **Players who can't leave.** For now they don't hear from Deniz at all. Should she
    come into the cozy story mode later, or should that mode get its own thread?
+4. **The tower guide's name**, and whether they're a man or a woman.
+5. **Susam's walk.** In Eminönü she leads you to Yeni Mosque's courtyard. Is that
+   the right place, or should she lead you somewhere else (the ferry pier, the
+   Spice Bazaar)?
