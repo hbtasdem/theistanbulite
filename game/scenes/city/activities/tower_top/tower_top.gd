@@ -22,19 +22,20 @@ const CARD := Color("fff8e8")
 const INK := Color("2b2238")
 
 const FLIGHT_SECONDS := 3.6       # from your hand to the splash
-const MAIDEN_AT := 0.28           # where the Maiden's Tower is, round the balcony
-const THROW_FROM := 0.27          # you can throw when facing about here...
+const MAIDEN_AT := 0.35           # where the Maiden's Tower is, round the balcony
+const THROW_FROM := 0.34          # you can throw when facing about here...
 const THROW_RANGE := 0.06         # ...give or take this much
 
 # What you see in each direction, going round: [where (0..1 round the
 # balcony), name]. 0 is north.
 const PLACES := [
-	[0.0, "Beyoğlu"], [0.25, "Üsküdar"], [0.46, "Sultanahmet"],
-	[0.62, "Eminönü"], [0.73, "Süleymaniye"],
+	[0.0, "Beyoğlu"], [0.18, "Beyoğlu"], [0.32, "Üsküdar"], [0.46, "Sultanahmet"],
+	[0.59, "Eminönü"], [0.67, "Süleymaniye"], [0.82, "Beyoğlu"],
 ]
-# Between these two directions you look over Beyoğlu's roofs, not water.
-const ROOFS_FROM := 0.86
-const ROOFS_TO := 0.1
+# Half the circle (from the Golden Horn in the west, round through the north,
+# to the Bosphorus in the east) looks over Beyoğlu's roofs, not water.
+const ROOFS_FROM := 0.76
+const ROOFS_TO := 0.24
 
 var _view: ViewFromTheTop
 var _hint: Label
@@ -210,11 +211,13 @@ func _button(text: String, on_press: Callable) -> Button:
 # ---------------------------------------------------------------------------
 # The view from the balcony on a clear day (placeholder drawing). It's one
 # long picture that goes all the way round (PANORAMA view-widths long), and
-# the part you're facing is shown. Going round from north:
+# the part you're facing is shown. Half of it is water and the old city:
 #
-#   Beyoğlu's roofs - the Bosphorus and Üsküdar, with the Maiden's Tower -
-#   Topkapı, Hagia Sophia and the Blue Mosque - the Galata Bridge to
-#   Eminönü and Yeni Mosque - Süleymaniye above the Golden Horn - Beyoğlu
+#   the Bosphorus and Üsküdar, with the Maiden's Tower - Topkapı, Hagia
+#   Sophia and the Blue Mosque - the Galata Bridge to Eminönü and Yeni
+#   Mosque - Süleymaniye - the Haliç Bridge over the Golden Horn
+#
+# and the other half is Beyoğlu's roofs, on our side of the water.
 #
 # Karaköy's rooftops and the balcony railing are in front of it all.
 #
@@ -432,9 +435,9 @@ class ViewFromTheTop extends Control:
 
 		# East: Üsküdar on the Asian side, hazy hills dotted with houses, and
 		# the Maiden's Tower on its little island.
-		_draw_hills(wide * 0.1, wide * 0.38, horizon, 14.0, ASIA, rng, 50)
-		_draw_mosque(Vector2(wide * 0.24, horizon - 2), 0.8, 2, ASIA.darkened(0.25), ASIA.darkened(0.25))
-		_draw_label(font, "Üsküdar", Vector2(wide * 0.24, horizon - 52))
+		_draw_hills(wide * 0.2, wide * 0.42, horizon, 14.0, ASIA, rng, 50)
+		_draw_mosque(Vector2(wide * 0.32, horizon - 2), 0.8, 2, ASIA.darkened(0.25), ASIA.darkened(0.25))
+		_draw_label(font, "Üsküdar", Vector2(wide * 0.32, horizon - 52))
 		var maiden := Vector2(wide * activity.MAIDEN_AT, horizon + 26)
 		draw_colored_polygon(Iso.ellipse(maiden, 16, 4), Color("d8c7ae"))
 		draw_rect(Rect2(maiden.x - 10, maiden.y - 10, 20, 10), Color("f4efe4"))
@@ -443,37 +446,41 @@ class ViewFromTheTop extends Control:
 			Vector2(maiden.x + 6, maiden.y - 28), Vector2(maiden.x, maiden.y - 40)]), Color("7a8ea3"))
 
 		# South to west: the old city, a little nearer, across the water.
-		var old_city := PackedVector2Array([Vector2(wide * 0.38, horizon + 40)])
+		var old_city := PackedVector2Array([Vector2(wide * 0.4, horizon + 40)])
 		for k in 13:
-			var x := lerpf(wide * 0.39, wide * 0.8, k / 12.0)
+			var x := lerpf(wide * 0.41, wide * 0.7, k / 12.0)
 			old_city.append(Vector2(x, horizon - 12.0 - 10.0 * sin(k * 0.9)))
-		old_city.append(Vector2(wide * 0.81, horizon + 40))
+		old_city.append(Vector2(wide * 0.71, horizon + 40))
 		draw_colored_polygon(old_city, OLD_CITY)
 		# Topkapı Palace among its trees, on the point.
 		for k in 6:
-			draw_circle(Vector2(wide * 0.4 + k * 14, horizon - 6 - (k % 2) * 4), 9, OLD_CITY.darkened(0.25))
-		draw_rect(Rect2(wide * 0.405, horizon - 14, 60, 12), Color("f4efe4"))
-		draw_rect(Rect2(wide * 0.405 + 40, horizon - 26, 6, 12), Color("f4efe4"))
-		_draw_mosque(Vector2(wide * 0.45, horizon - 4), 1.2, 4, HAGIA_SOPHIA, HAGIA_SOPHIA.darkened(0.15))
+			draw_circle(Vector2(wide * 0.415 + k * 14, horizon - 6 - (k % 2) * 4), 9, OLD_CITY.darkened(0.25))
+		draw_rect(Rect2(wide * 0.42, horizon - 14, 60, 12), Color("f4efe4"))
+		draw_rect(Rect2(wide * 0.42 + 40, horizon - 26, 6, 12), Color("f4efe4"))
+		_draw_mosque(Vector2(wide * 0.46, horizon - 4), 1.2, 4, HAGIA_SOPHIA, HAGIA_SOPHIA.darkened(0.15))
 		_draw_mosque(Vector2(wide * 0.5, horizon - 8), 1.2, 6, BLUE_MOSQUE, DOME)
-		_draw_label(font, "Sultanahmet", Vector2(wide * 0.475, horizon + 32))
+		_draw_label(font, "Sultanahmet", Vector2(wide * 0.48, horizon + 32))
 		# Süleymaniye, big on its hill above the Golden Horn.
-		_draw_mosque(Vector2(wide * 0.73, horizon - 14), 1.4, 4, BLUE_MOSQUE, DOME)
-		_draw_label(font, "Süleymaniye", Vector2(wide * 0.73, horizon - 84))
+		_draw_mosque(Vector2(wide * 0.645, horizon - 14), 1.4, 4, BLUE_MOSQUE, DOME)
+		_draw_label(font, "Süleymaniye", Vector2(wide * 0.645, horizon - 84))
 		# Eminönü: Yeni Mosque by the water, and the Galata Bridge leading to
 		# it from Karaköy, right below you.
-		_draw_mosque(Vector2(wide * 0.62, horizon + 14), 1.1, 2, BLUE_MOSQUE, DOME)
-		_draw_label(font, "Eminönü", Vector2(wide * 0.62, horizon - 50))
-		_draw_bridge(Vector2(wide * 0.6, h * 0.86), Vector2(wide * 0.625, horizon + 30))
-		# Further west, the Golden Horn runs inland between low hills.
-		_draw_hills(wide * 0.8, wide * 0.87, horizon, 6.0, ASIA, rng, 10)
+		_draw_mosque(Vector2(wide * 0.595, horizon + 14), 1.1, 2, BLUE_MOSQUE, DOME)
+		_draw_label(font, "Eminönü", Vector2(wide * 0.595, horizon - 50))
+		_draw_bridge(Vector2(wide * 0.575, h * 0.86), Vector2(wide * 0.6, horizon + 30))
+		_draw_label(font, "Galata Bridge", Vector2(wide * 0.555, h * 0.62))
+		# Further up the Golden Horn: the Haliç Bridge, with its white towers,
+		# and the water running inland between low hills.
+		_draw_halic_bridge(wide * 0.665, wide * 0.71, horizon + 20)
+		_draw_label(font, "Haliç Bridge", Vector2(wide * 0.69, horizon + 52))
+		_draw_hills(wide * 0.7, wide * 0.78, horizon, 6.0, ASIA, rng, 10)
 
-		# North: Beyoğlu's roofs, all the way to the horizon (no water here).
+		# North: Beyoğlu, on our side of the water, all the way to the horizon.
 		_draw_beyoglu(wide, horizon, rng)
 		_draw_label(font, "Beyoğlu", Vector2(wide * 1.0, horizon - 40))
 
 		# Ferries crossing, with white wakes, and a few seagulls.
-		for ferry in [Vector3(0.18, 0.12, 1.0), Vector3(0.33, 0.3, -1.0), Vector3(0.56, 0.22, 1.0), Vector3(0.68, 0.34, -1.0)]:
+		for ferry in [Vector3(0.28, 0.12, 1.0), Vector3(0.4, 0.3, -1.0), Vector3(0.53, 0.22, 1.0), Vector3(0.66, 0.34, -1.0)]:
 			var f := Vector2(wide * ferry.x, horizon + h * ferry.y * 0.5)
 			var k: float = 1.0 + ferry.y * 2.0   # nearer ferries look bigger
 			var back: float = -ferry.z           # the wake trails behind
@@ -513,25 +520,83 @@ class ViewFromTheTop extends Control:
 			var hx := rng.randf_range(x0 + 6, x1 - 6)
 			draw_rect(Rect2(hx, horizon - rng.randf_range(2, rise), 5, 4), FAR_HOUSES[k % FAR_HOUSES.size()])
 
-	# Beyoğlu, to the north: rows of colourful houses, smaller towards the
-	# horizon. It covers the water from ROOFS_FROM round to ROOFS_TO.
-	func _draw_beyoglu(wide: float, horizon: float, rng: RandomNumberGenerator) -> void:
+	# The top edge of Beyoğlu's hill at panorama x: up near the horizon in
+	# the middle, sloping down to the water at both ends (the shore).
+	func _beyoglu_top(x: float, wide: float, horizon: float) -> float:
 		var x0: float = wide * activity.ROOFS_FROM
 		var x1: float = wide * (1.0 + activity.ROOFS_TO)
-		draw_rect(Rect2(x0, horizon - 20, x1 - x0, size.y - horizon + 20), Color("e9d6bd"))
+		var slope := wide * 0.08
+		var inland := clampf(minf(x - x0, x1 - x) / slope, 0.0, 1.0)
+		# (A gentle curve: the shore runs diagonally down to the bottom.)
+		return lerpf(_railing_top(), horizon - 20, sqrt(inland))
+
+	# Beyoğlu, to the north: buildings on the hill, smaller towards the
+	# horizon. Not a solid wall: the buildings vary in size, colour and
+	# roof, with streets in between and trees here and there. It covers the
+	# water from ROOFS_FROM round to ROOFS_TO (half the circle).
+	func _draw_beyoglu(wide: float, horizon: float, rng: RandomNumberGenerator) -> void:
+		const WALLS: Array[Color] = [Color("efe6d8"), Color("d9cfc0"), Color("f2c7a0"), Color("e8a28a"),
+			Color("c9d3dc"), Color("f6c86b"), Color("b9d9f2"), Color("f4b6c2"), Color("e3d5b8"), Color("cfc6bb")]
+		const TREE := Color("8fb98a")
+		var x0: float = wide * activity.ROOFS_FROM
+		var x1: float = wide * (1.0 + activity.ROOFS_TO)
+		# The hill, sloping down to the shore at both ends.
+		var hill := PackedVector2Array([Vector2(x0, size.y)])
+		for k in 41:
+			var x := lerpf(x0, x1, k / 40.0)
+			hill.append(Vector2(x, _beyoglu_top(x, wide, horizon)))
+		hill.append(Vector2(x1, size.y))
+		draw_colored_polygon(hill, Color("e9dcc8"))
 		rng.seed = 21
-		for row in 10:
-			var t := row / 9.0
-			var y := lerpf(horizon - 4, _railing_top() - 70, pow(t, 1.4))
-			var bw := lerpf(10, 60, t)
-			var bh := lerpf(12, 80, t)
-			var x := x0 + rng.randf() * bw
+		for row in 6:
+			var t := row / 5.0
+			var y := lerpf(horizon - 4, _railing_top() - 70, pow(t, 1.3))
+			var scale := lerpf(0.3, 1.0, t)           # far rows are smaller
+			var x := x0 + rng.randf() * 60.0 * scale
 			while x < x1:
-				var wall := HOUSES[rng.randi() % HOUSES.size()]
+				var kind := rng.randf()
+				var bw := rng.randf_range(30, 70) * scale
+				if y < _beyoglu_top(x, wide, horizon) + 8.0:
+					x += bw   # past the shore: no buildings in the water
+					continue
+				if kind < 0.25:
+					x += rng.randf_range(30, 70) * scale   # a street, or an open space
+					continue
+				if kind < 0.42:
+					# A few trees.
+					for k in 3:
+						draw_circle(Vector2(x + k * 13 * scale, y - 10 * scale - (k % 2) * 6 * scale), 12 * scale, TREE)
+					x += 46 * scale
+					continue
+				var bh := rng.randf_range(30, 100) * scale
+				var wall := WALLS[rng.randi() % WALLS.size()]
 				draw_rect(Rect2(x, y - bh, bw, bh), wall)
-				draw_colored_polygon(PackedVector2Array([Vector2(x - 1, y - bh), Vector2(x + bw / 2.0, y - bh - bh * 0.3),
-					Vector2(x + bw + 1, y - bh)]), ROOF)
-				x += bw + rng.randf_range(1, 4)
+				if kind < 0.75:
+					# An old house with a tiled roof.
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 2, y - bh), Vector2(x + bw / 2.0, y - bh - 14 * scale),
+						Vector2(x + bw + 2, y - bh)]), ROOF.lerp(Color("b5452f"), rng.randf()))
+				else:
+					# A flat-roofed apartment, with a water tank on top.
+					draw_rect(Rect2(x - 1, y - bh - 3 * scale, bw + 2, 3 * scale), wall.darkened(0.2))
+					draw_rect(Rect2(x + bw * 0.6, y - bh - 9 * scale, 8 * scale, 6 * scale), Color("8a8f99"))
+				# Windows, on the nearer, bigger buildings.
+				if scale > 0.5:
+					for wy in range(int(10 * scale), int(bh - 8 * scale), int(22 * scale)):
+						for wx in range(int(6 * scale), int(bw - 8 * scale), int(16 * scale)):
+							draw_rect(Rect2(x + wx, y - bh + wy, 6 * scale, 9 * scale), Color("5a6f8a"))
+				x += bw + rng.randf_range(8, 30) * scale
+
+	# The Haliç (Golden Horn) Metro Bridge, seen from the side, far away: a
+	# long low deck with two white towers and fans of cables.
+	func _draw_halic_bridge(x0: float, x1: float, y: float) -> void:
+		draw_rect(Rect2(x0, y - 3, x1 - x0, 4), Color("e8e8ea"))
+		for f in [0.35, 0.65]:
+			var top := Vector2(lerpf(x0, x1, f), y - 46)
+			draw_line(Vector2(top.x, y), top, Color("f4f4f6"), 3.0)
+			for k in 5:
+				var reach := (k + 1) * (x1 - x0) * 0.06
+				draw_line(top + Vector2(0, 4), Vector2(top.x - reach, y - 2), Color("dcdde2"), 1.0)
+				draw_line(top + Vector2(0, 4), Vector2(top.x + reach, y - 2), Color("dcdde2"), 1.0)
 
 	# The Galata Bridge, from near (below you) to far (at Eminönü), with a
 	# row of fishermen along it.
