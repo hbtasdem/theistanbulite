@@ -10,7 +10,7 @@
 #   Süleymaniye.
 #
 #   Facing Üsküdar, swipe up to throw a paper glider at the Maiden's Tower.
-#   It glides off gently, swaying a little and leaving a dashed trail in
+#   It glides up first, then slowly glides down, leaving a dashed trail in
 #   the sky. A strong, quick swipe lands it right by the Maiden's Tower; a
 #   gentle one splashes down before it.
 #
@@ -21,7 +21,7 @@ extends MiniActivity
 const CARD := Color("fff8e8")
 const INK := Color("2b2238")
 
-const FLIGHT_SECONDS := 3.2       # from your hand to the splash
+const FLIGHT_SECONDS := 3.6       # from your hand to the splash
 const MAIDEN_AT := 0.28           # where the Maiden's Tower is, round the balcony
 const THROW_FROM := 0.27          # you can throw when facing about here...
 const THROW_RANGE := 0.06         # ...give or take this much
@@ -220,9 +220,9 @@ func _button(text: String, on_press: Callable) -> Button:
 #
 # The glider is drawn pointing up and away from you, so you see its whole
 # body: two white wings with dusty-pink folds and the keel in the middle.
-# In your hand it's big. Thrown, it rises a little, then glides gently down
-# to the water by the Maiden's Tower, swaying as it turns and getting
-# smaller all the way. Its dashed trail stays in the sky and fades after
+# In your hand it's big. Thrown, it glides up into the sky, then slowly
+# glides down to the water by the Maiden's Tower, getting smaller all the
+# way. Its dashed trail stays in the sky and fades after
 # the splash.
 # ---------------------------------------------------------------------------
 class ViewFromTheTop extends Control:
@@ -248,6 +248,7 @@ class ViewFromTheTop extends Control:
 	const PAPER := Color("ffffff")
 	const FOLD := Color("d9b3ae")        # the dusty pink of the folds
 	const OUTLINE := Color("2b2238")
+	const RISE := 0.35                   # the part of the flight spent going up
 	const WING_SPAN := 0.38              # half its wingspan in your hand, as a part of the view's width
 	const NOSE_HEIGHT := 0.46            # how tall it is in your hand, as a part of the view's height
 	const TRAIL_FADE := 2.5              # seconds the trail takes to fade after the splash
@@ -314,8 +315,9 @@ class ViewFromTheTop extends Control:
 		return Vector2(size.x / 2.0 + wrapf(p.x / wide - activity.facing, -0.5, 0.5) * wide, p.y)
 
 	# Where the glider's tail is, at `u` (0 = in your hand, 1 = splash), in
-	# panorama coordinates: from your hand to where it lands, rising a little
-	# first and curving gently to the side.
+	# panorama coordinates. It glides UP first, to a high point above where
+	# it will land, then slowly glides DOWN to the water. It hardly moves
+	# sideways: nearly straight from your hand towards the Maiden's Tower.
 	func _flight_point(u: float) -> Vector2:
 		var wide := _panorama_width()
 		var horizon := _horizon()
@@ -324,19 +326,30 @@ class ViewFromTheTop extends Control:
 		var c: float = activity.closeness
 		# Shorter throws land nearer you (lower down), short of the tower.
 		var end: Vector2 = Vector2(lerpf(start.x, tower.x, 0.4 + 0.6 * c), lerpf(horizon + 160, tower.y, c))
-		var eased := 1.0 - pow(1.0 - u, 1.6)            # quick at first, gentle at the end
-		var p := start.lerp(end, eased)
-		p.y -= sin(u * PI) * 70.0 * (1.0 - u)           # a little lift after the throw
-		p.x += sin(u * TAU) * 40.0 * (1.0 - u)          # a soft S-curve as it turns
-		return p
+		# (Drifting just a little to the side over the top, so the way up and
+		# the way down don't draw over each other: the trail is a slim arc.)
+		var x := lerpf(start.x, end.x, u) + sin(u * PI) * 25.0
+		# The high point: up in the sky above the landing spot, reached at RISE.
+		var peak_y := end.y - 130.0 * (0.6 + 0.4 * c)
+		var y := 0.0
+		if u < RISE:
+			# Up: quick off your hand, slowing as it reaches the top.
+			var t := u / RISE
+			y = lerpf(start.y, peak_y, 1.0 - pow(1.0 - t, 2.0))
+		else:
+			# Down: easing over the top, then a long, slow glide to the water.
+			var t := (u - RISE) / (1.0 - RISE)
+			y = lerpf(peak_y, end.y, smoothstep(0.0, 1.0, t))
+		return Vector2(x, y)
 
 	# How big the glider is at `u`: 1 in your hand, very small far away.
 	func _glider_scale(u: float) -> float:
 		return pow(1.0 - u, 2.4) * 0.97 + 0.03
 
-	# How it's turned at `u`: it sways gently from side to side as it glides.
+	# How it's turned at `u`: a very slight rock as it goes over the top and
+	# glides down.
 	func _glider_turn(u: float) -> float:
-		return sin(u * TAU * 1.5) * 0.3 * (1.0 - u * 0.5)
+		return sin(u * TAU) * 0.1
 
 	func _draw() -> void:
 		var w := size.x
