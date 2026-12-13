@@ -523,8 +523,6 @@ class ViewFromTheTop extends Control:
 		_draw_label(font, "Sultanahmet", Vector2(wide * 0.47, horizon - 42))
 		_draw_label(font, "Eminönü", Vector2(wide * 0.595, horizon - 30))
 		_draw_label(font, "Süleymaniye", Vector2(wide * 0.645, horizon - 62))
-		_draw_label(font, "Galata Bridge", Vector2(wide * 0.585, horizon + _water_depth() * 0.75))
-		_draw_label(font, "Haliç Bridge", Vector2(wide * 0.69, horizon + _water_depth() * 0.8))
 		_draw_label(font, "Beyoğlu", Vector2(wide * 1.0, horizon - 60))
 
 	# One row of buildings on our side, seen from above: row 0 is far away
