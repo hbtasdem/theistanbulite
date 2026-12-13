@@ -148,7 +148,7 @@ loves its stories.
   made himself. The story comes from the traveller Evliya Çelebi, and historians
   doubt it really happened, which Gizem admits with a wink.
   - **Optional moment at the top:** tap the tower door ("Climb up") to go out on
-    the balcony at sunset. Swipe up to throw a paper glider and see how far it
+    the balcony, with the whole city around you. Swipe up to throw a paper glider and see how far it
     gets towards Üsküdar. It's short, can't fail, and shows off the view. Your
     best throw is saved; later it can become a postcard photo.
 - **The couples legend.** Gizem adds that couples who climb the tower together
