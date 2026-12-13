@@ -111,51 +111,136 @@ func _wall_window(at: Vector2, z: float, on_left_face: bool, o: Vector2) -> Pack
 		o + Iso.point(b.x, b.y, z + 6), o + Iso.point(a.x, a.y, z + 6)])
 
 
-# A round stone tower: a stout body as wide as its footprint, a row of
-# arched windows under a wide viewing gallery, and a cone-shaped cap.
-# (Galata Tower is chunky, not slim like a minaret: keep it wide.)
+# Galata Tower, from bottom to top (like the real one):
+#   - a tall, plain stone body, with only a few small arched windows near
+#     its top (no windows lower down)
+#   - a ledge, then the arcade: a ring of big arches, warmly lit inside
+#   - the viewing balcony with its railing
+#   - a short drum with small arched windows
+#   - a tall, steep cone with a little dormer window and a golden finial
+# `height` is the top of the drum; the cone sits above it.
+#
+# Seen from above, every level of the tower is an ellipse, so its front edge
+# curves down towards the middle. Windows and arches follow that curve
+# (_curve), so they look like they wrap around the tower.
 func _draw_tower() -> void:
 	var fp := _footprint()
 	var o: Vector2 = fp[4]
 	var base := o + Iso.point((fp[0] + fp[2]) / 2.0, (fp[1] + fp[3]) / 2.0)
-	var rx: float = (fp[2] - fp[0] + fp[3] - fp[1]) * Iso.HALF_W / 2.0 * 0.9   # nearly the footprint's width
+	var rx: float = (fp[2] - fp[0] + fp[3] - fp[1]) * Iso.HALF_W / 2.0 * 0.85
 	var ry := rx / 2.0
-	var top := base - Vector2(0, height)
+	var stone := color
 	var stone_dark := color.darkened(0.18)
+	var glow := Color("e9a95c")          # the lit arches, sunny side
+	var glow_dark := Color("b9783e")     # ...and shady side
+	# The height of each level's middle line, on screen.
+	var body_top := base.y - height * 0.68
+	var arcade_top := base.y - height * 0.86
+	var top := base.y - height
+
 	draw_colored_polygon(Iso.ellipse(base + Vector2(0, 6), rx + 14, ry + 7), Color(0, 0, 0, 0.15))
-	# The body: lighter on the left half, darker on the right (sun from the left).
-	draw_rect(Rect2(base.x - rx, top.y, rx, height), color)
-	draw_rect(Rect2(base.x, top.y, rx, height), stone_dark)
+	# The body, with a round bottom edge.
+	_tower_wall(base.x, base.y, body_top, rx, stone, stone_dark)
 	draw_colored_polygon(Iso.ellipse(base, rx, ry), stone_dark)
-	# Stone bands, and narrow windows climbing the front.
-	for z in [0.3, 0.6]:
-		draw_rect(Rect2(base.x - rx, base.y - height * z - 2, rx * 2.0, 4), color.darkened(0.3))
-	for z in [0.15, 0.45, 0.72]:
-		draw_rect(Rect2(base.x - rx * 0.35, base.y - height * z - 14, 7, 18), Color("5d4b3f"))
-		draw_rect(Rect2(base.x + rx * 0.3, base.y - height * z - 14, 7, 18), Color("4a3d35"))
-	# A row of arched windows just under the gallery.
-	for i in 6:
-		var wx := base.x - rx + rx * 2.0 * (i + 0.5) / 6.0 - 4.0
-		draw_rect(Rect2(wx, top.y + 16, 8, 18), Color("3f342e"))
-		draw_circle(Vector2(wx + 4, top.y + 16), 4, Color("3f342e"))
-	# The viewing gallery: a ring that sticks out, with railing posts.
-	var ring := top + Vector2(0, 6)
-	draw_colored_polygon(Iso.ellipse(ring + Vector2(0, 6), rx + 10, ry + 5), color.darkened(0.4))
-	draw_colored_polygon(Iso.ellipse(ring, rx + 10, ry + 5), color.lightened(0.12))
-	for i in 9:
-		var px := ring.x - rx - 6 + (rx * 2.0 + 12) * i / 8.0
-		draw_line(Vector2(px, ring.y - 10), Vector2(px, ring.y + 2), color.darkened(0.35), 2.0)
-	# The cap: a short top drum, then the cone.
-	var drum := 22.0
-	draw_rect(Rect2(base.x - rx * 0.85, top.y - drum, rx * 0.85, drum), color)
-	draw_rect(Rect2(base.x, top.y - drum, rx * 0.85, drum), stone_dark)
-	var cone_base := top - Vector2(0, drum)
-	var cone_top := cone_base - Vector2(0, rx * 1.5)
+	draw_colored_polygon(_half_ellipse(base, rx, ry), stone)
+	# A few faint stone courses, curving round the front.
+	for k in 4:
+		_curved_line(base.x, base.y - height * (0.14 + k * 0.13), rx, ry, stone_dark.darkened(0.08))
+	# Small arched windows, only near the top of the body.
+	for k in 4:
+		var dx := rx * ((k + 0.5) / 4.0 * 2.0 - 1.0) * 0.8
+		var y := body_top + 22.0 + _curve(dx, rx, ry)
+		_arched_window(Vector2(base.x + dx, y), 3.5, 9.0, glow if dx < 0.0 else glow_dark)
+	_tower_ledge(base.x, body_top, rx + 4, ry + 2, stone.lightened(0.1))
+
+	# The arcade: big lit arches between stone pillars.
+	_tower_wall(base.x, body_top, arcade_top, rx, stone, stone_dark)
+	var arches := 5
+	for k in arches:
+		var dx := rx * ((k + 0.5) / arches * 2.0 - 1.0) * 0.86
+		var c := _curve(dx, rx, ry)
+		var half := rx / arches * 0.55 * (0.55 + 0.45 * c / ry)   # narrower towards the sides
+		var arch_top := arcade_top + c + 10.0 + half
+		var arch_bottom := body_top + c - 2.0
+		var lit := glow if dx < 0.0 else glow_dark
+		draw_rect(Rect2(base.x + dx - half, arch_top, half * 2.0, arch_bottom - arch_top), lit)
+		draw_circle(Vector2(base.x + dx, arch_top), half, lit)
+
+	# The balcony: a wider ledge with a railing round its front.
+	_tower_ledge(base.x, arcade_top, rx + 9, ry + 4, stone.lightened(0.15))
+	for k in 13:
+		var dx := (rx + 7) * (k / 6.0 - 1.0)
+		var y := arcade_top + _curve(dx, rx + 9, ry + 4)
+		draw_line(Vector2(base.x + dx, y - 9), Vector2(base.x + dx, y + 1), INK, 1.5)
+	_curved_line(base.x, arcade_top - 9, rx + 7, ry + 3, INK, 2.0)
+
+	# The drum: a little narrower, with small arched windows.
+	var drum_rx := rx * 0.9
+	_tower_wall(base.x, arcade_top, top, drum_rx, stone, stone_dark)
+	for k in 5:
+		var dx := drum_rx * ((k + 0.5) / 5.0 * 2.0 - 1.0) * 0.8
+		var y := top + 18.0 + _curve(dx, drum_rx, ry * 0.9)
+		_arched_window(Vector2(base.x + dx, y), 3.0, 7.0, glow if dx < 0.0 else glow_dark)
+
+	# The cone: tall and steep, its eaves a little wider than the drum.
+	var eave := rx * 1.02
+	var tip := Vector2(base.x, top - rx * 2.2)
+	draw_colored_polygon(Iso.ellipse(Vector2(base.x, top + 2), eave, ry * 0.95), roof_color.darkened(0.3))
 	draw_colored_polygon(PackedVector2Array([
-		cone_base + Vector2(-rx * 0.95, 0), cone_top, cone_base + Vector2(rx * 0.95, 0)]), roof_color)
+		Vector2(base.x - eave, top), tip, Vector2(base.x, top + ry * 0.95)]), roof_color)
 	draw_colored_polygon(PackedVector2Array([
-		cone_top, cone_base + Vector2(rx * 0.95, 0), cone_base + Vector2(0, 6)]), roof_color.darkened(0.2))
-	draw_line(cone_top, cone_top - Vector2(0, 10), INK, 2.0)   # the finial
+		tip, Vector2(base.x + eave, top), Vector2(base.x, top + ry * 0.95)]), roof_color.darkened(0.2))
+	# A small dormer window on the cone.
+	var dormer := Vector2(base.x - rx * 0.22, top - rx * 0.55)
+	draw_colored_polygon(PackedVector2Array([
+		dormer + Vector2(-6, 10), dormer + Vector2(0, -5), dormer + Vector2(6, 10)]), stone)
+	draw_rect(Rect2(dormer.x - 2, dormer.y + 3, 4, 6), glow)
+	# The finial: a thin golden spike with a ball.
+	var gold := Color("d9a441")
+	draw_line(tip, tip - Vector2(0, 22), gold, 2.0)
+	draw_circle(tip - Vector2(0, 10), 3.5, gold)
+
+
+# How far below a level's middle line the tower's front edge is, `dx`
+# pixels left or right of the middle (0 at the very edges, ry in the middle).
+func _curve(dx: float, rx: float, ry: float) -> float:
+	return ry * sqrt(maxf(0.0, 1.0 - (dx / rx) * (dx / rx)))
+
+
+# A piece of round wall between two levels: light left, dark right.
+func _tower_wall(cx: float, y_bottom: float, y_top: float, rx: float, light: Color, dark: Color) -> void:
+	draw_rect(Rect2(cx - rx, y_top, rx, y_bottom - y_top), light)
+	draw_rect(Rect2(cx, y_top, rx, y_bottom - y_top), dark)
+
+
+# The left (sunny) half of an ellipse, to finish the light side's bottom.
+func _half_ellipse(center: Vector2, rx: float, ry: float) -> PackedVector2Array:
+	var points := PackedVector2Array([center])
+	for k in 13:
+		var a := PI / 2.0 + PI / 2.0 * k / 12.0
+		points.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+	return points
+
+
+# A line round the front of the tower at a level.
+func _curved_line(cx: float, y: float, rx: float, ry: float, c: Color, w := 1.0) -> void:
+	var points := PackedVector2Array()
+	for k in 17:
+		var dx := rx * (k / 8.0 - 1.0)
+		points.append(Vector2(cx + dx, y + _curve(dx, rx, ry)))
+	draw_polyline(points, c, w)
+
+
+# A ledge sticking out around the tower at a level.
+func _tower_ledge(cx: float, y: float, rx: float, ry: float, c: Color) -> void:
+	draw_colored_polygon(Iso.ellipse(Vector2(cx, y + 4), rx, ry), c.darkened(0.3))
+	draw_colored_polygon(Iso.ellipse(Vector2(cx, y), rx, ry), c)
+
+
+# A small window with a round top, centred at `at`.
+func _arched_window(at: Vector2, half_width: float, tall: float, c: Color) -> void:
+	draw_rect(Rect2(at.x - half_width, at.y - tall / 2.0, half_width * 2.0, tall), c)
+	draw_circle(Vector2(at.x, at.y - tall / 2.0), half_width, c)
 
 
 # A simit cart: a red box on wheels with a glass case full of simit rings.
