@@ -1,6 +1,6 @@
 # Story thread: Deniz's list
 
-**Status:** draft for review. Nothing here is built yet.
+**Status:** draft for review (revision 2). Nothing here is built yet.
 
 ## The problem
 
@@ -10,58 +10,72 @@ There is no reason to go from one spot to the next.
 
 ## The fix in one line
 
-Before you land, a friend who grew up in Istanbul texts you a list of things to do
-for them. The list is why you go to each place, and each item you finish gets a
-reply from them. The tips come from that friend, not from an info card.
+For players who have time to leave the airport, a friend who grew up in Istanbul
+texts a list of things to do for her. The list is why you go to each place, and
+each item you finish gets a reply from her. The tips come from that friend, not
+from an info card.
 
 ## Who sends the list: Deniz
 
-- **Deniz** grew up in Galata, in a flat above a bakery near the tower. They moved
-  abroad for work years ago and haven't been home for a long time.
-- They're the player's friend. It doesn't matter where the two of them met. A friend
-  works for any player, Turkish or not, and it matches where the game came from
-  (friends who aren't Turkish asking "what should I do on my IST layover?").
-- Deniz is gender-neutral (it's a common Turkish name for anyone), and the game
-  never uses a pronoun for them, so players can picture whoever they like.
+- **Deniz** grew up in Istanbul and knows the whole city, from Galata to
+  Sultanahmet and across the water to Kadıköy. She moved abroad for work years ago
+  and hasn't been home for a long time.
+- She's the player's friend. It doesn't matter where they met. A friend works for
+  any player, Turkish or not, and it matches where the game came from (friends who
+  aren't Turkish asking "what should I do on my IST layover?").
+- **She's the guide for the whole city, not one neighbourhood.** Every city level
+  (Galata Tower, the Blue Mosque, Hagia Sophia, the bazaars, the ferry, Kadıköy,
+  Balat) can be an item on her list, so new levels plug into the same thread.
 - Deniz is never seen in the game, only heard through the phone. That keeps the
   art budget small and makes the postcard at the end feel like it's really going
   to someone.
-- Deniz is the "Istanbulite" in the title. The list is Deniz teaching you to be one.
+- Deniz is the "Istanbulite" in the title. The list is her teaching you to be one.
 
-## When it arrives
+## When it arrives, and who gets it
 
-At the end of Chapter 0, while the plane taxis, the phone comes off airplane mode
-and buzzes once. That's one message and one list. Nothing else gets added to the
-opening, so it still fits in 60 seconds.
+The list only comes **after the player scans their boarding pass** in Chapter 1,
+and only if the layover is long enough to leave the airport. The scan is what lets
+the game check the time, so the list never invites anyone into the city who can't
+make it back (pillar 1).
 
-> **Deniz:** wait, you have a layover in ISTANBUL?? ok. do these for me. 🙏
+- **Enough time for the city:** the phone buzzes once, a few seconds after the scan.
+  > **Deniz:** wait, you have a layover in ISTANBUL?? ok. do these for me. 🙏
+  The list then appears as a note on the phone, titled "for Deniz".
+- **Not enough time, or staying airside:** no text from Deniz and no list. These
+  players get the airport chapter and the cozy story mode as the plan describes
+  them. Deniz isn't part of that mode for now.
+- **No boarding pass scanned:** no list.
 
-The list then appears as a note on the phone, titled "for Deniz".
+The "enough time" check uses the same rule as the city itself (`Layover.can_fit()`
+with the larger city buffer from the plan, at least as much as Touristanbul asks
+for).
 
 ## The list
 
-You can do the items in any order, and you don't have to finish them all. Each one
-fits a level the game already has or has planned.
+The list is sized to the layover. Deniz only adds items that fit the time, and the
+postcard is always the last one. You can do the items in any order, and you don't
+have to finish them all.
 
 | # | Item, in Deniz's words | Where | Real tip it carries |
 |---|---|---|---|
-| 1 | "grab a simit the second you land. you'll need it" | IST hall, Simit shop (Chapter 1, already in the hall) | What simit is and how locals eat it |
-| 2 | "say hi to Hasan amca, the simit seller by the tower. and his cat" | Galata Tower square (the simit cart in the Galata spike) | How you address an older man; street cats |
-| 3 | "watch the sun go down from up high" | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
-| 4 | "drink tea where I used to, at the bottom of the hill" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
-| 5 | "send me a postcard before you fly" | Your gate (every mode) | None. This is where the day comes together |
+| 1 | "find Hasan amca's simit cart by Galata Tower. say hi from me. and pet his cat" | Galata Tower square | How you address an older man; how to eat simit; street cats |
+| 2 | "watch the sun go down from the top of the tower" | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
+| 3 | "go see the Blue Mosque. shoes off, look up" | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
+| 4 | "drink tea at the bottom of the hill, where the boats are" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
+| 5 | "send me a postcard before you fly" | Your gate | None. This is where the day comes together |
 
-Items 1, 2, 3 and 5 are covered by the vertical slice (airport zone and Galata).
-Item 4 can wait until we build the Karaköy level.
+Items 1, 2 and 5 are covered by the vertical slice (Galata, plus the gate screen).
+The others go live as their levels are built, and later levels (bazaars, ferry,
+Balat, Kadıköy) become new items the same way.
 
 **Rules for the list**
 
 - **Item 5 always comes last, and it happens at the gate.** When the layover clock
-  says it's time to head to the gate, the screen doesn't just say "go to your
-  gate". It says "write Deniz's postcard at your gate". The reminder that keeps
-  people from missing their flight becomes the ending of the story (pillar 1).
-- **Items that don't fit your time are greyed out with a kind line from Deniz**,
-  never a red lock, using `Layover.can_fit()` as we do now.
+  says it's time to head back, the screen doesn't just say "go to your gate". It
+  says "write Deniz's postcard at your gate". The reminder that keeps people from
+  missing their flight becomes the ending of the story (pillar 1).
+- **Items that stop fitting your time are greyed out with a kind line from Deniz**,
+  never a red lock.
 - **Not finishing is fine.** Deniz's last reply thanks you for what you did and
   doesn't mention what you missed (pillar 3).
 
@@ -74,52 +88,58 @@ Item 4 can wait until we build the Karaköy level.
 - Uses one Turkish word at a time and explains it on the spot (*amca*, *açık*,
   *afiyet olsun*).
 - Warm and a bit homesick, never sad for long. Teases you, never makes you feel guilty.
-- Always on your side about the flight. Deniz would rather you skip something than
+- Always on your side about the flight. She would rather you skip something than
   run for the gate.
 
 **Sample messages**
 
-Item 1, the simit at IST:
-> **Deniz:** ok you found it. tear it, don't bite it like a bagel. it's even better with tea and a bit of white cheese
-> **You:** it's so good
-> **Deniz:** I know. afiyet olsun 🥯 (= enjoy your meal)
-
-Item 2, the simit seller at the tower:
-> **Hasan amca:** Deniz?! The little one who used to steal sesame seeds off my tray! Tell them I said hi.
+Item 1, the simit cart at Galata:
+> **Hasan amca:** Deniz sent you? The little one who used to steal sesame seeds off my tray! Tell her I said hi.
 > **Deniz:** HE REMEMBERS ME 😭 *amca* means uncle. it's how you talk to any older man here, he'll love that you used it
-> **Deniz:** is Susam still fat? don't answer that
+> **Deniz:** tear the simit, don't bite it like a bagel. afiyet olsun 🥯 (= enjoy your meal)
 
-Item 3, sunset from Galata:
-> **Deniz:** ok I'm jealous. the water on the left is the Golden Horn, the wide one is the Bosphorus. my grandma could name every mosque from up there. I can do three
+Item 2, sunset from Galata:
+> **Deniz:** ok I'm jealous. the water on the left is the Golden Horn, the wide one is the Bosphorus. see the domes across the water? that's where you're going next
+
+Item 3, the Blue Mosque:
+> **Deniz:** shoulders and knees covered, they lend you a scarf at the door if you need one. and check the prayer times, they close to visitors for a bit around each one. worth the wait
 
 Item 4, tea in Karaköy:
 > **Deniz:** two glasses minimum, that's the law. if it's too strong just say *açık*, it means light. nobody will judge you (they will a little)
 
 An item that doesn't fit your time:
-> **Deniz:** no sunset today, your flight wins. save it for the stopover 😉
+> **Deniz:** no mosque today, your flight wins. save it for the stopover 😉
 
-Time to head to the gate:
-> **Deniz:** ok, gate time. write me that postcard from there, I'm not letting you miss your flight because of me
+Time to head back:
+> **Deniz:** ok, time to head back. write me that postcard from your gate, I'm not letting you miss your flight because of me
 
 The postcard reply (the ending):
 > **Deniz:** got it. I'm putting it on my fridge. you're basically an Istanbulite now 🧡
 
-## The simit moment
+## The simit moment (Galata only)
 
 **Now:** walking next to the cart in the Galata spike shows a "+1 Simit stamp
 collected" toast. There's no person and no reason to be there.
 
-**With the thread:**
+**With the thread:** simit belongs to Galata and nowhere else, so it stays special.
 
-- The simit runs through the whole day. You get your first one at IST (item 1),
-  you meet the man who sold Deniz theirs (item 2), and it can end up in the
-  postcard photo.
-- The cart gets a seller, **Hasan amca**. Walking up to him plays one short line
-  (above) instead of the toast. This is the first time the city talks back to you.
+- The cart gets a seller, **Hasan amca**, who knew Deniz as a kid. Walking up to him
+  plays one short line (above) instead of the toast. This is the first time the
+  city talks back to you.
 - You still get the simit stamp, but it shows up as a tick on Deniz's list, not as
   a separate toast.
-- In the airport, the plan's lounge "tea and simit" mini-game can count for item
-  1 for players who have lounge access.
+- **Side quest: make your own simit.** After you've said hi, Hasan amca offers to
+  show you how. It's optional, short and cozy, a few gestures:
+  1. Roll the dough into two ropes.
+  2. Twist them together and close the ring.
+  3. Dip it in *pekmez* (grape molasses) water.
+  4. Press it into sesame seeds.
+  5. Bake it, then watch it turn golden.
+
+  You keep the simit you made as a souvenir for the avatar's Istanbul home, and
+  Deniz gets a photo: "you made THAT? ok you can stay". It's a side quest, not a
+  list item, so it never counts against your time or the list.
+- The simit shop in the IST hall stays as shop dressing. It isn't a quest.
 
 ## The cat: Susam
 
@@ -129,52 +149,46 @@ lovely but they aren't part of anything.
 **With the thread:**
 
 - One of the three becomes **Susam** ("sesame"), Hasan amca's cat. She's named
-  after the seeds she waits for under the cart. Give her one colouring no other
-  cat has, so players can spot her.
+  after the seeds she waits for under the cart.
 - **Susam shows you the way without an arrow.** Once you've said hi to Hasan amca,
   Susam walks ahead of you to the tower and sits by the door. The other two cats
   keep wandering like they do now.
-- **Tapping her is optional.** She blinks slowly and the phone gets one tip from
-  Deniz: "street cats here belong to the whole street. neighbours feed them. let
-  her come to you". That's true and useful in real life too (pillar 4).
+- **Tapping her is optional.** She blinks slowly and Deniz sends one tip: "street
+  cats here belong to the whole street. neighbours feed them. let her come to you".
+  That's true and useful in real life too (pillar 4).
 - **She's in the postcard if you want.** If you took a photo with her, it's one of
   the postcard images you can pick (pillar 5).
-- She's Hasan amca's cat, so she stays in Galata. She's a reason to come back,
-  not a pet you have to look after (no grinding).
+- She stays in Galata. She's a reason to come back, not a pet you have to look after.
 
-## Airport-only mode (passengers who can't leave)
+**Art rules for Susam** (so she's easy to see but never bigger than the player):
 
-This is the "Stay in the airport" choice in Chapter 1. The plan's cozy story mode
-lets you walk the city levels inside the game.
-
-- **It's the same list.** When the player chooses to stay, Deniz says:
-  > **Deniz:** can't leave the airport? fine, then I'll walk you through it. close your eyes. ok open them, you're in Galata
-- Items 1 and 5 happen in the real airport as usual. Items 2 to 4 are played in
-  the game's Galata and Karaköy levels, the way the plan already describes story mode.
-- The replies are mostly the same, with small changes ("next time, for real. Hasan
-  amca will still be there").
-- Real check-ins later earn the bonus the plan already gives, and Deniz notices: "wait,
-  you actually WENT?? 😭"
-- Express mode (under 2 hours) gets a list with only items 1 and 5. Deniz says so
-  up front: "short one? just two things then".
+- **Size:** sitting, her head comes up to about the avatar's knee. Standing, she's
+  no longer than about half the avatar's height. Check this with the avatar and
+  Susam side by side in the same scene, at the game's normal zoom.
+- **Easy to see:** give her a coat no other cat has and that stands out from the
+  stones of the square (for example ginger and white). Add a thin dark outline or a
+  soft shadow under her so she doesn't get lost on busy tiles.
+- **Readable shape:** a clear silhouette with ears and tail, which reads at phone
+  size even when she's small.
+- **Check on a real phone:** before signing off, take a screenshot on the smallest
+  phone we support at normal zoom. Susam should be easy to find in under two seconds.
 
 ## What changes when we build this (for later, not this PR)
 
-- A small "for Deniz" app on the phone (the list) and a messages app for the replies.
+- A small "for Deniz" app on the phone (the list) and a messages app for the
+  replies. The first message is sent by the boarding pass scan, after the time check.
 - `data/dialogue/deniz.json` for every Deniz line, so the copy can change without
-  touching code. `data/quests/deniz_list.json` for the items.
-- In Galata: Hasan amca at the cart, Susam's walk to the tower, and the list tick
-  instead of the simit toast.
-- The gate screen becomes the postcard screen.
+  touching code. `data/quests/deniz_list.json` for the items and how long each takes.
+- In Galata: Hasan amca at the cart, the simit-making side quest, Susam's walk to the
+  tower, and the list tick instead of the simit toast.
+- The gate screen becomes the postcard screen for players who have the list.
 
 ## Open questions for Bae
 
-1. **Friend or grandparent?** This draft uses a friend (Deniz) because it works for
-   any player. A grandparent feels even warmer, but only makes sense for players
-   with Turkish family. Deniz's grandma is mentioned once (item 3) to get a little
-   of both.
-2. **Should Deniz ever reply live?** For example, "Deniz is typing…" after you send
+1. **Should Deniz ever reply live?** For example, "Deniz is typing…" after you send
    the postcard. It's cute, but it adds a few seconds of waiting.
-3. **Returning players.** On a second layover, does Deniz send a new list (for
+2. **Returning players.** On a second layover, does Deniz send a new list (for
    Balat, Kadıköy, the ferry)? That could give returning players a reason to come
    back, alongside the Istanbul home.
+3. **Players who can't leave.** For now they don't hear from Deniz at all. Should she
+   come into the cozy story mode later, or should that mode get its own thread?
