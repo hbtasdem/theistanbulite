@@ -6,8 +6,9 @@
 # poured over it at the table.
 #
 #   You get one slice on a plate. Press on it and hold to pour: the
-#   chocolate falls where your finger is, so move it along to cover the
-#   top. The more you pour, the further it runs down the creamy cut side.
+#   chocolate lands in the middle of the top, under your finger, and spreads
+#   out evenly from there. Move along to cover the top. Once it reaches the
+#   front edge, it runs down the creamy cut side.
 #
 # Like the tea, nothing can go wrong: a little drizzle, a perfect glossy
 # coat and a chocolate flood are all good, each with its own friendly line.
@@ -17,7 +18,7 @@ extends MiniActivity
 
 const BINS := 12                 # the top of the slice, split into strips
 const POUR_SPEED := 0.9          # how fast chocolate builds up under your finger
-const SPREAD := 1                # chocolate also runs into the strips next door
+const SPREAD := [1.0, 0.55, 0.2] # how much lands on the strip under the stream, the next one, and the one after
 const CARD := Color("fff8e8")
 const INK := Color("2b2238")
 const FILLING := Color("f7e6a8")      # the creamy inside, seen on the cut side
@@ -92,9 +93,11 @@ func _start_cake() -> void:
 func _process(delta: float) -> void:
 	if _pour_x >= 0.0 and not _done:
 		var bin := clampi(int(_pour_x * BINS), 0, BINS - 1)
-		for i in range(bin - SPREAD, bin + SPREAD + 1):
+		# Most lands under the stream, and some runs out to each side.
+		for step in range(-2, 3):
+			var i := bin + step
 			if i >= 0 and i < BINS:
-				var share := 1.0 if i == bin else 0.35
+				var share: float = SPREAD[absi(step)]
 				chocolate[i] = minf(chocolate[i] + POUR_SPEED * share * delta, 1.5)
 	_cake.queue_redraw()
 
@@ -102,7 +105,7 @@ func _process(delta: float) -> void:
 # The finger went down on the slice, moved, or lifted.
 func pour_at(x: float) -> void:
 	if not _done:
-		_pour_x = x
+		_pour_x = clampf(x, 0.04, 0.96)   # keep the stream over the slice, not off its ends
 
 
 func stop_pouring() -> void:
@@ -201,6 +204,10 @@ class CakeView extends Control:
 			return cake.position.y
 		return cake.position.y - _depth(cake) * minf((x - cake.end.x) / _crust(cake), 1.0)
 
+	# Halfway between the top's front and back edges: where the stream lands.
+	func _middle_y(x: float, cake: Rect2) -> float:
+		return lerpf(_front_y(x, cake), _back_y(x, cake), 0.5)
+
 	# The top's back edge at screen x: a straight line from the thin end
 	# up to the back of the crust.
 	func _back_y(x: float, cake: Rect2) -> float:
@@ -288,7 +295,7 @@ class CakeView extends Control:
 		if activity.is_pouring():
 			var x: float = left + _top_width(cake) * activity._pour_x
 			var spout := Vector2(x, top - depth - 110)
-			draw_line(spout, Vector2(x, lerpf(_front_y(x, cake), _back_y(x, cake), 0.4)), activity.CHOCOLATE, 9.0)
+			draw_line(spout, Vector2(x, _middle_y(x, cake)), activity.CHOCOLATE, 9.0)
 			# A blue jug, tipped over the slice, its spout over the stream. It is
 			# drawn small and scaled up, so it is about as big as the slice.
 			draw_set_transform(spout + Vector2(26, -46) * JUG_SCALE, -1.92, Vector2.ONE * JUG_SCALE)   # tipped about 110 degrees
@@ -307,10 +314,10 @@ class CakeView extends Control:
 		var i := mini(int(f), n - 2)
 		return lerpf(amounts[i], amounts[i + 1], f - i)
 
-	# The chocolate over the strips in `run`. Its upper edge is on the top
-	# (further back the more chocolate), its lower edge on the cut side
-	# (further down the more chocolate), so it is one shape that folds over
-	# the front edge, like in a real pour.
+	# The chocolate over the strips in `run`. It starts as a pool in the
+	# middle of the top, where the stream lands, and grows evenly towards
+	# the back and the front. Once it reaches the front edge it runs down the
+	# side, so it is one shape that folds over the edge, like a real pour.
 	func _draw_chocolate(run: Array[int], amounts: Array[float], cake: Rect2, strip: float) -> void:
 		var upper := PackedVector2Array()
 		var lower := PackedVector2Array()
@@ -326,11 +333,19 @@ class CakeView extends Control:
 			# The ends of the shape are rounded off.
 			var edge := minf(k, steps - k) / 2.0
 			var soften := clampf(sqrt(edge), 0.25, 1.0)
-			var reach := lerpf(front, _back_y(x, cake), clampf(0.25 + amount * 0.6, 0.0, 0.95) * soften)
-			upper.append(Vector2(x, minf(reach, front - 2.0)))
-			var flow: float = cake.size.y * 0.85 * clampf((amount - 0.1) / 1.1, 0.0, 1.0) * soften
-			flows.append(maxf(flow, 4.0))
-			lower.append(Vector2(x, front + flows[-1]))
+			var middle := _middle_y(x, cake)
+			# Towards the back: the more chocolate, the closer to the back edge.
+			var back_reach := lerpf(middle, _back_y(x, cake), clampf(amount * 1.2, 0.0, 0.92) * soften)
+			upper.append(Vector2(x, minf(back_reach, middle - 1.5)))
+			# Towards the front: once it gets there, it runs down the side.
+			var forward := clampf(amount * 1.6, 0.0, 1.0) * soften
+			var flow := 0.0
+			var bottom := lerpf(middle, front, forward)
+			if forward >= 1.0:
+				flow = cake.size.y * 0.85 * clampf((amount - 0.62) / 0.85, 0.0, 1.0)
+				bottom = front + maxf(flow, 3.0)
+			flows.append(flow)
+			lower.append(Vector2(x, maxf(bottom, middle + 1.5)))
 		lower.reverse()
 		upper.append_array(lower)
 		draw_colored_polygon(upper, activity.CHOCOLATE)
