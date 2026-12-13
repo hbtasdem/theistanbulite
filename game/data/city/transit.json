@@ -1,0 +1,55 @@
+{
+	"_note": "real_minutes are real-world travel times, shown as 'about'. Check them before release: verified=false until then.",
+
+	"airport_metro": {
+		"name": "Metro",
+		"detail": "M11 to Gayrettepe, change to the M2 to Şişhane, then a short walk",
+		"from": "airport",
+		"to": "galata",
+		"arrive_at": "tunel_station",
+		"real_minutes": 75,
+		"verified": false
+	},
+	"airport_havaist": {
+		"name": "Havaist bus",
+		"detail": "Airport bus to Taksim, then a walk down İstiklal",
+		"from": "airport",
+		"to": "galata",
+		"arrive_at": "tunel_station",
+		"real_minutes": 115,
+		"verified": false
+	},
+	"airport_taxi": {
+		"name": "Taxi",
+		"detail": "Straight to Galata; slower in rush-hour traffic",
+		"from": "airport",
+		"to": "galata",
+		"arrive_at": "tunel_station",
+		"real_minutes": 60,
+		"verified": false
+	},
+
+	"ferry_karakoy_kadikoy": {
+		"name": "Ferry: Karaköy to Kadıköy",
+		"scene": "",
+		"real_minutes": 20,
+		"play_seconds": 45,
+		"crosses_continents": true,
+		"moments": ["feed_seagulls", "buy_tea"],
+		"verified": false
+	},
+	"walk_galata_bridge": {
+		"name": "Walk across the Galata Bridge",
+		"scene": "",
+		"real_minutes": 15,
+		"play_seconds": 40,
+		"verified": false
+	},
+	"tunel": {
+		"name": "Tünel: the old underground funicular",
+		"scene": "",
+		"real_minutes": 5,
+		"play_seconds": 30,
+		"verified": false
+	}
+}

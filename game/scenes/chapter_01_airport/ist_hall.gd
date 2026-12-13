@@ -30,7 +30,7 @@
 extends Node3D
 
 const STAY_SCENE := "res://scenes/chapter_01_airport/stay_in_airport.tscn"
-const CITY_SCENE := "res://scenes/chapter_01_airport/into_the_city.tscn"
+const CITY_SCENE := "res://scenes/city/city_map/city_map.tscn"   # pick where to go first
 const TIPS_FILE := "res://data/tips/airport.json"
 
 const WALK_SECONDS := 6.0       # from the hall entrance to the signs

@@ -98,6 +98,19 @@ func start_from_ticket(ticket: Dictionary) -> void:
 	started.emit()
 
 
+# Move the clock on by `minutes` at once, e.g. for a journey across the
+# city. Like the normal clock, it never goes past boarding time.
+func pass_time(minutes: float) -> void:
+	if not is_active():
+		return
+	var stop_at := float(GameState.data["trip"]["departs_at"]) - BOARDING_MINUTES
+	GameState.data["clock_minutes"] = minf(now() + minutes, maxf(now(), stop_at))
+	if is_time_short() and not _was_short:
+		time_short.emit()
+	_was_short = is_time_short()
+	GameState.save_game()
+
+
 # Forget the trip (used when replaying a chapter).
 func reset() -> void:
 	running = false

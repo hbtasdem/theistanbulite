@@ -7,14 +7,19 @@
 #   gy grows towards the bottom-LEFT of the screen
 # Tile (0, 0) is the top corner of the grid.
 #
-# Each tile is drawn as a 2:1 diamond (twice as wide as it is tall), the
-# same style as the spike. Heights ("z") are in world pixels, pointing up.
+# Each tile is drawn as a 2:1 diamond (twice as wide as it is tall), 64x32
+# pixels: the size in docs/city-guide.md, and the size of the TileMapLayer
+# tiles in the city. Heights ("z") are in world pixels, pointing up.
+#
+# Godot's isometric TileMapLayer puts tile (0, 0) 32 pixels to the right of
+# where these helpers do, so district scenes shift their tile layers 32
+# pixels left (see district_base.tscn) and everything lines up.
 # ---------------------------------------------------------------------------
 class_name Iso
 extends RefCounted
 
-const TILE_W := 96.0
-const TILE_H := 48.0
+const TILE_W := 64.0
+const TILE_H := 32.0
 const HALF_W := TILE_W / 2.0
 const HALF_H := TILE_H / 2.0
 

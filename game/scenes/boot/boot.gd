@@ -11,7 +11,7 @@ extends Control
 const CHAPTER_0 := "res://scenes/chapter_00_plane/plane_cabin.tscn"
 const IST_HALL := "res://scenes/chapter_01_airport/ist_hall.tscn"
 const STAY_IN_AIRPORT := "res://scenes/chapter_01_airport/stay_in_airport.tscn"
-const INTO_THE_CITY := "res://scenes/chapter_01_airport/into_the_city.tscn"
+const CITY_MAP := "res://scenes/city/city_map/city_map.tscn"
 
 # How long the title stays on screen before fading (in seconds). Keep it
 # short: "playable in 60 seconds" starts here.
@@ -32,5 +32,9 @@ func _where_to_continue() -> String:
 		"transfer":
 			return STAY_IN_AIRPORT
 		"city":
-			return INTO_THE_CITY
+			# In a district already? Back there. Otherwise, the city map.
+			var district := CityData.district(GameState.data["city"].get("district", "")) \
+				if GameState.data["city"].get("district", "") != "" else {}
+			var scene: String = district.get("scene", "")
+			return scene if ResourceLoader.exists(scene) else CITY_MAP
 	return IST_HALL
