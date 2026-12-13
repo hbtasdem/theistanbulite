@@ -28,6 +28,8 @@ class_name District
 extends Node2D
 
 const TAP_MAX_MOVE := 24.0           # a finger that moves further isn't a tap
+## The sky behind every district (Surroundings fade into it).
+const SKY := Color("b8e2f8")
 const ZOOM_DEFAULT := 1.3            # about 8.5 tiles across a portrait phone
 const ZOOM_MIN := 0.9
 const ZOOM_MAX := 2.0
@@ -43,8 +45,8 @@ const EDGE_SWIPE_DISTANCE := 80.0
 const TIMES_OF_DAY := [[0, "night"], [6 * 60, "morning"], [11 * 60, "afternoon"],
 	[16 * 60 + 30, "golden_hour"], [19 * 60 + 30, "evening"], [21 * 60, "night"]]
 const TINTS := {
-	"morning": Color(1.0, 0.98, 0.95), "afternoon": Color(1, 1, 1),
-	"golden_hour": Color(1.0, 0.86, 0.72), "evening": Color(0.86, 0.8, 0.95),
+	"morning": Color(1.0, 0.99, 0.96), "afternoon": Color(1, 1, 1),
+	"golden_hour": Color(1.0, 0.9, 0.78), "evening": Color(0.88, 0.82, 0.96),
 	"night": Color(0.55, 0.6, 0.82),
 }
 const MOMENTS := {
@@ -98,8 +100,20 @@ func _ready() -> void:
 	var bottom := Iso.point(area.end.x, area.end.y).y
 	# Extra room at the top for the sky and skyline.
 	camera.bounds = Rect2(left - 64, top - 360, right - left + 128, bottom - top + 440)
+	# With Surroundings filling the screen, the camera may show all of them.
+	var around := surroundings()
+	if around:
+		camera.bounds = around.view_bounds()
 	add_child(camera)
 	camera.make_current()
+	# Arriving: the camera starts on the district's landmark (Galata Tower
+	# in the middle of the screen), then glides over to follow the player
+	# the first time they walk.
+	var landmarks := things_of(Landmark)
+	if not landmarks.is_empty():
+		camera.target = landmarks[0]
+		camera.target_offset = Vector2(0, -150)
+		camera.snap_to_target()
 
 	for spawner in things_of(AmbientSpawner):
 		spawner.spawn(self)
@@ -149,6 +163,14 @@ func _build_grid() -> void:
 			for cell in thing.cells():
 				if grid.is_in_boundsv(cell):
 					grid.set_point_solid(cell)
+
+
+# The district's Surroundings node (rooftops and water around it), or null.
+func surroundings() -> Surroundings:
+	for child in get_children():
+		if child is Surroundings:
+			return child
+	return null
 
 
 # Every CellNode in the World (the landmark, NPCs, props, exits...).
@@ -217,8 +239,15 @@ func exit_data(exit_id: String) -> Dictionary:
 
 # --- Using things -----------------------------------------------------------------
 
+# Point the camera back at the player (after the arrival view).
+func follow_player() -> void:
+	camera.target = player
+	camera.target_offset = Vector2(0, -60)
+
+
 # Walk next to `thing`, then use it.
 func use(thing: CellNode) -> void:
+	follow_player()
 	if not thing.walk_to_use:
 		_interact(thing)
 		return
@@ -323,7 +352,7 @@ func _build_background() -> void:
 	back.layer = -1
 	add_child(back)
 	var sky := ColorRect.new()
-	sky.color = Color("cfe3ef")
+	sky.color = SKY
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.add_child(sky)
@@ -333,6 +362,9 @@ func _build_background() -> void:
 	skyline.add_to_group(PlaceholderArt.GROUP)
 	var area := ground.get_used_rect()
 	skyline.position = Iso.point(area.position.x, area.position.y) + Vector2(0, -40)
+	if surroundings():
+		# The rooftops and their mosques fill the view instead.
+		skyline.visible = false
 	add_child(skyline)
 	move_child(skyline, 0)
 
@@ -444,6 +476,7 @@ func _on_tap(screen_point: Vector2) -> void:
 		use(spot.get_parent())
 		return
 	_pending = null
+	follow_player()
 	walker.walk_to(Iso.to_cell(world_point))
 
 

@@ -15,7 +15,7 @@
 class_name PlaceholderArt
 extends Node2D
 
-enum Kind { HOUSE, TOWER, CART, TEA_TABLE, TIP_SIGN, POSTCARD_RACK, SIGNPOST, CAT, TREE, LAMP }
+enum Kind { HOUSE, TOWER, CART, TEA_TABLE, TIP_SIGN, POSTCARD_RACK, SIGNPOST, CAT, TREE, LAMP, CAKE_STALL }
 
 const GROUP := "placeholder"
 const INK := Color("2b2238")
@@ -24,7 +24,7 @@ const STOREY := 40.0
 ## Small things people use (carts, tables, signs, cats) are drawn at this
 ## size, so they match the people (District.PEOPLE_SCALE) next to them.
 const PROP_SCALE := 0.7
-const SMALL_KINDS := [Kind.CART, Kind.TEA_TABLE, Kind.TIP_SIGN, Kind.POSTCARD_RACK, Kind.CAT]
+const SMALL_KINDS := [Kind.CART, Kind.TEA_TABLE, Kind.TIP_SIGN, Kind.POSTCARD_RACK, Kind.CAT, Kind.CAKE_STALL]
 
 @export var kind := Kind.HOUSE
 ## Height in pixels (houses, towers, signposts).
@@ -66,6 +66,7 @@ func _draw() -> void:
 		Kind.CAT: _draw_cat(Vector2(0, -lift / PROP_SCALE))   # lift stays in real pixels
 		Kind.TREE: _draw_tree()
 		Kind.LAMP: _draw_lamp()
+		Kind.CAKE_STALL: _draw_cake_stall()
 
 
 # The parent's footprint, as grid numbers: [x0, y0, x1, y1], and the shift
@@ -95,10 +96,10 @@ func _draw_house() -> void:
 		var z := floor_height * (f + 0.55)   # the middle of this floor
 		for i in range(1, (fp[2] - fp[0]) * 2, 2):
 			var gx: float = fp[0] + i * 0.5
-			draw_colored_polygon(_wall_window(Vector2(gx, fp[3]), z, true, o), Color("5d6f86"))
+			draw_colored_polygon(_wall_window(Vector2(gx, fp[3]), z, true, o), Color("3f6f9a"))
 		for i in range(1, (fp[3] - fp[1]) * 2, 2):
 			var gy: float = fp[1] + i * 0.5
-			draw_colored_polygon(_wall_window(Vector2(fp[2], gy), z, false, o), Color("4a5a70"))
+			draw_colored_polygon(_wall_window(Vector2(fp[2], gy), z, false, o), Color("335a80"))
 
 
 # A small window on a wall, centred on grid point `at`, at height z.
@@ -314,6 +315,26 @@ func _draw_tree() -> void:
 	draw_rect(Rect2(-3, -30, 6, 30), Color("7a5a44"))
 	draw_circle(Vector2(0, -44), 18, color)
 	draw_circle(Vector2(-10, -36), 12, color.darkened(0.08))
+
+
+# A café counter with a striped awning and a cheesecake on a stand.
+func _draw_cake_stall() -> void:
+	draw_colored_polygon(Iso.ellipse(Vector2(0, 6), 40, 14), Color(0, 0, 0, 0.15))
+	draw_rect(Rect2(-34, -40, 68, 40), color)                       # the counter
+	draw_rect(Rect2(-34, -44, 68, 6), color.lightened(0.3))         # its top
+	for side in [-1.0, 1.0]:                                         # awning poles
+		draw_rect(Rect2(side * 32 - 2, -96, 4, 56), Color("6b6670"))
+	for i in 6:                                                      # striped awning
+		var stripe := Color.WHITE if i % 2 == 0 else roof_color
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-40 + i * 13.3, -96), Vector2(-40 + (i + 1) * 13.3, -96),
+			Vector2(-40 + (i + 1) * 13.3, -84), Vector2(-40 + i * 13.3, -84)]), stripe)
+	# The cheesecake on a little stand: creamy sides, a dark burnt top.
+	draw_rect(Rect2(-2, -54, 4, 10), Color("c9c2b8"))
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -54), 14, 4), Color("e9e4dc"))
+	draw_rect(Rect2(-11, -66, 22, 11), Color("f3dcae"))
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -66), 11, 4), Color("6b3a1f"))
+	draw_rect(Rect2(-6, -70, 5, 9), Color("4a2312"))                 # a chocolate drip
 
 
 func _draw_lamp() -> void:
