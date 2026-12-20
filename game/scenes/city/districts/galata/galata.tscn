@@ -142,6 +142,7 @@ roof_color = Color(0.5412, 0.3529, 0.2667, 1)
 
 [node name="GalataTower" type="Node2D" parent="World" unique_id=357939536]
 script = ExtResource("5_3trdi")
+landmark_id = "galata_tower"
 landmark_name = "Galata Tower"
 description = "a round stone tower that has watched over the city since the 1300s."
 cell = Vector2i(7, 7)

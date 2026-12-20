@@ -28,3 +28,4 @@ func interact(district: District) -> void:
 	if not activity_id in GameState.data["activities_done"]:
 		GameState.data["activities_done"].append(activity_id)
 		GameState.save_game()
+	await district.tick_deniz("activity:" + activity_id)

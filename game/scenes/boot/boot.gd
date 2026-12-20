@@ -12,6 +12,7 @@ const CHAPTER_0 := "res://scenes/chapter_00_plane/plane_cabin.tscn"
 const IST_HALL := "res://scenes/chapter_01_airport/ist_hall.tscn"
 const STAY_IN_AIRPORT := "res://scenes/chapter_01_airport/stay_in_airport.tscn"
 const CITY_MAP := "res://scenes/city/city_map/city_map.tscn"
+const GATE := "res://scenes/chapter_01_airport/gate.tscn"
 
 # How long the title stays on screen before fading (in seconds). Keep it
 # short: "playable in 60 seconds" starts here.
@@ -31,6 +32,8 @@ func _where_to_continue() -> String:
 	match GameState.data["chapter_01_step"]:
 		"transfer":
 			return STAY_IN_AIRPORT
+		"gate":
+			return GATE
 		"city":
 			# In a district already? Back there. Otherwise, the city map.
 			var district := CityData.district(GameState.data["city"].get("district", "")) \

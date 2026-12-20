@@ -1,7 +1,20 @@
 # Story thread: Deniz's list
 
-**Status:** draft for review (revision 3). The cheesecake café in Galata is built;
-the rest isn't yet.
+**Status:** revision 4. Bae's answers to the open questions are in. Deniz's
+list, her three texts, the way back to the airport and the postcard at the gate
+are now built in the game (see "What's built").
+
+**What changed in revision 4 (Bae's decisions, Dec 20)**
+
+- **Deniz is not a chat partner.** She sends **one** message with her whole list,
+  right after the boarding pass scan (only if there's time to leave the airport).
+  You do the list, then write her a postcard. Items you tick don't get a reply.
+- **She texts only twice more:** "time to head back" when it's time to return to
+  the airport, and a thank-you once the postcard is posted. No sunset tip.
+- **The postcard goes to New York**: Deniz lives in the West Village. The address
+  uses a made-up street number, so it feels real without pointing at anyone's home.
+- **Not in this version:** passengers who stay in the airport (they will need a
+  story of their own, designed later) and returning players (after we ship).
 
 **What changed in revision 3**
 
@@ -22,9 +35,9 @@ There is no reason to go from one spot to the next.
 ## The fix in one line
 
 For players who have time to leave the airport, a friend who grew up in Istanbul
-texts a list of things to do for her. The list is why you go to each place, and
-each item you finish gets a reply from her. The tips come from that friend, not
-from an info card.
+texts a list of things to do for her. The list is why you go to each place. You do
+the list, then send her a postcard from your gate. The tips come from that friend,
+written into her list, not from an info card.
 
 ## Who sends the list: Deniz
 
@@ -40,6 +53,9 @@ from an info card.
 - Deniz is never seen in the game, only heard through the phone. That keeps the
   art budget small and makes the postcard at the end feel like it's really going
   to someone.
+- **She lives in New York now**, in the West Village. That's where the postcard goes.
+- **She isn't a chat partner.** She texts three times in the whole layover (see
+  "Deniz's three texts"), so the city stays the star and the phone stays quiet.
 - Deniz is the "Istanbulite" in the title. The list is her teaching you to be one.
 
 ## When it arrives, and who gets it
@@ -50,16 +66,41 @@ the game check the time, so the list never invites anyone into the city who can'
 make it back (pillar 1).
 
 - **Enough time for the city:** the phone buzzes once, a few seconds after the scan.
-  > **Deniz:** wait, you have a layover in ISTANBUL?? ok. do these for me. 🙏
-  The list then appears as a note on the phone, titled "for Deniz".
+  > **Deniz:** wait, you have a layover in ISTANBUL??
+  > **Deniz:** ok. do these for me 🙏 I made you a list
+
+  The list comes with the message, as a note on the phone titled "for Deniz".
 - **Not enough time, or staying airside:** no text from Deniz and no list. These
   players get the airport chapter and the cozy story mode as the plan describes
-  them. Deniz isn't part of that mode for now.
+  them. Deniz isn't part of that mode for now. **They will still need a storyline
+  that takes them all around the airport**; that's designed later, separately.
 - **No boarding pass scanned:** no list.
 
-The "enough time" check uses the same rule as the city itself (`Layover.can_fit()`
-with the larger city buffer from the plan, at least as much as Touristanbul asks
-for).
+The "enough time" check uses the same rule as the Arrivals sign
+(`Layover.can_fit(CITY_TRIP_MINUTES)`, 6 hours plus the 90 minutes to reach the
+gate, at least as much as Touristanbul asks for).
+
+## Deniz's three texts
+
+Deniz texts exactly three times. Each one is about **you**, not about more tasks.
+
+1. **Her list**, after the boarding pass scan (above).
+2. **Time to head back**, in the city, when it's time to return to the airport:
+   > **Deniz:** ok, time to head back to the airport
+   > **Deniz:** don't you dare miss your flight because of me. write me that postcard from your gate ✈️
+
+   This turns the never-miss-a-flight reminder into something warm instead of a
+   system alert (pillar 1). It comes 30 minutes before you really have to leave,
+   and the clock waits there, so the way back always fits.
+3. **Thank you**, a few seconds after you post the postcard at your gate. You send
+   her a photo of it ("it's in the post 📮"), and she answers:
+   > **Deniz:** wait. you sent me a POSTCARD?? 😭
+   > **Deniz:** it's going on my fridge the second it gets here. you're basically an Istanbulite now 🧡
+
+   It thanks you for what you did and never mentions what you missed (pillar 3).
+
+Ticking an item doesn't get a reply. The game shows a small "Ticked off Deniz's
+list" line instead, and the item gets a tick on her list.
 
 ## The list
 
@@ -83,14 +124,35 @@ built. Later levels (bazaars, ferry, Balat, Kadıköy) become new items the same
 
 **Rules for the list**
 
-- **Item 6 always comes last, and it happens at the gate.** When the layover clock
-  says it's time to head back, the screen doesn't just say "go to your gate". It
-  says "write Deniz's postcard at your gate". The reminder that keeps people from
-  missing their flight becomes the ending of the story (pillar 1).
+- **Item 6 always comes last, and it happens at the gate.** When it's time to head
+  back, Deniz herself says "write me that postcard from your gate". The reminder
+  that keeps people from missing their flight becomes the ending of the story
+  (pillar 1).
+- **Each item carries its real tip in the item itself**, since Deniz doesn't reply
+  to ticks. For example: "go up Galata Tower and find the water. the thin one is
+  the Golden Horn, the wide one is the Bosphorus. an hour before sunset is best".
 - **Items that stop fitting your time are greyed out with a kind line from Deniz**,
   never a red lock.
 - **Not finishing is fine.** Deniz's last reply thanks you for what you did and
   doesn't mention what you missed (pillar 3).
+
+## The postcard (built)
+
+The last item, written at your gate after the trip back from the city.
+
+- **Pick a picture.** Istanbul from the sky is always there (you saw it landing).
+  Galata at golden hour comes from the postcard rack, and the view from Galata
+  Tower from ticking the tower.
+- **Write it with a few taps.** The back shows your message, a tulip stamp and
+  Deniz's address. You tap lines to add or take them out, up to five. The lines
+  come from what you did ("I found the Golden Horn from the top of Galata Tower",
+  "Two glasses of tea. I obeyed the law.", "I poured chocolate all over a San
+  Sebastian cheesecake"), plus a hello and a goodbye. No typing, so it takes
+  seconds (pillar 2).
+- **The address:** Deniz, 812 Perry Street, Apt 3, West Village, New York, NY 10014,
+  USA. Perry Street and the zip code are real; the street number is made up.
+- **Post it** in the yellow postbox at the gate ("POSTA"), then Deniz's thank-you
+  arrives.
 
 ## Deniz's voice
 
@@ -104,36 +166,23 @@ built. Later levels (bazaars, ferry, Balat, Kadıköy) become new items the same
 - Always on your side about the flight. She would rather you skip something than
   run for the gate.
 
-**Sample messages**
+**Where her tips go now**
 
-Item 1, sunset from Galata:
-> **Deniz:** ok I'm jealous. the water on the left is the Golden Horn, the wide one is the Bosphorus. see the domes across the water? that's where you're going next
+Since Deniz only texts three times, the tips she used to send after each item move
+to two places:
 
-After the guide's couples legend (see "Galata's local character"):
-> **Deniz:** they say if you climb it with someone you stay together forever. I climbed it alone so 🙃 your turn
+- **Into her list**, one tip per item, in her words (see the table above and
+  `data/quests/deniz_list.json`).
+- **Into the locals.** People in the city carry the rest in person. For example,
+  Hasan amca says it himself:
+  > **Hasan amca:** Deniz sent you? The little one who used to steal sesame seeds off my tray! Tell her I said hi.
 
-Item 2, Galata Bridge:
-> **Deniz:** the fishermen are there every single day, rain or not. don't walk right behind them when they cast 🎣 and get the balık ekmek at the end, with lemon. trust me
+  and shows you how to tear a simit rather than bite it. The tower guide tells the
+  couples legend, without a text from Deniz.
 
-Item 3, the simit cart in Eminönü:
-> **Hasan amca:** Deniz sent you? The little one who used to steal sesame seeds off my tray! Tell her I said hi.
-> **Deniz:** HE REMEMBERS ME 😭 *amca* means uncle. it's how you talk to any older man here, he'll love that you used it
-> **Deniz:** tear the simit, don't bite it like a bagel. afiyet olsun 🥯 (= enjoy your meal)
-
-Item 4, the Blue Mosque:
-> **Deniz:** shoulders and knees covered, they lend you a scarf at the door if you need one. and check the prayer times, they close to visitors for a bit around each one. worth the wait
-
-Item 5, tea in Karaköy:
-> **Deniz:** two glasses minimum, that's the law. if it's too strong just say *açık*, it means light. nobody will judge you (they will a little)
-
-An item that doesn't fit your time:
-> **Deniz:** no mosque today, your flight wins. save it for the stopover 😉
-
-Time to head back:
-> **Deniz:** ok, time to head back. write me that postcard from your gate, I'm not letting you miss your flight because of me
-
-The postcard reply (the ending):
-> **Deniz:** got it. I'm putting it on my fridge. you're basically an Istanbulite now 🧡
+An item that doesn't fit your time is greyed out on the list with a line from her,
+written in advance (not a new text):
+> no mosque today, your flight wins. save it for the stopover
 
 ## Galata's local character: the tower guide
 
@@ -151,9 +200,10 @@ an older local who has worked at the tower for years and loves its stories.
     and see how far it gets towards Üsküdar. It's short, can't fail, and shows off
     the view. The best throw is kept as a postcard photo.
 - **The couples legend.** The guide adds that couples who climb the tower together
-  are said to stay together forever. Deniz reacts by text (see "Deniz's voice"),
-  which tells you a bit about her. If we later switch to a more sentimental story,
-  this legend can become a key moment.
+  are said to stay together forever. (Deniz doesn't text about it: she only texts
+  three times. The guide could mention that "a girl called Deniz climbed it alone
+  once", which tells you a bit about her.) If we later switch to a more
+  sentimental story, this legend can become a key moment.
 - The guide also carries the tower's real tips (go an hour before sunset, expect a
   queue), so they come from a person rather than an info card.
 
@@ -204,9 +254,9 @@ placeholder seller moves there when Eminönü is built.
   4. Press it into sesame seeds.
   5. Bake it, then watch it turn golden.
 
-  You keep the simit you made as a souvenir for the avatar's Istanbul home, and
-  Deniz gets a photo: "you made THAT? ok you can stay". It's a side quest, not a
-  list item, so it never counts against your time or the list.
+  You keep the simit you made as a souvenir for the avatar's Istanbul home. It's a
+  side quest, not a list item, so it never counts against your time or the list.
+  (It can become a line on the postcard: "I made my own simit!")
 - The simit shop in the IST hall stays as shop dressing. It isn't a quest.
 
 ## The cat: Susam
@@ -220,9 +270,9 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
   She's named after the seeds she waits for under the cart.
 - **Susam shows you the way without an arrow.** Once you've said hi to Hasan amca,
   Susam walks ahead of you to Yeni Mosque's courtyard and sits by the steps.
-- **Tapping her is optional.** She blinks slowly and Deniz sends one tip: "street
-  cats here belong to the whole street. neighbours feed them. let her come to you".
-  That's true and useful in real life too (pillar 4).
+- **Tapping her is optional.** She blinks slowly and Hasan amca adds one tip:
+  "street cats here belong to the whole street. neighbours feed them. let her come
+  to you". That's true and useful in real life too (pillar 4).
 - **She's in the postcard if you want.** If you took a photo with her, it's one of
   the postcard images you can pick (pillar 5).
 - She stays in Eminönü. She's a reason to come back, not a pet you have to look after.
@@ -240,28 +290,47 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 - **Check on a real phone:** before signing off, take a screenshot on the smallest
   phone we support at normal zoom. Susam should be easy to find in under two seconds.
 
-## What changes when we build this (for later, not this PR)
+## What's built (December 20)
 
-- A small "for Deniz" app on the phone (the list) and a messages app for the
-  replies. The first message is sent by the boarding pass scan, after the time check.
-- `data/dialogue/deniz.json` for every Deniz line, so the copy can change without
-  touching code. `data/quests/deniz_list.json` for the items and how long each takes.
-- **Build order:**
-  1. In Galata: the tower guide and the two legends, with the paper glider.
-  2. Galata Bridge: the first-person walk with the fishermen and balık ekmek.
-  3. Eminönü: Yeni Mosque, Hasan amca at the cart, the simit-making side quest,
-     Susam's walk, and the list tick instead of the simit toast.
-- The gate screen becomes the postcard screen for players who have the list.
+- **The list arrives after the scan.** In the IST hall, a few seconds after the
+  boarding pass scan (and only with time to leave the airport), a banner slides
+  down: Deniz. The phone gets two new apps with tabs: **Messages** and
+  **for Deniz** (her list).
+- **The live items** are the ones whose levels exist: Galata Tower, tea in a tea
+  garden (Galata's tea garden, standing in for Karaköy for now), and the postcard.
+  The bridge, Hasan amca and the Blue Mosque are written and switch on as their
+  levels are built.
+- **Ticking:** tapping Galata Tower ticks the tower (until the tower guide is
+  built), and pouring tea ticks the tea. The clock moves on by the item's time.
+  Items that stop fitting grey out with her line.
+- **Head back:** when it's time, Deniz texts, the goal changes and a **To the
+  airport** button glows. That button works at any time; the city map plays the
+  trip home and you arrive at your gate.
+- **The gate:** a new gate scene with the window, your plane and a yellow postbox.
+  Write and post the postcard; her thank-you arrives a moment later.
+- **The words** live in `data/dialogue/deniz.json` and `data/quests/deniz_list.json`,
+  so the copy can change without touching code.
+
+**Build order from here**
+
+1. In Galata: the tower guide and the two legends, with the paper glider. Talking
+   to the guide then ticks the tower instead of tapping it.
+2. Galata Bridge: the first-person walk with the fishermen and balık ekmek.
+3. Eminönü: Yeni Mosque, Hasan amca at the cart, the simit-making side quest,
+   Susam's walk, and the list tick instead of the simit toast.
 
 ## Open questions for Bae
 
-1. **Should Deniz ever reply live?** For example, "Deniz is typing…" after you send
-   the postcard. It's cute, but it adds a few seconds of waiting.
-2. **Returning players.** On a second layover, does Deniz send a new list (for
-   Balat, Kadıköy, the ferry)? That could give returning players a reason to come
-   back, alongside the Istanbul home.
-3. **Players who can't leave.** For now they don't hear from Deniz at all. Should she
-   come into the cozy story mode later, or should that mode get its own thread?
+**Answered (Dec 20)**
+
+1. ~~Should Deniz ever reply live?~~ No. One message with the list, then the
+   postcard. Only two more texts: "time to head back" and a thank-you.
+2. ~~Returning players?~~ Later, after we ship this version.
+3. ~~Players who can't leave?~~ Later, separately. They'll still need a storyline
+   that takes them all around the airport.
+
+**Still open**
+
 4. **The tower guide's name**, and whether they're a man or a woman.
 5. **Susam's walk.** In Eminönü she leads you to Yeni Mosque's courtyard. Is that
    the right place, or should she lead you somewhere else (the ferry pier, the

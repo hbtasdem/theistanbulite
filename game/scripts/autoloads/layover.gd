@@ -34,10 +34,18 @@ const GAME_MINUTES_PER_SECOND := 0.5
 const HEAD_TO_GATE_MINUTES := 90.0
 ## The clock stops this long before departure (boarding time).
 const BOARDING_MINUTES := 45.0
+## How much time a trip into the city needs (a Touristanbul-sized outing).
+## can_fit() adds HEAD_TO_GATE_MINUTES on top. The Arrivals sign and
+## Deniz's list both use this.
+const CITY_TRIP_MINUTES := 360.0
 
 ## Should time pass right now? Scenes switch this on while the player is
 ## free to play, and off during menus or cutscenes if they like.
 var running := false
+## Scenes far from the airport (the city) set this: once only this many
+## minutes are left before departure, the clock waits, so the way back to
+## the gate always fits. 0 = no hold (only boarding time stops the clock).
+var hold_minutes_left := 0.0
 
 var _was_short := false
 var _save_timer := 0.0
@@ -103,17 +111,29 @@ func start_from_ticket(ticket: Dictionary) -> void:
 func pass_time(minutes: float) -> void:
 	if not is_active():
 		return
-	var stop_at := float(GameState.data["trip"]["departs_at"]) - BOARDING_MINUTES
-	GameState.data["clock_minutes"] = minf(now() + minutes, maxf(now(), stop_at))
+	GameState.data["clock_minutes"] = minf(now() + minutes, maxf(now(), _stop_at()))
 	if is_time_short() and not _was_short:
 		time_short.emit()
 	_was_short = is_time_short()
 	GameState.save_game()
 
 
+# The time of day the clock waits at: boarding time, or earlier while a
+# scene holds it (hold_minutes_left).
+func _stop_at() -> float:
+	var departs := float(GameState.data["trip"]["departs_at"])
+	return departs - maxf(BOARDING_MINUTES, hold_minutes_left)
+
+
+# Is the clock waiting at the hold (time to head back)?
+func is_held() -> bool:
+	return is_active() and hold_minutes_left > 0.0 and minutes_left() <= hold_minutes_left
+
+
 # Forget the trip (used when replaying a chapter).
 func reset() -> void:
 	running = false
+	hold_minutes_left = 0.0
 	GameState.data["trip"] = {}
 	GameState.data["clock_minutes"] = 460.0
 	_was_short = false
@@ -126,9 +146,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not running or not is_active():
 		return
-	# Move the clock on, but never past boarding time.
-	var stop_at := float(GameState.data["trip"]["departs_at"]) - BOARDING_MINUTES
-	GameState.data["clock_minutes"] = minf(now() + delta * GAME_MINUTES_PER_SECOND, maxf(now(), stop_at))
+	# Move the clock on, but never past boarding time (or the hold).
+	GameState.data["clock_minutes"] = minf(now() + delta * GAME_MINUTES_PER_SECOND, maxf(now(), _stop_at()))
 
 	if is_time_short() and not _was_short:
 		time_short.emit()

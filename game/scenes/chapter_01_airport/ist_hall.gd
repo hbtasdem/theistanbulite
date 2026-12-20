@@ -35,9 +35,6 @@ const TIPS_FILE := "res://data/tips/airport.json"
 
 const WALK_SECONDS := 6.0       # from the hall entrance to the signs
 const PULL_BACK_SECONDS := 2.6  # rising up into the isometric view
-## How much time a trip into the city needs (a Touristanbul-sized outing).
-## Layover.can_fit() adds the time to reach the gate calmly on top.
-const CITY_TRIP_MINUTES := 360.0
 const TAP_MAX_MOVE := 24.0      # a finger that moves further isn't a tap
 
 @onready var hall: IstHall3D = $Hall
@@ -83,6 +80,7 @@ func _ready() -> void:
 
 	Layover.running = true   # time passes here (once the pass is scanned)
 	Layover.time_short.connect(_on_time_short)
+	Deniz.changed.connect(_refresh)   # her list arrives a moment after the scan
 
 	match _step():
 		"bridge":
@@ -163,7 +161,7 @@ func _set_step(step: String) -> void:
 
 # Is there NOT enough time to go into the city (or no boarding pass yet)?
 func _city_locked() -> bool:
-	return Layover.is_active() and not Layover.can_fit(CITY_TRIP_MINUTES)
+	return Layover.is_active() and not Layover.can_fit(Layover.CITY_TRIP_MINUTES)
 
 
 # Update the goal text and the sign hotspots.
@@ -181,8 +179,12 @@ func _refresh() -> void:
 		hud.set_goal("Swipe your phone in and scan your boarding pass")
 	elif Layover.is_time_short():
 		hud.set_goal("Time to head to gate %s: follow International Transfer" % gate)
+	elif at_signs and Deniz.has_list():
+		hud.set_goal("Choose your way. Deniz's list is out in the city")
 	elif at_signs:
 		hud.set_goal("Choose your way")
+	elif Deniz.has_list():
+		hud.set_goal("Deniz sent you a list! Follow the yellow signs")
 	else:
 		hud.set_goal("Follow the yellow signs")
 
@@ -360,7 +362,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_tap(point: Vector2) -> void:
-	if _busy or phone.covers(point) or _tip_layer.get_child_count() > 0:
+	if _busy or phone.covers(point) or _tip_layer.get_child_count() > 0 or Deniz.banner_covers(point):
 		return
 	var spot := Interactable.find_at(get_tree(), point)
 	if spot:

@@ -213,7 +213,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if touch.pressed:
 		_touch_start = touch.position
 		return
-	if touch.position.distance_to(_touch_start) > TAP_MAX_MOVE or phone.covers(touch.position):
+	if touch.position.distance_to(_touch_start) > TAP_MAX_MOVE or phone.covers(touch.position) \
+			or Deniz.banner_covers(touch.position):
 		return
 	# Screen point -> world point -> tile.
 	var world := get_canvas_transform().affine_inverse() * touch.position
