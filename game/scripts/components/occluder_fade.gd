@@ -6,6 +6,9 @@
 # "Behind" means: higher up the screen than the parent's front point (so
 # it's drawn in front of the player), between its left and right edges
 # (with a little extra for the player's body), and below its top.
+# For a CellNode (a building on the grid), the player must also really be
+# behind it on the grid: standing beside a big building, like Yeni
+# Mosque, doesn't count, even if you're higher up the screen.
 # CellNode adds one automatically when its `fades` is on.
 # ---------------------------------------------------------------------------
 class_name OccluderFade
@@ -41,5 +44,10 @@ func _process(delta: float) -> void:
 	var feet := player.global_position
 	var behind := feet.y < here.y and feet.y > here.y - height - 90.0 \
 		and feet.x > here.x - left - BODY_HALF_WIDTH and feet.x < here.x + right + BODY_HALF_WIDTH
+	var building := _parent as CellNode
+	if behind and building:
+		# Behind on the grid: not past its front edges (x and y).
+		var at := Iso.to_grid(feet - building.get_parent().global_position)
+		behind = at.x < building.cell.x + building.footprint.x and at.y < building.cell.y + building.footprint.y
 	var goal := faded_alpha if behind else 1.0
 	_parent.modulate.a = lerpf(_parent.modulate.a, goal, 1.0 - exp(-speed * delta))

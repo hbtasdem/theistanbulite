@@ -46,9 +46,15 @@ func interact(district: District) -> void:
 		else conversations
 	if talks.is_empty():
 		return
-	var index := mini(visits(), talks.size() - 1)
-	await Dialogue.play(dialogue_file, talks[index])
+	await chat(talks[mini(visits(), talks.size() - 1)])
+	await district.tick_deniz("npc:" + npc_id)
+
+
+# Play one of this character's conversations and count it as a visit.
+# (A character with its own little story, like Hasan amca, picks the
+# conversation itself and calls this.)
+func chat(conversation: String) -> void:
+	await Dialogue.play(dialogue_file, conversation)
 	GameState.data["npc_visits"][npc_id] = visits() + 1
 	GameState.save_game()
 	talked_to.emit()
-	await district.tick_deniz("npc:" + npc_id)

@@ -34,6 +34,13 @@
 # picks one and we go to that choice's "next" step. Otherwise we go to the
 # step's own "next". No "next" and no choices = the conversation ends.
 #
+# After a conversation, `last_step` holds the id of the step it ended on,
+# so a script can see which answer the player picked:
+#
+#     await Dialogue.play(file, "first_visit")
+#     if Dialogue.last_step == "lets_make":
+#         ...
+#
 # Mistakes in a file (a missing step, a typo) are reported in the Output
 # panel and end the conversation early. They never crash the game.
 # ---------------------------------------------------------------------------
@@ -45,6 +52,8 @@ signal finished(conversation_id: String)
 var _cache := {}   # file path -> parsed contents, so each file loads once
 var _box: DialogueBox
 var _playing := false
+## The step the last conversation ended on (see the top of this file).
+var last_step := ""
 
 
 func _ready() -> void:
@@ -73,6 +82,7 @@ func play(file_path: String, conversation_id: String) -> void:
 	var step_id := str(conversation.get("start", ""))
 
 	_playing = true
+	last_step = ""
 	_box.visible = true
 	started.emit(conversation_id)
 
@@ -83,6 +93,7 @@ func play(file_path: String, conversation_id: String) -> void:
 			push_error("Dialogue: step '%s' not found in '%s'" % [step_id, conversation_id])
 			break
 		var step: Dictionary = steps[step_id]
+		last_step = step_id
 		var speaker := str(step.get("speaker", ""))
 
 		var lines: Array = step.get("lines", [])
