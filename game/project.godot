@@ -25,6 +25,7 @@ AudioManager="*res://scripts/autoloads/audio_manager.gd"
 Dialogue="*res://scripts/autoloads/dialogue.gd"
 Layover="*res://scripts/autoloads/layover.gd"
 Deniz="*res://scripts/autoloads/deniz.gd"
+DevMenu="*res://scripts/autoloads/dev_menu.gd"
 
 [display]
 

@@ -77,6 +77,7 @@ changes. Any script can use them by name.
 | `Dialogue`    | `scripts/autoloads/dialogue.gd`       | `await Dialogue.play(file, conversation_id)` shows a conversation. |
 | `Layover`     | `scripts/autoloads/layover.gd`        | The layover clock: time of day, time left until the flight, and the "never miss a flight" rules. |
 | `Deniz`       | `scripts/autoloads/deniz.gd`          | Deniz's story thread: her list, her three texts, the postcard. See "Deniz's list" below. |
+| `DevMenu`     | `scripts/autoloads/dev_menu.gd`       | Debug builds only: the DEV button and its "Jump to…" menu for testing. |
 
 **GameState and saving**
 
@@ -200,6 +201,12 @@ you walk towards is dark slate with copper waves and a simple tulip.
 Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
 where it left off. **Replay from the plane** (in Chapter 1's zones) resets it.
+
+**Testing shortcut (debug builds only):** a small **DEV** button on the left edge
+of every screen opens a "Jump to…" menu: the plane, the hall, the signs, the city
+map, Galata, Galata at "time to head back", and the gate. Each jump starts a fresh
+story and sets up what that moment needs (the boarding pass, Deniz's list, the
+clock). It lives in `scripts/autoloads/dev_menu.gd`; add a jump there.
 
 ## Chapter 1: Istanbul Airport (IST)
 
