@@ -47,6 +47,7 @@ var phone: Phone
 var transfer_spot: Interactable
 var city_spot: Interactable
 
+var _reading_deniz := false   # at the signs: Deniz's text first, then the tip
 var _busy := false              # walking or a cutscene: ignore taps
 var _walking := false           # makes the camera bob gently
 var _bob_time := 0.0
@@ -167,13 +168,17 @@ func _city_locked() -> bool:
 # Update the goal text and the sign hotspots.
 func _refresh() -> void:
 	var at_signs := _step() == "signs"
-	transfer_spot.enabled = at_signs
-	city_spot.enabled = at_signs
-	transfer_spot.set_hinted(at_signs and Layover.is_active())
-	city_spot.set_hinted(at_signs and Layover.is_active() and not _city_locked())
+	# The signs work once you're there and the tip is done (not while busy).
+	var choosing := at_signs and not _busy
+	transfer_spot.enabled = choosing
+	city_spot.enabled = choosing
+	transfer_spot.set_hinted(choosing and Layover.is_active())
+	city_spot.set_hinted(choosing and Layover.is_active() and not _city_locked())
 
 	var gate: String = Layover.trip().get("gate", "")
-	if _busy and _step() == "bridge":
+	if _reading_deniz:
+		hud.set_goal("Deniz texted you! Swipe your phone in to read it" if Deniz.unread() > 0 else "")
+	elif _busy and _step() == "bridge":
 		hud.set_goal("")
 	elif not Layover.is_active():
 		hud.set_goal("Swipe your phone in and scan your boarding pass")
@@ -267,12 +272,9 @@ func _walk_to_signs() -> void:
 	_walking = false
 	_set_step("signs")
 
-	# Deniz's text comes first: if her list is on its way, or her banner is
-	# still showing, wait until you've had time to read it.
-	if Deniz.list_coming() or Deniz.banner_showing():
-		while Deniz.list_coming() or Deniz.banner_showing():
-			await get_tree().process_frame
-		await get_tree().create_timer(0.4).timeout
+	# Deniz's text comes first. The Touristanbul tip waits until you've
+	# read it and put the phone away (then you choose your way).
+	await _wait_for_deniz()
 
 	# A real tip, once: shown the first time you reach the signs.
 	await TipCard.show_tip(_tip_layer, TIPS_FILE, "touristanbul")
@@ -281,6 +283,24 @@ func _walk_to_signs() -> void:
 	if not Layover.is_active():
 		hud.show_toast("Scan your boarding pass first: it's on your phone.")
 		phone.wiggle()
+
+
+# Before the tip at the signs: wait for Deniz's list to arrive, for you to
+# read it on the phone, and for the phone to be swiped away again.
+func _wait_for_deniz() -> void:
+	while Deniz.list_coming():
+		await get_tree().process_frame
+	if Deniz.unread() > 0:
+		_reading_deniz = true
+		_refresh()
+		phone.wiggle()
+		while Deniz.unread() > 0:
+			await get_tree().process_frame
+	_reading_deniz = true
+	while phone.is_open() or Deniz.banner_showing():
+		await get_tree().process_frame
+	_reading_deniz = false
+	await get_tree().create_timer(0.4).timeout
 
 
 # 4. A sign was tapped.

@@ -14,8 +14,9 @@ are now built in the game (see "What's built").
 - **The postcard is your surprise (Bae, Dec 23).** Deniz never asks for one, and
   it isn't on her list. At the gate, the game notices the postbox and suggests it.
   That's why her thank-you is genuinely surprised.
-- **Her text comes before the Touristanbul tip.** In the hall, the tip card waits
-  until her banner has been read, so the two never land on top of each other.
+- **Her text comes before the Touristanbul tip.** At the signs, the tip waits
+  until you've read her text on the phone and swiped the phone away. Then the
+  tip, then you choose the city or Transfer.
 - **The postcard goes to New York**: Deniz lives in the West Village. The address
   uses a made-up street number, so it feels real without pointing at anyone's home.
 - **Not in this version:** passengers who stay in the airport (they will need a
@@ -304,7 +305,7 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 - **The list arrives after the scan.** In the IST hall, a few seconds after the
   boarding pass scan (and only with time to leave the airport), a banner slides
   down: Deniz. The phone gets two new apps with tabs: **Messages** and
-  **For Deniz** (her list). The Touristanbul tip waits until her banner is gone.
+  **For Deniz** (her list). The Touristanbul tip waits until you've read her text and put the phone away.
 - **The live items** are the ones whose levels exist: Galata Tower, tea in a tea
   garden (Galata's tea garden, standing in for Karaköy for now).
   The bridge, Hasan amca and the Blue Mosque are written and switch on as their
