@@ -294,11 +294,12 @@ issue #11):
    right, with the bridge going north from just north-east of the mosque;
    Yeni Mosque's prayer hall and big dome, with its big courtyard behind
    it to the top right (arcades with little domes, gates, and the şadırvan
-   fountain); the Spice Bazaar south-west of it, across a lane; the white-canopy ferry
-   terminals on the shore in front of the mosque, and the Kadıköy pier east
-   of the bridge; the square with pigeons and the shore road to Sirkeci on
-   the bottom left. The city around it is
-   low and made of stone (Surroundings' `old_city`). Hasan amca
+   fountain); the Spice Bazaar's wing beside the courtyard, running down to
+   the water (its wing behind the mosque isn't shown); white-canopy
+   terminals on the shore in front of the courtyard; and the Kadıköy pier
+   at the left end of the shore, with open quay between it and the bridge;
+   the square with pigeons and the shore road to Sirkeci on the bottom
+   left. The city around it is low and made of stone (Surroundings' `old_city`). Hasan amca
    (`eminonu/hasan_amca.gd`) runs a little story: he chats (he knew Deniz as
    a kid, and greets you differently if she sent you), offers to teach you
    to make simit (`scenes/city/activities/simit_making/`: roll, twist, dip
