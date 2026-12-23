@@ -279,12 +279,36 @@ issue #11):
    builds the district checks this at startup and prints a warning in
    the Output panel for anything missing.
 4. **Galata** (`scenes/city/districts/galata/galata.tscn`): Galata Tower;
-   Kemal Bey the simit seller, whose story continues each visit; a tea
+   Gizem the tower guide and the climb to the top; a bench with a cat;
+   a San Sebastian cheesecake café; a tea
    garden where you pour çay (`scenes/city/activities/tea_pouring/`); a
    tip sign; a postcard rack (postcard + souvenir); a cat on a rooftop
    (the secret, no ring: tap it to find it); passers-by, seagulls and
-   cats; and three exits (ferry, bridge, Tünel) that say "coming soon"
-   until the transit rides are built.
+   cats; and three exits: the bridge to Eminönü, and the ferry and Tünel,
+   which say "coming soon" until those places are built.
+
+5. **Eminönü** (`scenes/city/districts/eminonu/eminonu.tscn`): no houses
+   of its own. It's the old city, so it looks nothing like Galata. It's laid
+   out like the real map, seen looking south-west from the Galata Bridge
+   (the grid's +x is north, +y is east): the Golden Horn at the bottom
+   right, with the bridge going north from just north-east of the mosque;
+   Yeni Mosque's prayer hall and big dome, with its big courtyard behind
+   it to the top right (arcades with little domes, gates, and the şadırvan
+   fountain); the Spice Bazaar's wing beside the courtyard, running down to
+   the water (its wing behind the mosque isn't shown); white-canopy
+   terminals on the shore in front of the courtyard; and the Kadıköy pier
+   at the left end of the shore, with open quay between it and the bridge;
+   the square with pigeons and the shore road to Sirkeci on the bottom
+   left. The city around it is low and made of stone (Surroundings' `old_city`). Hasan amca
+   (`eminonu/hasan_amca.gd`) runs a little story: he chats (he knew Deniz as
+   a kid, and greets you differently if she sent you), offers to teach you
+   to make simit (`scenes/city/activities/simit_making/`: roll, twist, dip
+   in pekmez and sesame, bake), and the first time, his cat Susam
+   (`eminonu/susam.gd`) runs off and he asks you to find her in the
+   courtyard. Also: a ferry tip; a postcard rack right by the bridge; a
+   seagull eyeing everyone's simit (the secret); and exits to the Galata
+   Bridge, the Kadıköy ferry and the tram. The bridge takes you straight
+   to Galata until the first-person walk is built.
 
 **Moving things around in Galata**: open `galata.tscn`, select a thing
 under World and change its **Cell** in the Inspector (the tile it stands

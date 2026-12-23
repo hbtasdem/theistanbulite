@@ -189,24 +189,15 @@ tappable = true
 hint_text = "Climb up"
 tap_offset = Vector2(0, -56)
 
-[node name="SimitSeller" type="Node2D" parent="World" unique_id=1019937303]
-script = ExtResource("6_0wvau")
-npc_id = "galata_simit_seller"
-dialogue_file = "res://data/dialogue/city/galata_simit_seller.json"
-conversations = Array[String](["first_visit", "second_visit", "later_visits"])
+[node name="CatBench" type="Node2D" parent="World"]
+script = ExtResource("3_f1nma")
 cell = Vector2i(6, 9)
-tappable = true
-hint_text = "Kemal Bey"
-tap_offset = Vector2(0, -36)
 
-[node name="kemal_placeholder" type="Node2D" parent="World/SimitSeller" unique_id=582512246 groups=["placeholder"]]
-script = ExtResource("7_6x5kh")
-
-[node name="simit_cart_placeholder" type="Node2D" parent="World/SimitSeller" unique_id=1337387419 groups=["placeholder"]]
+[node name="bench_placeholder" type="Node2D" parent="World/CatBench" groups=["placeholder"]]
 script = ExtResource("4_qcm5y")
-kind = 2
+kind = 13
 height = 0.0
-color = Color(0.78431374, 0.20392157, 0.23529412, 1)
+color = Color(0.79, 0.77, 0.74, 1)
 roof_color = Color(0, 0, 0, 1)
 
 [node name="TeaGarden" type="Node2D" parent="World" unique_id=2083964621]

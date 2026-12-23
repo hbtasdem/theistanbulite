@@ -55,7 +55,7 @@ static func open(parent: Node) -> bool:
 
 
 # Does the player have what `needs` asks for? ("" = always; otherwise
-# "item:<id>", "activity:<id>", "npc:<id>" or "postcard:<id>")
+# "item:<id>", "activity:<id>", "npc:<id>", "postcard:<id>" or "quest:<id>")
 static func has(needs: String) -> bool:
 	if needs == "":
 		return true
@@ -71,6 +71,8 @@ static func has(needs: String) -> bool:
 			return GameState.data["npc_visits"].has(parts[1])
 		"postcard":
 			return parts[1] in GameState.data["postcards"]
+		"quest":
+			return parts[1] in GameState.data["completed_quests"]
 	return false
 
 

@@ -1,6 +1,5 @@
 {
 	"_note": "real_minutes are real-world travel times, shown as 'about'. Check them before release: verified=false until then.",
-
 	"airport_metro": {
 		"name": "Metro",
 		"detail": "M11 to Gayrettepe, change to the M2 to Şişhane, then a short walk",
@@ -28,14 +27,34 @@
 		"real_minutes": 60,
 		"verified": false
 	},
-
+	"airport_eminonu_metro": {
+		"name": "Metro and Marmaray",
+		"detail": "M11 to Gayrettepe, the M2 to Yenikapı, then Marmaray one stop to Sirkeci, a short walk from Eminönü",
+		"from": "airport",
+		"to": "eminonu",
+		"arrive_at": "tram_stop",
+		"real_minutes": 90,
+		"verified": false
+	},
+	"airport_eminonu_taxi": {
+		"name": "Taxi",
+		"detail": "Straight to Eminönü; slower in rush-hour traffic",
+		"from": "airport",
+		"to": "eminonu",
+		"arrive_at": "tram_stop",
+		"real_minutes": 65,
+		"verified": false
+	},
 	"ferry_karakoy_kadikoy": {
 		"name": "Ferry: Karaköy to Kadıköy",
 		"scene": "",
 		"real_minutes": 20,
 		"play_seconds": 45,
 		"crosses_continents": true,
-		"moments": ["feed_seagulls", "buy_tea"],
+		"moments": [
+			"feed_seagulls",
+			"buy_tea"
+		],
 		"verified": false
 	},
 	"walk_galata_bridge": {
@@ -50,6 +69,21 @@
 		"scene": "",
 		"real_minutes": 5,
 		"play_seconds": 30,
+		"verified": false
+	},
+	"ferry_eminonu_kadikoy": {
+		"name": "Ferry: Eminönü to Kadıköy",
+		"scene": "",
+		"real_minutes": 25,
+		"play_seconds": 45,
+		"crosses_continents": true,
+		"verified": false
+	},
+	"tram_t1": {
+		"name": "T1 tram to Sultanahmet",
+		"scene": "",
+		"real_minutes": 10,
+		"play_seconds": 20,
 		"verified": false
 	}
 }

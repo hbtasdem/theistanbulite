@@ -321,6 +321,15 @@ func open_album() -> void:
 	busy = false
 
 
+# Change the goal at the top of the screen for a little story in this
+# district (e.g. "Find Susam..."). Empty text = back to "Explore <district>".
+# Once it's time to head back to the airport, that goal stays instead.
+func set_goal(text: String) -> void:
+	if _told_head_back:
+		return
+	hud.set_goal(text if text != "" else "Explore " + data.get("name", "the city"))
+
+
 func show_toast(text: String, seconds := 3.0) -> void:
 	hud.show_toast(text, seconds)
 

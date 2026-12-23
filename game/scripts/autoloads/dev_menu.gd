@@ -25,6 +25,7 @@ const JUMPS := [
 	["map", "City map (Deniz's list arrived)"],
 	["galata", "Galata"],
 	["galata_head_back", "Galata: time to head back"],
+	["eminonu", "Eminönü"],
 	["gate", "The gate: Deniz's postcard"],
 ]
 
@@ -123,6 +124,9 @@ func _set_up(id: String) -> String:
 	match id:
 		"map":
 			return CITY_MAP
+		"eminonu":
+			GameState.data["city"] = { "district": "eminonu", "spawn": "" }
+			return CityData.district("eminonu").get("scene", CITY_MAP)
 		"galata", "galata_head_back":
 			GameState.data["city"] = { "district": "galata", "spawn": "" }
 			if id == "galata_head_back":

@@ -38,13 +38,14 @@ game/
     districts/
       district_base.tscn        inherited by every district
       galata/galata.tscn
-      eminonu/eminonu.tscn      (later)
+      eminonu/eminonu.tscn      + hasan_amca.gd, susam.gd
     transit/
       transit_ride_base.tscn    inherited by every ride
       ferry/ferry_ride.tscn
       tunel/tunel_ride.tscn     (later)
     activities/
       tea_pouring/tea_pouring.tscn
+      simit_making/simit_making.tscn
   scripts/components/
     district.gd  landmark.gd  npc.gd  tip_spot.gd  collectible.gd
     secret.gd  exit_point.gd  ambient_spawner.gd  occluder_fade.gd
@@ -52,7 +53,7 @@ game/
   data/city/
     districts.json  transit.json  tips.json  collectibles.json
   data/dialogue/city/
-    galata_simit_seller.json
+    galata_tower_guide.json  eminonu_hasan_amca.json
 ```
 
 Reuse the interaction and dialogue systems from Chapter 0 if they exist; extend them rather than writing new ones. If they don't exist yet, build them as reusable components here.

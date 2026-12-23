@@ -6,12 +6,27 @@
 		"scene": "res://scenes/city/districts/galata/galata.tscn",
 		"unlocked_by_default": true,
 		"preferred_time": "golden_hour",
-		"map_pin": [585, 600],
+		"map_pin": [
+			585,
+			600
+		],
 		"airport_arrival": "tunel_station",
 		"exits": [
-			{"id": "karakoy_pier", "transit": "ferry_karakoy_kadikoy", "to": "kadikoy"},
-			{"id": "bridge_end", "transit": "walk_galata_bridge", "to": "eminonu"},
-			{"id": "tunel_station", "transit": "tunel", "to": "istiklal"}
+			{
+				"id": "karakoy_pier",
+				"transit": "ferry_karakoy_kadikoy",
+				"to": "kadikoy"
+			},
+			{
+				"id": "bridge_end",
+				"transit": "walk_galata_bridge",
+				"to": "eminonu"
+			},
+			{
+				"id": "tunel_station",
+				"transit": "tunel",
+				"to": "istiklal"
+			}
 		]
 	},
 	"istiklal": {
@@ -21,17 +36,53 @@
 		"scene": "",
 		"unlocked_by_default": false,
 		"preferred_time": "evening",
-		"map_pin": [612, 535],
+		"map_pin": [
+			612,
+			535
+		],
 		"exits": []
 	},
 	"eminonu": {
 		"name": "Eminönü",
 		"side": "europe",
-		"description": "Ferry piers, the Spice Bazaar and fish sandwiches by the water.",
+		"description": "Yeni Mosque and its pigeons, the Spice Bazaar, ferry piers and simit by the water.",
+		"scene": "res://scenes/city/districts/eminonu/eminonu.tscn",
+		"unlocked_by_default": true,
+		"preferred_time": "morning",
+		"map_pin": [
+			520,
+			665
+		],
+		"exits": [
+			{
+				"id": "bridge_end",
+				"transit": "walk_galata_bridge",
+				"to": "galata"
+			},
+			{
+				"id": "ferry_pier",
+				"transit": "ferry_eminonu_kadikoy",
+				"to": "kadikoy"
+			},
+			{
+				"id": "tram_stop",
+				"transit": "tram_t1",
+				"to": "sultanahmet"
+			}
+		],
+		"airport_arrival": "tram_stop"
+	},
+	"sultanahmet": {
+		"name": "Sultanahmet",
+		"side": "europe",
+		"description": "The Blue Mosque, Hagia Sophia and the old Hippodrome.",
 		"scene": "",
 		"unlocked_by_default": false,
 		"preferred_time": "morning",
-		"map_pin": [520, 665],
+		"map_pin": [
+			560,
+			705
+		],
 		"exits": []
 	},
 	"kadikoy": {
@@ -41,7 +92,10 @@
 		"scene": "",
 		"unlocked_by_default": false,
 		"preferred_time": "afternoon",
-		"map_pin": [735, 770],
+		"map_pin": [
+			735,
+			770
+		],
 		"exits": []
 	}
 }

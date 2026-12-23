@@ -41,9 +41,9 @@
 			"where": "Eminönü",
 			"district": "eminonu",
 			"minutes": 30,
-			"done_when": "npc:hasan_amca",
+			"done_when": "npc:eminonu_hasan_amca",
 			"skip_line": "Say hi to Hasan amca next time.",
-			"live": false
+			"live": true
 		},
 		{
 			"id": "blue_mosque",

@@ -1,0 +1,126 @@
+{
+	"_comment": "Hasan amca, the simit seller by Yeni Mosque in Eminönü. He knew Deniz when she was little. 'Amca' means uncle: it's how you politely address an older man. hasan_amca.gd picks the conversation: a step called 'lets_make' starts the simit-making activity when the conversation ends there.",
+
+	"first_visit": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Hasan amca",
+				"next": "offer",
+				"lines": ["Taze simit! Fresh simit, still warm from the oven!", "First time in Eminönü? Then you need a simit: sesame outside, soft inside.", "And that's Susam, under my cart. She's named after the sesame seeds she waits for."]
+			},
+			"offer": {
+				"speaker": "Hasan amca",
+				"lines": ["But why buy one when you can make one? Come, I'll show you how."],
+				"choices": [
+					{"text": "Yes, show me!", "next": "lets_make"},
+					{"text": "Maybe later", "next": "later"}
+				]
+			},
+			"lets_make": {
+				"speaker": "Hasan amca",
+				"lines": ["Come round to my table, then. Roll up your sleeves!"]
+			},
+			"later": {
+				"speaker": "Hasan amca",
+				"lines": ["No rush. My table's right here when you're ready."]
+			}
+		}
+	},
+
+	"first_visit_deniz": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Hasan amca",
+				"next": "offer",
+				"lines": ["Taze simit! Fresh simit, still warm!", "Wait... Deniz sent you? The little one who used to steal sesame seeds off my tray!", "Tell her I said hi. And tell her to come home and visit.", "That's Susam, under my cart. She's named after the sesame seeds she waits for, just like Deniz used to."]
+			},
+			"offer": {
+				"speaker": "Hasan amca",
+				"lines": ["Now, Deniz's friend doesn't buy a simit from me. Deniz's friend makes one with me! Shall we?"],
+				"choices": [
+					{"text": "Yes, show me!", "next": "lets_make"},
+					{"text": "Maybe later", "next": "later"}
+				]
+			},
+			"lets_make": {
+				"speaker": "Hasan amca",
+				"lines": ["Come round to my table, then. Roll up your sleeves!"]
+			},
+			"later": {
+				"speaker": "Hasan amca",
+				"lines": ["No rush. My table's right here when you're ready."]
+			}
+		}
+	},
+
+	"offer_again": {
+		"start": "again",
+		"steps": {
+			"again": {
+				"speaker": "Hasan amca",
+				"lines": ["Hoş geldin again! My table's ready. Shall we make a simit?"],
+				"choices": [
+					{"text": "Yes, show me!", "next": "lets_make"},
+					{"text": "Maybe later", "next": "later"}
+				]
+			},
+			"lets_make": {
+				"speaker": "Hasan amca",
+				"lines": ["That's the spirit. Roll up your sleeves!"]
+			},
+			"later": {
+				"speaker": "Hasan amca",
+				"lines": ["Whenever you like. I'm not going anywhere!"]
+			}
+		}
+	},
+
+	"susam_gone": {
+		"start": "proud",
+		"steps": {
+			"proud": {
+				"speaker": "Hasan amca",
+				"next": "where",
+				"lines": ["Look at that: your very own simit! Tear off a piece, don't bite it like a sandwich. It's even better with a glass of çay."]
+			},
+			"where": {
+				"speaker": "Hasan amca",
+				"lines": ["Wait... where's Susam? The oven's crackle always sends her running.", "She'll be hiding in Yeni Mosque's courtyard, by the fountain. Could you check on her for me?", "Here, take a little of her food. Lots of shops here keep a bag for the street cats."]
+			}
+		}
+	},
+
+	"find_susam": {
+		"start": "hint",
+		"steps": {
+			"hint": {
+				"speaker": "Hasan amca",
+				"lines": ["Did you find Susam? Look in Yeni Mosque's courtyard, by the fountain. The gate's in the middle."]
+			}
+		}
+	},
+
+	"later_visits": {
+		"start": "again",
+		"steps": {
+			"again": {
+				"speaker": "Hasan amca",
+				"lines": ["Hoş geldin again! Thank you for finding Susam. She hasn't stopped purring since.", "Simit is best in the morning, straight from the oven. In the evening, we toast them."],
+				"choices": [
+					{"text": "Can I make another?", "next": "lets_make"},
+					{"text": "Just saying hi!", "next": "bye"}
+				]
+			},
+			"lets_make": {
+				"speaker": "Hasan amca",
+				"lines": ["Of course! Practice makes a perfect simit."]
+			},
+			"bye": {
+				"speaker": "Hasan amca",
+				"lines": ["Güle güle! Come back soon."]
+			}
+		}
+	}
+}

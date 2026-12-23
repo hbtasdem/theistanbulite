@@ -4,11 +4,16 @@
 # visits: the first chat plays conversations[0], the second conversations[1],
 # and so on; once the list runs out, the last one repeats.
 #
-#     npc_id = "galata_simit_seller"
-#     dialogue_file = "res://data/dialogue/city/galata_simit_seller.json"
-#     conversations = ["first_visit", "second_visit", "later_visits"]
+#     npc_id = "eminonu_hasan_amca"
+#     dialogue_file = "res://data/dialogue/city/eminonu_hasan_amca.json"
+#     conversations = ["first_visit", "later_visits"]
 #
 # How many times you've talked is saved in GameState["npc_visits"][npc_id].
+#
+# Someone who knows Deniz (like Hasan amca) can greet you differently once
+# she's sent you her list: set deniz_conversations, used instead of
+# conversations while you have her list. Talking to someone on her list
+# ticks it ("npc:<npc_id>" in data/quests/deniz_list.json).
 # ---------------------------------------------------------------------------
 class_name NPC
 extends CellNode
@@ -19,6 +24,11 @@ extends CellNode
 @export_file("*.json") var dialogue_file := ""
 ## Conversation ids in that file, in the order they're played.
 @export var conversations: Array[String] = []
+## The same, for players who have Deniz's list (empty = use conversations).
+@export var deniz_conversations: Array[String] = []
+
+## Emitted after each chat (e.g. Susam waits for Hasan amca's first one).
+signal talked_to
 
 
 func _init() -> void:
@@ -31,10 +41,20 @@ func visits() -> int:
 	return int(GameState.data["npc_visits"].get(npc_id, 0))
 
 
-func interact(_district: District) -> void:
-	if conversations.is_empty():
+func interact(district: District) -> void:
+	var talks := deniz_conversations if Deniz.has_list() and not deniz_conversations.is_empty() \
+		else conversations
+	if talks.is_empty():
 		return
-	var index := mini(visits(), conversations.size() - 1)
-	await Dialogue.play(dialogue_file, conversations[index])
+	await chat(talks[mini(visits(), talks.size() - 1)])
+	await district.tick_deniz("npc:" + npc_id)
+
+
+# Play one of this character's conversations and count it as a visit.
+# (A character with its own little story, like Hasan amca, picks the
+# conversation itself and calls this.)
+func chat(conversation: String) -> void:
+	await Dialogue.play(dialogue_file, conversation)
 	GameState.data["npc_visits"][npc_id] = visits() + 1
 	GameState.save_game()
+	talked_to.emit()

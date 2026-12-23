@@ -4,5 +4,11 @@
 		"fact": "Built by the Genoese in the 14th century, as part of the walls around their trading colony.",
 		"tip": "Go up before sunset for the view over the Golden Horn, and expect a queue.",
 		"verified": false
+	},
+	"eminonu_ferries": {
+		"title": "Ferries from Eminönü",
+		"fact": "Ferries have carried people between Europe and Asia from these piers since the 1850s.",
+		"tip": "Pay with an Istanbulkart, the city's travel card, for ferries, trams and the metro. Buy and top it up at the machines by the piers. A ferry is the cheapest way to see the Bosphorus.",
+		"verified": false
 	}
 }
