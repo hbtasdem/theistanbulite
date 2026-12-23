@@ -292,9 +292,9 @@ issue #11):
    out like the real map, seen looking south-west from the Galata Bridge
    (the grid's +x is north, +y is east): the Golden Horn at the bottom
    right, with the bridge going north from just north-east of the mosque;
-   Yeni Mosque's big courtyard on the water side (arcades with little
-   domes, gates, and the şadırvan fountain), with the prayer hall and big
-   dome behind it; the Spice Bazaar to the west; the white-canopy ferry
+   Yeni Mosque's prayer hall and big dome, with its big courtyard behind
+   it to the top right (arcades with little domes, gates, and the şadırvan
+   fountain); the Spice Bazaar south-west of it, across a lane; the white-canopy ferry
    terminals on the shore in front of the mosque, and the Kadıköy pier east
    of the bridge; the square with pigeons and the shore road to Sirkeci on
    the bottom left. The city around it is

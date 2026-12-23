@@ -46,7 +46,9 @@ const MOVING_KINDS := [Kind.CAT, Kind.BENCH, Kind.PIGEONS, Kind.GULL]
 ## none: they stand at the left and right corners.
 ## front_right: the courtyard is towards the bottom-right of the screen (+x).
 ## front_left: the courtyard is towards the bottom-left of the screen (+y).
-@export_enum("none", "front_right", "front_left") var courtyard_side := 0
+## back_right: the courtyard is towards the top-right of the screen (-y).
+## back_left: the courtyard is towards the top-left of the screen (-x).
+@export_enum("none", "front_right", "front_left", "back_right", "back_left") var courtyard_side := 0
 
 var _time := 0.0
 
@@ -416,6 +418,10 @@ func _draw_mosque() -> void:
 		corners = [Vector2(x1, y0), Vector2(x1, y1)]
 	elif courtyard_side == 2:
 		corners = [Vector2(x0, y1), Vector2(x1, y1)]
+	elif courtyard_side == 3:
+		corners = [Vector2(x0, y0), Vector2(x1, y0)]
+	elif courtyard_side == 4:
+		corners = [Vector2(x0, y0), Vector2(x0, y1)]
 	for at in corners:
 		_minaret(o + Iso.point(at.x, at.y), height * 1.15, stone)
 
