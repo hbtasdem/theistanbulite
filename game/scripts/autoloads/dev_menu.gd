@@ -27,7 +27,14 @@ const JUMPS := [
 	["galata_head_back", "Galata: time to head back"],
 	["eminonu", "Eminönü"],
 	["gate", "The gate: Deniz's postcard"],
+	["spike_postcards", "SPIKE: Eminönü as postcard scenes"],
+	["spike_first_person", "SPIKE: Eminönü in first person"],
 ]
+# Style try-outs (see scenes/spikes/README.md).
+const SPIKES := {
+	"spike_postcards": "res://scenes/spikes/postcard_scenes/postcard_scenes.tscn",
+	"spike_first_person": "res://scenes/spikes/first_person/first_person.tscn",
+}
 
 var _button: Button
 var _menu: Control
@@ -124,6 +131,9 @@ func _set_up(id: String) -> String:
 	match id:
 		"map":
 			return CITY_MAP
+		"spike_postcards", "spike_first_person":
+			GameState.data["city"] = { "district": "eminonu", "spawn": "" }
+			return SPIKES[id]
 		"eminonu":
 			GameState.data["city"] = { "district": "eminonu", "spawn": "" }
 			return CityData.district("eminonu").get("scene", CITY_MAP)
