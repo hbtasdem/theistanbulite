@@ -147,6 +147,13 @@ func _draw_tower() -> void:
 	# A few faint stone courses, curving round the front.
 	for k in 4:
 		_curved_line(base.x, base.y - height * (0.14 + k * 0.13), rx, ry, stone_dark.darkened(0.08))
+	# The door: an arched wooden door at the front, in a lighter stone frame.
+	var door := Vector2(base.x, base.y + ry)   # the bottom middle of the door
+	draw_rect(Rect2(door.x - 11, door.y - 34, 22, 34), stone.lightened(0.15))
+	draw_circle(Vector2(door.x, door.y - 34), 11, stone.lightened(0.15))
+	draw_rect(Rect2(door.x - 8, door.y - 32, 16, 32), Color("6b4a2f"))
+	draw_circle(Vector2(door.x, door.y - 32), 8, Color("6b4a2f"))
+	draw_line(Vector2(door.x, door.y - 38), Vector2(door.x, door.y), Color("4e3522"), 1.5)
 	# Small arched windows, only near the top of the body.
 	for k in 4:
 		var dx := rx * ((k + 0.5) / 4.0 * 2.0 - 1.0) * 0.8

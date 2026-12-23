@@ -1,7 +1,7 @@
 # Story thread: Deniz's list
 
-**Status:** revision 4. Bae's answers to the open questions are in. Deniz's
-list, her three texts, the way back to the airport and the postcard at the gate
+**Status:** revision 4. Bae's answers to the open questions are in. Gizem, her
+legends and the paper glider are built. Deniz's list, her three texts, the way back to the airport and the postcard at the gate
 are now built in the game (see "What's built").
 
 **What changed in revision 4 (Bae's decisions, Dec 20)**
@@ -20,8 +20,8 @@ are now built in the game (see "What's built").
 
 - Simit moves from Galata to **Eminönü**, the second district we build, next to
   Yeni Mosque. Hasan amca and Susam go with it.
-- Galata gets a new local character: a **tower guide** who tells the tower's two
-  legends. This is the next thing we build, before Eminönü.
+- Galata gets a new local character: **Gizem**, the tower guide, who tells the
+  tower's two legends.
 - Galata's treat is now the **San Sebastian cheesecake** café.
 - **Galata Bridge** is a walk of its own, in first person like the jet bridge,
   with the fishermen, the view and balık ekmek.
@@ -184,27 +184,29 @@ An item that doesn't fit your time is greyed out on the list with a line from he
 written in advance (not a new text):
 > no mosque today, your flight wins. save it for the stopover
 
-## Galata's local character: the tower guide
+## Galata's local character: Gizem, the tower guide (built)
 
-**Next to build, before Eminönü.** With Hasan amca moving to Eminönü, Galata needs
-someone who belongs to the tower. That's the **tower guide** (name to be decided),
-an older local who has worked at the tower for years and loves its stories.
+With Hasan amca moving to Eminönü, Galata needs someone who belongs to the tower.
+That's **Gizem**, a guide who has taken people up the tower for twelve years and
+loves its stories.
 
-- The guide stands by the tower door. Talking to them is how you hear the tower's
-  two legends. Both are told **as legends**, never as facts.
-- **Hezârfen Ahmed Çelebi.** The guide tells how, in the 17th century, Hezârfen is
+- Gizem stands by the tower door. Talking to Gizem is how you hear the tower's two
+  legends, in any order. Both are told **as legends**, never as facts.
+- **Hezârfen Ahmed Çelebi.** Gizem tells how, in the 17th century, Hezârfen is
   said to have flown from the tower across the Bosphorus to Üsküdar on wings he
   made himself. The story comes from the traveller Evliya Çelebi, and historians
-  doubt it really happened, which the guide admits with a wink.
-  - **Optional moment at the top:** from the balcony, fold and throw a paper glider
-    and see how far it gets towards Üsküdar. It's short, can't fail, and shows off
-    the view. The best throw is kept as a postcard photo.
-- **The couples legend.** The guide adds that couples who climb the tower together
+  doubt it really happened, which Gizem admits with a wink.
+  - **Optional moment at the top:** tap the tower door ("Climb up") to go out on
+    the balcony. Drag sideways to walk round it and see the whole city. Facing
+    Üsküdar, swipe up to throw a paper glider at the Maiden's Tower; a strong
+    throw lands right by it. It's short, can't fail, and shows off the view.
+    Later, a throw could become a postcard photo.
+- **The couples legend.** Gizem adds that couples who climb the tower together
   are said to stay together forever. (Deniz doesn't text about it: she only texts
-  three times. The guide could mention that "a girl called Deniz climbed it alone
+  three times. Gizem could mention that "a girl called Deniz climbed it alone
   once", which tells you a bit about her.) If we later switch to a more
   sentimental story, this legend can become a key moment.
-- The guide also carries the tower's real tips (go an hour before sunset, expect a
+- Gizem also carries the tower's real tips (go an hour before sunset, expect a
   queue), so they come from a person rather than an info card.
 
 ## Galata's treat: San Sebastian cheesecake (built)
@@ -300,8 +302,8 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
   garden (Galata's tea garden, standing in for Karaköy for now), and the postcard.
   The bridge, Hasan amca and the Blue Mosque are written and switch on as their
   levels are built.
-- **Ticking:** tapping Galata Tower ticks the tower (until the tower guide is
-  built), and pouring tea ticks the tea. The clock moves on by the item's time.
+- **Ticking:** going up the tower (Gizem's door, then the balcony) ticks the
+  tower, and pouring tea ticks the tea. The clock moves on by the item's time.
   Items that stop fitting grey out with her line.
 - **Head back:** when it's time, Deniz texts, the goal changes and a **To the
   airport** button glows. That button works at any time; the city map plays the
@@ -313,8 +315,7 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 
 **Build order from here**
 
-1. In Galata: the tower guide and the two legends, with the paper glider. Talking
-   to the guide then ticks the tower instead of tapping it.
+1. ~~In Galata: Gizem and the two legends, with the paper glider.~~ Built.
 2. Galata Bridge: the first-person walk with the fishermen and balık ekmek.
 3. Eminönü: Yeni Mosque, Hasan amca at the cart, the simit-making side quest,
    Susam's walk, and the list tick instead of the simit toast.
@@ -331,7 +332,7 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 
 **Still open**
 
-4. **The tower guide's name**, and whether they're a man or a woman.
+4. ~~The tower guide's name.~~ Gizem.
 5. **Susam's walk.** In Eminönü she leads you to Yeni Mosque's courtyard. Is that
    the right place, or should she lead you somewhere else (the ferry pier, the
    Spice Bazaar)?

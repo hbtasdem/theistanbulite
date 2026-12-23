@@ -49,10 +49,19 @@ const AVATAR_LEGS := Color("3a3550")
 		seated = value
 		queue_redraw()
 
+## A fixed look for a character placed in a scene, like a district's local
+## (keys as described at the top of this file). Leave empty to set it in code.
+@export var preset_look: Dictionary = {}
+
 var look: Dictionary = {}:
 	set(value):
 		look = value
 		queue_redraw()
+
+
+func _ready() -> void:
+	if not preset_look.is_empty():
+		look = preset_look
 
 
 func _draw() -> void:
