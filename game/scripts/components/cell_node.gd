@@ -39,7 +39,7 @@ extends Node2D
 @export_group("Tapping")
 ## Can it be tapped?
 @export var tappable := false
-## Short label shown above it when hinted, e.g. "Kemal Bey".
+## Short label shown above it when hinted, e.g. "Gizem, tower guide".
 @export var hint_text := ""
 ## Where the tap ring sits, relative to the node (negative y = higher up).
 @export var tap_offset := Vector2(0, -40)
