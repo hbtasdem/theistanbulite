@@ -287,15 +287,22 @@ issue #11):
    cats; and three exits: the bridge to Eminönü, and the ferry and Tünel,
    which say "coming soon" until those places are built.
 
-5. **Eminönü** (`scenes/city/districts/eminonu/eminonu.tscn`): Yeni Mosque
-   and its pigeons; the Spice Bazaar; Hasan amca and his simit cart (he knew
-   Deniz as a kid, and greets you differently if she sent you); his cat Susam
-   (`eminonu/susam.gd`), who walks you to the mosque courtyard after your
-   first chat; a ferry tip; a postcard rack; a seagull eyeing everyone's simit
-   (the secret); and exits to the Galata Bridge, the Kadıköy ferry and the
-   tram. The bridge takes you straight to Galata until the first-person walk
-   is built. Its mini-activity (making simit with Hasan amca) comes later, so
-   the recipe check warns about it for now.
+5. **Eminönü** (`scenes/city/districts/eminonu/eminonu.tscn`): no houses
+   of its own. It's the old city, so it looks nothing like Galata: Yeni
+   Mosque fills the left, with its big courtyard (arcades with little domes,
+   a gate, and the şadırvan fountain in the middle); the Spice Bazaar at the
+   back right; the square with pigeons, running down to the quay and the
+   ferry terminals (iskele) with their white canopies. The city around it is
+   low and made of stone (Surroundings' `old_city`). Hasan amca
+   (`eminonu/hasan_amca.gd`) runs a little story: he chats (he knew Deniz as
+   a kid, and greets you differently if she sent you), offers to teach you
+   to make simit (`scenes/city/activities/simit_making/`: roll, twist, dip
+   in pekmez and sesame, bake), and the first time, his cat Susam
+   (`eminonu/susam.gd`) runs off and he asks you to find her in the
+   courtyard. Also: a ferry tip; a postcard rack right by the bridge; a
+   seagull eyeing everyone's simit (the secret); and exits to the Galata
+   Bridge, the Kadıköy ferry and the tram. The bridge takes you straight
+   to Galata until the first-person walk is built.
 
 **Moving things around in Galata**: open `galata.tscn`, select a thing
 under World and change its **Cell** in the Inspector (the tile it stands

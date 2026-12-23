@@ -38,13 +38,14 @@ game/
     districts/
       district_base.tscn        inherited by every district
       galata/galata.tscn
-      eminonu/eminonu.tscn      (later)
+      eminonu/eminonu.tscn      + hasan_amca.gd, susam.gd
     transit/
       transit_ride_base.tscn    inherited by every ride
       ferry/ferry_ride.tscn
       tunel/tunel_ride.tscn     (later)
     activities/
       tea_pouring/tea_pouring.tscn
+      simit_making/simit_making.tscn
   scripts/components/
     district.gd  landmark.gd  npc.gd  tip_spot.gd  collectible.gd
     secret.gd  exit_point.gd  ambient_spawner.gd  occluder_fade.gd

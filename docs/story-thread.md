@@ -278,11 +278,17 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 
 - **Susam** ("sesame") is Hasan amca's cat, so she lives in Eminönü with him.
   She's named after the seeds she waits for under the cart.
-- **Susam shows you the way without an arrow.** Once you've said hi to Hasan amca,
-  Susam walks ahead of you to Yeni Mosque's courtyard and sits by the steps.
-- **Tapping her is optional.** She blinks slowly and Hasan amca adds one tip:
-  "street cats here belong to the whole street. neighbours feed them. let her come
-  to you". That's true and useful in real life too (pillar 4).
+- **Finding Susam is a clear little story, not a hidden extra** (Bae, Dec 23: just
+  following her wasn't obvious). The first time you make a simit with Hasan amca,
+  the oven's crackle scares her off. Hasan amca asks you to check on her and gives
+  you some cat food. The camera glides over to show her hiding by the fountain in
+  Yeni Mosque's courtyard, the goal at the top says "Find Susam in Yeni Mosque's
+  courtyard", and she has a "Susam" label over her until you find her.
+- **Finding her:** she eats, rubs against your legs, and you get a real tip:
+  street cats belong to the whole street, neighbours feed them and take them to the
+  vet, and if you want to help, leave food and water and let the cat come to you.
+  That's true and useful in real life too (pillar 4). After that she lives in the
+  courtyard; tap her any time for a slow blink.
 - **She's in the postcard if you want.** If you took a photo with her, it's one of
   the postcard images you can pick (pillar 5).
 - She stays in Eminönü. She's a reason to come back, not a pet you have to look after.
@@ -325,13 +331,13 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 **Build order from here**
 
 1. ~~In Galata: Gizem and the two legends, with the paper glider.~~ Built.
-2. ~~Eminönü: Yeni Mosque, the Spice Bazaar, Hasan amca at the cart, Susam's walk,
-   and the list tick.~~ Built (PR #18). Until the bridge walk exists, the bridge
-   exits take you straight across (the clock moves on 15 minutes).
+2. ~~Eminönü: Yeni Mosque and its courtyard, the Spice Bazaar, the ferry iskele,
+   Hasan amca at the cart, making simit with him, finding Susam, and the list
+   tick.~~ Built (PR #18). Until the bridge walk exists, the bridge exits take
+   you straight across (the clock moves on 15 minutes).
 3. Galata Bridge: the first-person walk with the fishermen. At the Eminönü end, a
    short balık ekmek activity. If it feels like too much food, swap it for taking
    a photo with a fisherman to send Deniz (Bae, Dec 23).
-4. Hasan amca's simit-making side quest (Eminönü's mini-activity).
 
 ## Open questions for Bae
 
@@ -346,6 +352,5 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 **Still open**
 
 4. ~~The tower guide's name.~~ Gizem.
-5. **Susam's walk.** In Eminönü she leads you to Yeni Mosque's courtyard. Is that
-   the right place, or should she lead you somewhere else (the ferry pier, the
-   Spice Bazaar)?
+5. ~~Susam's walk.~~ Replaced (Dec 23): she runs off when the oven is lit, and
+   Hasan amca asks you to find her in Yeni Mosque's courtyard.
