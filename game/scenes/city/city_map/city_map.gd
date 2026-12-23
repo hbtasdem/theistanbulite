@@ -368,6 +368,7 @@ class MapView extends Control:
 class MapPin extends Button:
 	enum Kind { HERE, OPEN, LOCKED }
 	const COLORS := { Kind.HERE: Color("2b2238"), Kind.OPEN: Color("c8343c"), Kind.LOCKED: Color("a7a4ad") }
+	const TAP_RADIUS := 48.0   # how far from the marker a finger can tap
 
 	var title := ""
 	var kind := Kind.OPEN
@@ -382,6 +383,21 @@ class MapPin extends Button:
 		disabled = kind == Kind.HERE
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+	# Which taps belong to this pin. Pins sit close together (Galata,
+	# İstiklal and Eminönü almost touch), so their square tap areas
+	# overlap. A tap goes to the nearest pin, if it's close enough.
+	func _has_point(point: Vector2) -> bool:
+		var center := size / 2.0
+		if point.distance_to(center) > TAP_RADIUS:
+			return false
+		var tap := position + point           # the tap, in the map's pixels
+		var mine := tap.distance_to(position + center)
+		for other in get_parent().get_children():
+			if other is MapPin and other != self and not other.disabled \
+					and tap.distance_to(other.position + other.size / 2.0) < mine:
+				return false   # another pin is closer: the tap is for that one
+		return true
 
 	func _process(delta: float) -> void:
 		_time += delta
