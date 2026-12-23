@@ -104,11 +104,11 @@ func _refresh() -> void:
 	_card_column.add_child(_label("Gate %s · boarding %s" % [gate, boarding], 34, INK))
 
 	if Deniz.has_list() and not Deniz.postcard_sent():
-		hud.set_goal("Write Deniz's postcard")
-		_card_column.add_child(_label("Made it, with time to spare. The last thing on Deniz's list: "
-			+ "a postcard, before you fly. There's a postbox right here.", 24, INK))
+		hud.set_goal("Surprise Deniz with a postcard")
+		_card_column.add_child(_label("Made it, with time to spare. There's a postbox right here, "
+			+ "and Deniz has no idea what's coming: why not send her a postcard?", 24, INK))
 		var write := Button.new()
-		write.text = "Write Deniz's postcard"
+		write.text = "Write Deniz a postcard"
 		write.custom_minimum_size = Vector2(0, 100)
 		write.pressed.connect(_on_write)
 		_card_column.add_child(write)

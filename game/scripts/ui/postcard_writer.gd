@@ -1,7 +1,7 @@
 # postcard_writer.gd
 # ---------------------------------------------------------------------------
-# Writing Deniz's postcard, at your gate: the last item on her list and the
-# end of her story (docs/story-thread.md).
+# Writing Deniz's postcard, at your gate: your surprise for her (it's not
+# on her list) and the end of her story (docs/story-thread.md).
 #
 #   1. Pick a picture for the front. Istanbul from the sky is always there;
 #      the others come from what you did (see "fronts" in deniz.json).

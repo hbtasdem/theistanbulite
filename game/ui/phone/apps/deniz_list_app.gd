@@ -6,8 +6,8 @@
 # Each item is written in her words, with the real tip inside it. Items get
 # ticked by doing them in the city (see Deniz.tick()); you can't tick them
 # by hand. An item that no longer fits your time is greyed out with a kind
-# line from Deniz, never a red lock. The postcard is always last, and it's
-# done at your gate. Not finishing is fine (pillar 3: cozy, not grindy).
+# line from Deniz, never a red lock. The postcard isn't on her list: it's
+# your surprise for her, at the gate. Not finishing is fine (pillar 3: cozy, not grindy).
 # ---------------------------------------------------------------------------
 class_name DenizListApp
 extends Control
@@ -17,7 +17,6 @@ const INK := Color("2b2238")
 const SOFT_INK := Color("6d6478")
 const GREY := Color("aaa39a")
 const TICK := Color("3fae6a")
-const NOW := Color("c8343c")
 
 var _scroll: ScrollContainer
 var _column: VBoxContainer
@@ -91,8 +90,6 @@ func _rebuild() -> void:
 func _item_row(item: Dictionary) -> Control:
 	var done := Deniz.is_done(item["id"])
 	var fits := Deniz.item_fits(item)
-	var postcard: bool = item.get("done_when", "") == "postcard"
-	var now := postcard and not done and Deniz.head_back_sent()
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -110,9 +107,7 @@ func _item_row(item: Dictionary) -> Control:
 	var ink := INK if fits and not done else GREY
 	column.add_child(_label(item.get("text", ""), 24, ink, true))
 	var where: String = item.get("where", "")
-	if now:
-		column.add_child(_label("Now, at your gate", 20, NOW))
-	elif where != "":
+	if where != "":
 		column.add_child(_label(where, 19, SOFT_INK))
 	if not fits and not done and item.get("skip_line", "") != "":
 		column.add_child(_label("Deniz: " + item["skip_line"], 20, SOFT_INK, true))

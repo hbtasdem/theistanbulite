@@ -348,10 +348,7 @@ func _on_head_back() -> void:
 
 
 func _show_head_back_goal() -> void:
-	if Deniz.has_list() and not Deniz.postcard_sent():
-		hud.set_goal("Head back: Deniz's postcard waits at your gate")
-	else:
-		hud.set_goal("Time to head back to the airport")
+	hud.set_goal("Time to head back to the airport")
 	airport_button.text = "To the airport  ✈"
 	var pulse := airport_button.create_tween().set_loops(3).set_trans(Tween.TRANS_SINE)
 	airport_button.pivot_offset = airport_button.size / 2.0
@@ -369,8 +366,6 @@ func _on_airport_pressed() -> void:
 	Layover.running = false
 	var routes := CityData.routes_from("airport", district_id)
 	var lines := ["The way back to the airport:"]
-	if Deniz.has_list() and not Deniz.postcard_sent():
-		lines.push_front("Deniz's postcard is waiting for you at your gate.")
 	var choice := await _ReturnCard.ask(ui_layer, routes, "\n".join(lines))
 	if choice.is_empty():
 		Layover.running = true

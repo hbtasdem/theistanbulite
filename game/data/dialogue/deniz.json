@@ -1,14 +1,14 @@
 {
-	"_comment": "Everything Deniz says, and the postcard you write her. She is NOT a chat partner: she texts once with her list (after the boarding pass scan, if there's time to leave the airport), once when it's time to head back to the airport, and once to thank you for the postcard. Voice rules: warm, full sentences with normal capitals and punctuation, a few emoji, one Turkish word at a time, always on your side about the flight. See docs/story-thread.md.",
+	"_comment": "Everything Deniz says, and the postcard you write her. She is NOT a chat partner: she texts once with her list (the postcard is NOT on it: it's your surprise for her) (after the boarding pass scan, if there's time to leave the airport), once when it's time to head back to the airport, and once to thank you for the postcard. Voice rules: warm, full sentences with normal capitals and punctuation, a few emoji, one Turkish word at a time, always on your side about the flight. See docs/story-thread.md.",
 
 	"messages": {
 		"list": [
 			"Wait, you have a layover in Istanbul?! I'm so jealous.",
-			"I made you a list. Do these for me, and send me a postcard before you fly! 🙏"
+			"I made you a list of my favourite things. Do them for me! 🙏"
 		],
 		"head_back": [
 			"Time to head back to the airport!",
-			"Don't you dare miss your flight because of me. Write me that postcard from your gate. ✈️"
+			"Don't you dare miss your flight because of me. Safe travels! ✈️"
 		],
 		"thanks": [
 			"Wait, you sent me a postcard?! 😭",

@@ -8,9 +8,14 @@ are now built in the game (see "What's built").
 
 - **Deniz is not a chat partner.** She sends **one** message with her whole list,
   right after the boarding pass scan (only if there's time to leave the airport).
-  You do the list, then write her a postcard. Items you tick don't get a reply.
+  You do the list. Items you tick don't get a reply.
 - **She texts only twice more:** "time to head back" when it's time to return to
   the airport, and a thank-you once the postcard is posted. No sunset tip.
+- **The postcard is your surprise (Bae, Dec 23).** Deniz never asks for one, and
+  it isn't on her list. At the gate, the game notices the postbox and suggests it.
+  That's why her thank-you is genuinely surprised.
+- **Her text comes before the Touristanbul tip.** In the hall, the tip card waits
+  until her banner has been read, so the two never land on top of each other.
 - **The postcard goes to New York**: Deniz lives in the West Village. The address
   uses a made-up street number, so it feels real without pointing at anyone's home.
 - **Not in this version:** passengers who stay in the airport (they will need a
@@ -36,7 +41,7 @@ There is no reason to go from one spot to the next.
 
 For players who have time to leave the airport, a friend who grew up in Istanbul
 texts a list of things to do for her. The list is why you go to each place. You do
-the list, then send her a postcard from your gate. The tips come from that friend,
+the list, and at your gate you surprise her with a postcard. The tips come from that friend,
 written into her list, not from an info card.
 
 ## Who sends the list: Deniz
@@ -67,7 +72,7 @@ make it back (pillar 1).
 
 - **Enough time for the city:** the phone buzzes once, a few seconds after the scan.
   > **Deniz:** Wait, you have a layover in Istanbul?! I'm so jealous.
-  > **Deniz:** I made you a list. Do these for me, and send me a postcard before you fly! 🙏
+  > **Deniz:** I made you a list of my favourite things. Do them for me! 🙏
 
   The list comes with the message, as a note on the phone titled "for Deniz".
 - **Not enough time, or staying airside:** no text from Deniz and no list. These
@@ -87,7 +92,7 @@ Deniz texts exactly three times. Each one is about **you**, not about more tasks
 1. **Her list**, after the boarding pass scan (above).
 2. **Time to head back**, in the city, when it's time to return to the airport:
    > **Deniz:** Time to head back to the airport!
-   > **Deniz:** Don't you dare miss your flight because of me. Write me that postcard from your gate. ✈️
+   > **Deniz:** Don't you dare miss your flight because of me. Safe travels! ✈️
 
    This turns the never-miss-a-flight reminder into something warm instead of a
    system alert (pillar 1). It comes 30 minutes before you really have to leave,
@@ -104,34 +109,33 @@ list" line instead, and the item gets a tick on her list.
 
 ## The list
 
-The list is sized to the layover. Deniz only adds items that fit the time, and the
-postcard is always the last one. You can do the items in any order, and you don't
+The list is sized to the layover. Deniz only adds items that fit the time. The
+postcard is not on it: that's your own surprise for her. You can do the items in any order, and you don't
 have to finish them all.
 
 | # | Item, in Deniz's words | Where | Real tip it carries |
 |---|---|---|---|
-| 1 | "Go up Galata Tower and find the water: the narrow one is the Golden Horn, the wide one is the Bosphorus." | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
+| 1 | "Climb Galata Tower! You can see the whole city from the top, even where the Golden Horn meets the Bosphorus." | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
 | 2 | "Walk across the Galata Bridge, say hi to the fishermen, and eat a balık ekmek (a fish sandwich) with lemon." | Galata Bridge | Fish sandwich at the Eminönü end; mind the fishing lines; pickle juice (*turşu suyu*) on the side |
 | 3 | "Find Hasan amca's simit cart by the Yeni Mosque. Say hi from me, and pet his cat." | Eminönü | How you address an older man; how to eat simit; street cats |
 | 4 | "Go and see the Blue Mosque. Take your shoes off and look up." | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
 | 5 | "Drink tea in a tea garden. Two glasses minimum, that's the law!" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
-| 6 | "Send me a postcard before you fly." | Your gate | None. This is where the day comes together |
 
 The order follows the walk: Galata, down to the water, across the bridge, into
-Eminönü. Items 1 and 6 are covered by the vertical slice (Galata, plus the gate
-screen), items 2 and 3 come next, and the others go live as their levels are
+Eminönü. Items 1 and 5 are covered by the vertical slice (Galata), items 2 and 3
+come next, and the others go live as their levels are
 built. Later levels (bazaars, ferry, Balat, Kadıköy) become new items the same way.
 
 **Rules for the list**
 
-- **Item 6 always comes last, and it happens at the gate.** When it's time to head
-  back, Deniz herself says "Write me that postcard from your gate.". The reminder
-  that keeps people from missing their flight becomes the ending of the story
-  (pillar 1).
+- **The postcard is never on the list.** When it's time to head back, Deniz
+  only says not to miss your flight. At the gate, the postbox is there, and the
+  game suggests surprising her. The calm time at the gate that keeps people from
+  missing their flight becomes the ending of the story (pillar 1).
 - **Each item carries its real tip in the item itself**, since Deniz doesn't reply
-  to ticks. For example: "Go up Galata Tower and find the water: the narrow one is
-  the Golden Horn, the wide one is the Bosphorus. An hour before sunset is the
-  best time."
+  to ticks. For example: "Climb Galata Tower! You can see the whole city from the top,
+  even where the Golden Horn meets the Bosphorus. Go an hour before sunset if you
+  can."
 - **Items that stop fitting your time are greyed out with a kind line from Deniz**,
   never a red lock.
 - **Not finishing is fine.** Deniz's last reply thanks you for what you did and
@@ -300,9 +304,9 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 - **The list arrives after the scan.** In the IST hall, a few seconds after the
   boarding pass scan (and only with time to leave the airport), a banner slides
   down: Deniz. The phone gets two new apps with tabs: **Messages** and
-  **for Deniz** (her list).
+  **For Deniz** (her list). The Touristanbul tip waits until her banner is gone.
 - **The live items** are the ones whose levels exist: Galata Tower, tea in a tea
-  garden (Galata's tea garden, standing in for Karaköy for now), and the postcard.
+  garden (Galata's tea garden, standing in for Karaköy for now).
   The bridge, Hasan amca and the Blue Mosque are written and switch on as their
   levels are built.
 - **Ticking:** going up the tower (Gizem's door, then the balcony) ticks the
@@ -312,7 +316,8 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
   airport** button glows. That button works at any time; the city map plays the
   trip home and you arrive at your gate.
 - **The gate:** a new gate scene with the window, your plane and a yellow postbox.
-  Write and post the postcard; her thank-you arrives a moment later.
+  The game suggests surprising Deniz with a postcard. Write and post it; her
+  surprised thank-you arrives a moment later.
 - **The words** live in `data/dialogue/deniz.json` and `data/quests/deniz_list.json`,
   so the copy can change without touching code.
 
