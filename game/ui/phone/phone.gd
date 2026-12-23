@@ -215,7 +215,7 @@ func show_app(id: String) -> void:
 func _sync_story_apps() -> void:
 	if Deniz.has_list() and not has_app("messages"):
 		add_app("messages", "Messages", DenizMessagesApp.new())
-		add_app("list", "for Deniz", DenizListApp.new())
+		add_app("list", "For Deniz", DenizListApp.new())
 	_style_tabs()
 
 

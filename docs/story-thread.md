@@ -66,8 +66,8 @@ the game check the time, so the list never invites anyone into the city who can'
 make it back (pillar 1).
 
 - **Enough time for the city:** the phone buzzes once, a few seconds after the scan.
-  > **Deniz:** wait, you have a layover in ISTANBUL??
-  > **Deniz:** ok. do these for me 🙏 I made you a list
+  > **Deniz:** Wait, you have a layover in Istanbul?! I'm so jealous.
+  > **Deniz:** I made you a list. Do these for me, and send me a postcard before you fly! 🙏
 
   The list comes with the message, as a note on the phone titled "for Deniz".
 - **Not enough time, or staying airside:** no text from Deniz and no list. These
@@ -86,16 +86,16 @@ Deniz texts exactly three times. Each one is about **you**, not about more tasks
 
 1. **Her list**, after the boarding pass scan (above).
 2. **Time to head back**, in the city, when it's time to return to the airport:
-   > **Deniz:** ok, time to head back to the airport
-   > **Deniz:** don't you dare miss your flight because of me. write me that postcard from your gate ✈️
+   > **Deniz:** Time to head back to the airport!
+   > **Deniz:** Don't you dare miss your flight because of me. Write me that postcard from your gate. ✈️
 
    This turns the never-miss-a-flight reminder into something warm instead of a
    system alert (pillar 1). It comes 30 minutes before you really have to leave,
    and the clock waits there, so the way back always fits.
 3. **Thank you**, a few seconds after you post the postcard at your gate. You send
-   her a photo of it ("it's in the post 📮"), and she answers:
-   > **Deniz:** wait. you sent me a POSTCARD?? 😭
-   > **Deniz:** it's going on my fridge the second it gets here. you're basically an Istanbulite now 🧡
+   her a photo of it ("It's in the post! 📮"), and she answers:
+   > **Deniz:** Wait, you sent me a postcard?! 😭
+   > **Deniz:** It's going on my fridge the second it arrives. You're basically an Istanbulite now. 🧡
 
    It thanks you for what you did and never mentions what you missed (pillar 3).
 
@@ -110,12 +110,12 @@ have to finish them all.
 
 | # | Item, in Deniz's words | Where | Real tip it carries |
 |---|---|---|---|
-| 1 | "watch the sun go down from the top of the tower. ask the guide about the guy who flew 🪽" | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
-| 2 | "walk across Galata Bridge. say hi to the fishermen and eat a balık ekmek" | Galata Bridge | Fish sandwich at the Eminönü end; mind the fishing lines; pickle juice (*turşu suyu*) on the side |
-| 3 | "find Hasan amca's simit cart by Yeni Mosque. say hi from me. and pet his cat" | Eminönü | How you address an older man; how to eat simit; street cats |
-| 4 | "go see the Blue Mosque. shoes off, look up" | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
-| 5 | "drink tea at the bottom of the hill, where the boats are" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
-| 6 | "send me a postcard before you fly" | Your gate | None. This is where the day comes together |
+| 1 | "Go up Galata Tower and find the water: the narrow one is the Golden Horn, the wide one is the Bosphorus." | Galata Tower | Go about an hour before sunset; expect a queue (the tower card we already have) |
+| 2 | "Walk across the Galata Bridge, say hi to the fishermen, and eat a balık ekmek (a fish sandwich) with lemon." | Galata Bridge | Fish sandwich at the Eminönü end; mind the fishing lines; pickle juice (*turşu suyu*) on the side |
+| 3 | "Find Hasan amca's simit cart by the Yeni Mosque. Say hi from me, and pet his cat." | Eminönü | How you address an older man; how to eat simit; street cats |
+| 4 | "Go and see the Blue Mosque. Take your shoes off and look up." | Sultanahmet | Visiting etiquette; it closes to visitors around prayer times |
+| 5 | "Drink tea in a tea garden. Two glasses minimum, that's the law!" | Karaköy, the walk down from Galata | Tea in tulip glasses, no milk; ask for *açık* if you want it lighter |
+| 6 | "Send me a postcard before you fly." | Your gate | None. This is where the day comes together |
 
 The order follows the walk: Galata, down to the water, across the bridge, into
 Eminönü. Items 1 and 6 are covered by the vertical slice (Galata, plus the gate
@@ -125,12 +125,13 @@ built. Later levels (bazaars, ferry, Balat, Kadıköy) become new items the same
 **Rules for the list**
 
 - **Item 6 always comes last, and it happens at the gate.** When it's time to head
-  back, Deniz herself says "write me that postcard from your gate". The reminder
+  back, Deniz herself says "Write me that postcard from your gate.". The reminder
   that keeps people from missing their flight becomes the ending of the story
   (pillar 1).
 - **Each item carries its real tip in the item itself**, since Deniz doesn't reply
-  to ticks. For example: "go up Galata Tower and find the water. the thin one is
-  the Golden Horn, the wide one is the Bosphorus. an hour before sunset is best".
+  to ticks. For example: "Go up Galata Tower and find the water: the narrow one is
+  the Golden Horn, the wide one is the Bosphorus. An hour before sunset is the
+  best time."
 - **Items that stop fitting your time are greyed out with a kind line from Deniz**,
   never a red lock.
 - **Not finishing is fine.** Deniz's last reply thanks you for what you did and
@@ -158,7 +159,9 @@ The last item, written at your gate after the trip back from the city.
 
 **Rules**
 
-- Writes like a text message: short, all lowercase, a few emoji, no long paragraphs.
+- Writes like a warm text message: full sentences with normal capitals and
+  punctuation, a few emoji, no long paragraphs. (Bae, Dec 23: the all-lowercase
+  style read as chopped.)
 - One real tip per message, slipped in the way a friend would say it, not as a fact.
 - Uses one Turkish word at a time and explains it on the spot (*amca*, *açık*,
   *afiyet olsun*).
@@ -182,7 +185,7 @@ to two places:
 
 An item that doesn't fit your time is greyed out on the list with a line from her,
 written in advance (not a new text):
-> no mosque today, your flight wins. save it for the stopover
+> No mosque today. Your flight comes first, so save it for next time.
 
 ## Galata's local character: Gizem, the tower guide (built)
 

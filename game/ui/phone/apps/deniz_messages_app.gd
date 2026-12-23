@@ -38,7 +38,7 @@ func _ready() -> void:
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(names)
 	names.add_child(_label("Deniz", 32, INK))
-	names.add_child(_label("in New York, missing Istanbul", 20, SOFT_INK))
+	names.add_child(_label("In New York, missing Istanbul", 20, SOFT_INK))
 
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -122,7 +122,7 @@ func _list_card() -> Control:
 	card.custom_minimum_size = Vector2(BUBBLE_MAX, 110)
 	card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var numbers := Deniz.progress()
-	card.text = "for Deniz\n%d things · %d done · tap to open" % [numbers.y, numbers.x]
+	card.text = "For Deniz\n%d things, %d done. Tap to open." % [numbers.y, numbers.x]
 	card.add_theme_font_size_override("font_size", 23)
 	var style := StyleBoxFlat.new()
 	style.bg_color = DenizListApp.PAPER

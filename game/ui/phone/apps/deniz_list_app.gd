@@ -80,9 +80,9 @@ func _rebuild() -> void:
 	_shown = _snapshot()
 	for child in _column.get_children():
 		child.queue_free()
-	_column.add_child(_label("for Deniz", 40, INK))
+	_column.add_child(_label("For Deniz", 40, INK))
 	var numbers := Deniz.progress()
-	_column.add_child(_label("%d of %d done · any order · you don't have to do them all" % [numbers.x, numbers.y],
+	_column.add_child(_label("%d of %d done. Do them in any order. You don't have to do them all." % [numbers.x, numbers.y],
 		20, SOFT_INK, true))
 	for item in Deniz.items():
 		_column.add_child(_item_row(item))
@@ -111,7 +111,7 @@ func _item_row(item: Dictionary) -> Control:
 	column.add_child(_label(item.get("text", ""), 24, ink, true))
 	var where: String = item.get("where", "")
 	if now:
-		column.add_child(_label("now, at your gate", 20, NOW))
+		column.add_child(_label("Now, at your gate", 20, NOW))
 	elif where != "":
 		column.add_child(_label(where, 19, SOFT_INK))
 	if not fits and not done and item.get("skip_line", "") != "":
