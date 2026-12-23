@@ -37,6 +37,11 @@ const WATER_HAZE := Color("bfe8f5")
 const WALLS: Array[Color] = [Color("f6c86b"), Color("f2a38a"), Color("9fd8cf"), Color("f7e3b0"),
 	Color("f4b6c2"), Color("fbd38d"), Color("b9d9f2"), Color("f9efe0"), Color("e98f6f"), Color("c7e3a5")]
 const ROOFS: Array[Color] = [Color("d4572f"), Color("c9502f"), Color("e0703f"), Color("b8452e"), Color("a8452f")]
+# The old city (Eminönü, Sultanahmet): old stone hans and low buildings,
+# with lead-grey and tiled roofs. Calmer than Galata's colourful houses.
+const OLD_WALLS: Array[Color] = [Color("e9dfcc"), Color("d9cbb2"), Color("efe6d6"), Color("cfc2a8"),
+	Color("e4d3b4"), Color("d8c7ae")]
+const OLD_ROOFS: Array[Color] = [Color("8c96a3"), Color("9aa3ae"), Color("b5543c"), Color("a0674f")]
 const QUAY := Color("d8c7ae")
 # Tiles in the district tileset (tiles_placeholder.png), by column.
 const TILE_COBBLE := 0
@@ -58,6 +63,9 @@ const TILE_BRIDGE := 5
 @export var street_every := 5
 ## Changes the random house heights and colours.
 @export var random_seed := 7
+## The old city look: low stone buildings (1 or 2 floors) and grey or
+## tiled roofs, instead of Galata's tall, colourful houses.
+@export var old_city := false
 ## Mosques among the rooftops: the back corner cell of each 3x3 mosque,
 ## counted from the district's top corner (cell 0, 0). Use cells behind the
 ## district (negative x or y).
@@ -166,6 +174,8 @@ func _haze(cell: Vector2i, water: bool) -> float:
 	var d := float(_distance(cell))
 	if water:
 		return clampf((d - 6.0) / 30.0, 0.0, 0.35)
+	if old_city:
+		return clampf((d - 2.0) / 12.0, 0.0, 1.0)   # the old city fades sooner, so its mosques stand out
 	return clampf((d - 5.0) / 18.0, 0.0, 1.0)   # far away: the same as the sky
 
 
@@ -246,15 +256,18 @@ func _wall_strip(a: Vector2, b: Vector2, color: Color) -> void:
 	_ci.draw_colored_polygon(PackedVector2Array([a, b, b + Vector2(0, 7), a + Vector2(0, 7)]), color)
 
 
-# One narrow house on one tile: 2 to 5 floors, random colours.
+# One narrow house on one tile: 2 to 5 floors, random colours (or, in the
+# old city, 1 or 2 floors of stone).
 func _draw_house(cell: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(cell) + random_seed
-	var floors := rng.randi_range(2, 5)
+	var floors := rng.randi_range(1, 2) if old_city else rng.randi_range(2, 5)
 	var height := floors * STOREY
 	var haze := _haze(cell, false)
-	var wall := WALLS[rng.randi() % WALLS.size()].lerp(SKY, haze)
-	var roof := ROOFS[rng.randi() % ROOFS.size()].lerp(SKY, haze)
+	var walls := OLD_WALLS if old_city else WALLS
+	var roofs := OLD_ROOFS if old_city else ROOFS
+	var wall := walls[rng.randi() % walls.size()].lerp(SKY, haze)
+	var roof := roofs[rng.randi() % roofs.size()].lerp(SKY, haze)
 	var x := float(cell.x)
 	var y := float(cell.y)
 	Iso.draw_box(_ci, x, y, x + 1, y + 1, 0, height, roof, wall.darkened(0.08), wall.darkened(0.25))

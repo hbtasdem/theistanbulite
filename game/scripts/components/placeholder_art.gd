@@ -16,7 +16,7 @@ class_name PlaceholderArt
 extends Node2D
 
 enum Kind { HOUSE, TOWER, CART, TEA_TABLE, TIP_SIGN, POSTCARD_RACK, SIGNPOST, CAT, TREE, LAMP, CAKE_STALL,
-	MOSQUE, BAZAAR, BENCH, PIGEONS, GULL }
+	MOSQUE, BAZAAR, BENCH, PIGEONS, GULL, ARCADE, FOUNTAIN, ISKELE, SIMIT_TABLE }
 
 const GROUP := "placeholder"
 const INK := Color("2b2238")
@@ -26,7 +26,7 @@ const STOREY := 40.0
 ## size, so they match the people (District.PEOPLE_SCALE) next to them.
 const PROP_SCALE := 0.7
 const SMALL_KINDS := [Kind.CART, Kind.TEA_TABLE, Kind.TIP_SIGN, Kind.POSTCARD_RACK, Kind.CAT, Kind.CAKE_STALL,
-	Kind.BENCH, Kind.PIGEONS, Kind.GULL]
+	Kind.BENCH, Kind.PIGEONS, Kind.GULL, Kind.SIMIT_TABLE]
 ## Kinds that move a little, so they redraw every frame.
 const MOVING_KINDS := [Kind.CAT, Kind.BENCH, Kind.PIGEONS, Kind.GULL]
 
@@ -41,6 +41,10 @@ const MOVING_KINDS := [Kind.CAT, Kind.BENCH, Kind.PIGEONS, Kind.GULL]
 @export var label := ""
 ## Raise the drawing, e.g. a cat sitting on a roof.
 @export var lift := 0.0
+## MOSQUE only: the courtyard is in front (towards the bottom-left), so the
+## two minarets stand at the corners where the mosque meets it, like Yeni
+## Mosque's. Otherwise they stand at the left and right corners.
+@export var courtyard_in_front := false
 
 var _time := 0.0
 
@@ -77,6 +81,10 @@ func _draw() -> void:
 		Kind.BENCH: _draw_bench()
 		Kind.PIGEONS: _draw_pigeons()
 		Kind.GULL: _draw_gull(Vector2(0, -lift / PROP_SCALE))
+		Kind.ARCADE: _draw_arcade()
+		Kind.FOUNTAIN: _draw_fountain()
+		Kind.ISKELE: _draw_iskele()
+		Kind.SIMIT_TABLE: _draw_simit_table()
 
 
 # The parent's footprint, as grid numbers: [x0, y0, x1, y1], and the shift
@@ -373,7 +381,7 @@ func _draw_mosque() -> void:
 	var y1: float = fp[3]
 	var stone := color
 	var dome := roof_color
-	var wall := 56.0   # the walls' height, under the domes
+	var wall := 40.0 + (x1 - x0) * 4.0   # the walls' height, under the domes: bigger mosque, taller walls
 	Iso.draw_box(self, x0, y0, x1, y1, 0, wall, stone.lightened(0.08), stone.darkened(0.1), stone.darkened(0.25), o)
 	# A row of arched windows along both visible walls.
 	for face in [true, false]:
@@ -385,7 +393,7 @@ func _draw_mosque() -> void:
 			draw_circle(bottom + Vector2(0, -22), 4, Color("5b6b7d"))
 	# The domes, from the back to the front so nearer ones sit in front.
 	var mid := Vector2((x0 + x1) / 2.0, (y0 + y1) / 2.0)
-	var big := (x1 - x0) * Iso.HALF_W * 0.42
+	var big := (x1 - x0) * Iso.HALF_W * 0.5
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var c: Vector2 = mid + corner * Vector2(x1 - x0, y1 - y0) * 0.3
 		_dome(o + Iso.point(c.x, c.y, wall), big * 0.32, dome)
@@ -400,8 +408,9 @@ func _draw_mosque() -> void:
 	_dome(centre + Vector2(0, -16), big * 0.8, dome)
 	var tip := centre + Vector2(0, -16 - big * 0.8)
 	draw_line(tip, tip + Vector2(0, -16), Color("d9b45a"), 3.0)   # golden finial
-	# Two minarets at the front corners.
-	for at in [Vector2(x0, y1), Vector2(x1, y0)]:
+	# Two minarets: at the corners by the courtyard, or the left and right ones.
+	var corners := [Vector2(x0, y1), Vector2(x1, y1)] if courtyard_in_front else [Vector2(x0, y1), Vector2(x1, y0)]
+	for at in corners:
 		_minaret(o + Iso.point(at.x, at.y), height * 1.15, stone)
 
 
@@ -429,25 +438,29 @@ func _minaret(base: Vector2, tall: float, stone: Color) -> void:
 
 
 # The Spice Bazaar (Mısır Çarşısı): a long, low stone market hall with a
-# big arched gate and a row of small domes on its roof.
+# big arched gate and a row of small domes along its roof. The domes run
+# along its longer side, and the gate is in the middle of that side.
 func _draw_bazaar() -> void:
 	var fp := _footprint()
 	var o: Vector2 = fp[4]
 	Iso.draw_box(self, fp[0], fp[1], fp[2], fp[3], 0, height,
 		color.lightened(0.05), color.darkened(0.08), color.darkened(0.22), o)
-	# Small domes along the roof.
-	for i in range(fp[3] - fp[1]):
-		var at := o + Iso.point((fp[0] + fp[2]) / 2.0, fp[1] + i + 0.5, height)
-		_dome(at, 14.0, roof_color)
-	# The gate on the front-right face: a tall arch with a dark opening.
-	var gate := o + Iso.point(fp[2], (fp[1] + fp[3]) / 2.0)
-	draw_rect(Rect2(gate.x - 16, gate.y - height * 0.75, 32, height * 0.75), color.darkened(0.3))
-	draw_rect(Rect2(gate.x - 10, gate.y - height * 0.6, 20, height * 0.6), Color("3b2f2a"))
-	draw_circle(gate + Vector2(0, -height * 0.6), 10, Color("3b2f2a"))
-	# Little sacks of spices by the gate.
-	for i in 3:
-		var sack := gate + Vector2(-34 + i * 12, 2)
-		draw_circle(sack, 6, [Color("d9822b"), Color("c8343c"), Color("e3b23c")][i])
+	var long_along_x: bool = fp[2] - fp[0] >= fp[3] - fp[1]
+	var mid := Vector2((fp[0] + fp[2]) / 2.0, (fp[1] + fp[3]) / 2.0)
+	# Small domes along the roof (two rows on a wide hall).
+	var length: int = (fp[2] - fp[0]) if long_along_x else (fp[3] - fp[1])
+	for i in length:
+		var at := Vector2(fp[0] + i + 0.5, mid.y) if long_along_x else Vector2(mid.x, fp[1] + i + 0.5)
+		_dome(o + Iso.point(at.x, at.y, height), 14.0, roof_color)
+	# The gate: a tall arch with a dark opening, on the long front face.
+	var gate := o + (Iso.point(mid.x, fp[3]) if long_along_x else Iso.point(fp[2], mid.y))
+	draw_rect(Rect2(gate.x - 18, gate.y - height * 0.8, 36, height * 0.8), color.darkened(0.3))
+	draw_rect(Rect2(gate.x - 11, gate.y - height * 0.62, 22, height * 0.62), Color("3b2f2a"))
+	draw_circle(gate + Vector2(0, -height * 0.62), 11, Color("3b2f2a"))
+	# Heaps of spices by the gate.
+	for i in 4:
+		var sack := gate + Vector2(-46 + i * 13 + (40 if i > 1 else 0), 4)
+		draw_circle(sack, 6, [Color("d9822b"), Color("c8343c"), Color("e3b23c"), Color("7a9a3a")][i])
 
 
 # A wooden park bench with a cat sitting on it (`color` is the cat's fur).
@@ -487,3 +500,101 @@ func _draw_gull(at: Vector2) -> void:
 	draw_circle(at + Vector2(-9 * look, -26), 6, Color.WHITE)
 	draw_line(at + Vector2(-14 * look, -26), at + Vector2(-20 * look, -25), Color("e8b13c"), 3.0)
 
+
+
+# A mosque courtyard's arcade (a revak): a long, low stone colonnade with a
+# row of open arches and a small lead dome over every bay. Covers its
+# parent's footprint; set `height` to the top of the arches.
+func _draw_arcade() -> void:
+	var fp := _footprint()
+	var o: Vector2 = fp[4]
+	var x0: float = fp[0]
+	var y0: float = fp[1]
+	var x1: float = fp[2]
+	var y1: float = fp[3]
+	Iso.draw_box(self, x0, y0, x1, y1, 0, height,
+		color.lightened(0.08), color.darkened(0.08), color.darkened(0.24), o)
+	var shade := Color("4d5866")
+	# Arches on both visible faces: one per tile.
+	for i in int(x1 - x0):
+		var bottom := o + Iso.point(x0 + i + 0.5, y1)
+		draw_rect(Rect2(bottom.x - 9, bottom.y - height * 0.62, 18, height * 0.62), shade)
+		draw_circle(bottom + Vector2(0, -height * 0.62), 9, shade)
+	for i in int(y1 - y0):
+		var bottom := o + Iso.point(x1, y0 + i + 0.5)
+		draw_rect(Rect2(bottom.x - 9, bottom.y - height * 0.62, 18, height * 0.62), shade.darkened(0.15))
+		draw_circle(bottom + Vector2(0, -height * 0.62), 9, shade.darkened(0.15))
+	# A small dome over every bay, back to front.
+	for x in int(x1 - x0):
+		for y in int(y1 - y0):
+			_dome(o + Iso.point(x0 + x + 0.5, y0 + y + 0.5, height), 15.0, roof_color)
+
+
+# A şadırvan: the fountain in the middle of a mosque courtyard, where people
+# wash before prayer. A round stone basin with taps, slim columns, and a wide
+# roof with a little dome on top.
+func _draw_fountain() -> void:
+	var stone := color
+	var lead := roof_color
+	draw_colored_polygon(Iso.ellipse(Vector2(0, 2), 30, 15), Color(0, 0, 0, 0.15))
+	# The basin, with little brass taps around it.
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -4), 24, 12), stone.darkened(0.2))
+	draw_rect(Rect2(-24, -22, 48, 18), stone.darkened(0.08))
+	draw_colored_polygon(Iso.ellipse(Vector2(0, -22), 24, 12), stone.lightened(0.06))
+	for i in 5:
+		draw_circle(Vector2(-18 + i * 9, -12), 2.0, Color("d9b45a"))
+	# Columns holding up the roof.
+	for x in [-26.0, -9.0, 9.0, 26.0]:
+		draw_rect(Rect2(x - 2, -64, 4, 44), stone.lightened(0.1))
+	# The wide roof, then a small dome and a finial.
+	draw_colored_polygon(PackedVector2Array([Vector2(-40, -62), Vector2(40, -62), Vector2(24, -76), Vector2(-24, -76)]), lead)
+	_dome(Vector2(0, -76), 14.0, lead)
+	draw_line(Vector2(0, -90), Vector2(0, -100), Color("d9b45a"), 2.0)
+
+
+# A ferry terminal (an iskele) on the quay: a low pale building with big
+# windows, and a row of white tent-like canopies on its roof, like the
+# Eminönü piers. Covers its parent's footprint.
+func _draw_iskele() -> void:
+	var fp := _footprint()
+	var o: Vector2 = fp[4]
+	var x0: float = fp[0]
+	var y0: float = fp[1]
+	var x1: float = fp[2]
+	var y1: float = fp[3]
+	Iso.draw_box(self, x0, y0, x1, y1, 0, height,
+		color.lightened(0.05), color.darkened(0.06), color.darkened(0.2), o)
+	# A band of windows along both faces.
+	var glass := Color("6f8fae")
+	for face in [[Vector2(x0, y1), Vector2(x1, y1)], [Vector2(x1, y1), Vector2(x1, y0)]]:
+		var a: Vector2 = face[0]
+		var b: Vector2 = face[1]
+		draw_colored_polygon(PackedVector2Array([
+			o + Iso.point(a.x, a.y, height * 0.25), o + Iso.point(b.x, b.y, height * 0.25),
+			o + Iso.point(b.x, b.y, height * 0.8), o + Iso.point(a.x, a.y, height * 0.8)]), glass)
+	# The white canopies: one little peaked tent over every tile, back to front.
+	for x in int(x1 - x0):
+		for y in int(y1 - y0):
+			var c := o + Iso.point(x0 + x + 0.5, y0 + y + 0.5, height)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-30, 2), c + Vector2(0, -12),
+				c + Vector2(30, 2), c + Vector2(0, 16)]), Color("e9edf0"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-30, 2), c + Vector2(0, -26),
+				c + Vector2(0, 16)]), Color("ffffff"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -26), c + Vector2(30, 2),
+				c + Vector2(0, 16)]), Color("dfe5ea"))
+
+
+# Hasan amca's wooden worktable: a floured board with a ball of dough, a
+# tray of sesame, and a few finished simits.
+func _draw_simit_table() -> void:
+	var wood := Color("a8744a")
+	draw_colored_polygon(Iso.ellipse(Vector2(0, 4), 40, 14), Color(0, 0, 0, 0.15))
+	for x in [-30.0, 30.0]:
+		draw_rect(Rect2(x - 3, -30, 6, 30), wood.darkened(0.3))
+	draw_colored_polygon(PackedVector2Array([Vector2(-40, -32), Vector2(0, -46), Vector2(40, -32), Vector2(0, -18)]), wood)
+	draw_colored_polygon(Iso.ellipse(Vector2(-12, -34), 18, 7), Color("f3e7d0"))   # flour
+	draw_circle(Vector2(-12, -38), 7, Color("f0d6a8"))                           # dough
+	draw_colored_polygon(Iso.ellipse(Vector2(14, -34), 12, 5), Color("e8d39a"))    # sesame
+	for i in 2:
+		var at := Vector2(4 + i * 16, -26)
+		draw_arc(at, 7, 0, TAU, 16, Color("c98a3f"), 4.0)                          # simits
