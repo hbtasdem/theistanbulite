@@ -56,6 +56,9 @@ const TILE_BRIDGE := 5
 ## A bridge carries on across the water from this column (x) of the
 ## bottom-left edge. -1 = no bridge.
 @export var bridge_x := -1
+## The same, for a bridge across the bottom-right edge: it carries on from
+## this row (y). -1 = no bridge. (Eminönü: the Galata Bridge goes north.)
+@export var bridge_y := -1
 ## A pier sticks out over the water from this row (y) of the bottom-right
 ## edge, with a ferry waiting at its end. -1 = no pier.
 @export var pier_y := -1
@@ -135,6 +138,8 @@ func _is_water(cell: Vector2i) -> bool:
 func _deck_tile(cell: Vector2i) -> int:
 	if bridge_x >= 0 and cell.x == bridge_x and cell.y >= _area.end.y:
 		return TILE_BRIDGE
+	if bridge_y >= 0 and cell.y == bridge_y and cell.x >= _area.end.x:
+		return TILE_BRIDGE
 	if pier_y >= 0 and cell.y == pier_y and cell.x >= _area.end.x and cell.x < _area.end.x + 2:
 		return TILE_PIER
 	return -1
@@ -143,6 +148,10 @@ func _deck_tile(cell: Vector2i) -> int:
 # Land that's a street (or the road along the shore) rather than a house.
 func _is_street(cell: Vector2i) -> bool:
 	if posmod(cell.x, street_every) == 2 or posmod(cell.y, street_every) == 2:
+		return true
+	# Land in front of the district (bottom-left): keep the first rows a
+	# wide road, so no house stands in front of the district and hides it.
+	if not water_past_y and cell.y >= _area.end.y and cell.y < _area.end.y + 4:
 		return true
 	for step in [Vector2i.RIGHT, Vector2i.DOWN]:   # next to the water: a quay road
 		if _is_water(cell + step) and not _inside(cell + step):
@@ -320,6 +329,9 @@ func _add_boats() -> void:
 	if water_past_y:
 		_add_boat(Vector2(_area.position.x + 4.0, _area.end.y + 4.0), false)
 		_add_boat(Vector2(_area.end.x - 1.0, _area.end.y + 7.0), false)
+	elif water_past_x:
+		_add_boat(Vector2(_area.end.x + 2.5, _area.position.y + 4.5), false)
+		_add_boat(Vector2(_area.end.x + 6.0, _area.position.y + 9.0), false)
 
 
 func _add_boat(grid: Vector2, ferry: bool) -> void:

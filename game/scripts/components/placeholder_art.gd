@@ -41,10 +41,12 @@ const MOVING_KINDS := [Kind.CAT, Kind.BENCH, Kind.PIGEONS, Kind.GULL]
 @export var label := ""
 ## Raise the drawing, e.g. a cat sitting on a roof.
 @export var lift := 0.0
-## MOSQUE only: the courtyard is in front (towards the bottom-left), so the
-## two minarets stand at the corners where the mosque meets it, like Yeni
-## Mosque's. Otherwise they stand at the left and right corners.
-@export var courtyard_in_front := false
+## MOSQUE only: which side its courtyard is on. The two minarets stand at
+## the corners where the mosque meets its courtyard, like Yeni Mosque's.
+## none: they stand at the left and right corners.
+## front_right: the courtyard is towards the bottom-right of the screen (+x).
+## front_left: the courtyard is towards the bottom-left of the screen (+y).
+@export_enum("none", "front_right", "front_left") var courtyard_side := 0
 
 var _time := 0.0
 
@@ -409,7 +411,11 @@ func _draw_mosque() -> void:
 	var tip := centre + Vector2(0, -16 - big * 0.8)
 	draw_line(tip, tip + Vector2(0, -16), Color("d9b45a"), 3.0)   # golden finial
 	# Two minarets: at the corners by the courtyard, or the left and right ones.
-	var corners := [Vector2(x0, y1), Vector2(x1, y1)] if courtyard_in_front else [Vector2(x0, y1), Vector2(x1, y0)]
+	var corners := [Vector2(x0, y1), Vector2(x1, y0)]
+	if courtyard_side == 1:
+		corners = [Vector2(x1, y0), Vector2(x1, y1)]
+	elif courtyard_side == 2:
+		corners = [Vector2(x0, y1), Vector2(x1, y1)]
 	for at in corners:
 		_minaret(o + Iso.point(at.x, at.y), height * 1.15, stone)
 

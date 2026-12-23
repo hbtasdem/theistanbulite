@@ -288,11 +288,16 @@ issue #11):
    which say "coming soon" until those places are built.
 
 5. **Eminönü** (`scenes/city/districts/eminonu/eminonu.tscn`): no houses
-   of its own. It's the old city, so it looks nothing like Galata: Yeni
-   Mosque fills the left, with its big courtyard (arcades with little domes,
-   a gate, and the şadırvan fountain in the middle); the Spice Bazaar at the
-   back right; the square with pigeons, running down to the quay and the
-   ferry terminals (iskele) with their white canopies. The city around it is
+   of its own. It's the old city, so it looks nothing like Galata. It's laid
+   out like the real map, seen looking south-west from the Galata Bridge
+   (the grid's +x is north, +y is east): the Golden Horn at the bottom
+   right, with the bridge going north from just north-east of the mosque;
+   Yeni Mosque's big courtyard on the water side (arcades with little
+   domes, gates, and the şadırvan fountain), with the prayer hall and big
+   dome behind it; the Spice Bazaar to the west; the white-canopy ferry
+   terminals on the shore in front of the mosque, and the Kadıköy pier east
+   of the bridge; the square with pigeons and the shore road to Sirkeci on
+   the bottom left. The city around it is
    low and made of stone (Surroundings' `old_city`). Hasan amca
    (`eminonu/hasan_amca.gd`) runs a little story: he chats (he knew Deniz as
    a kid, and greets you differently if she sent you), offers to teach you
