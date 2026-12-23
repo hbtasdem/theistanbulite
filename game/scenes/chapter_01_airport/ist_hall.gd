@@ -267,6 +267,13 @@ func _walk_to_signs() -> void:
 	_walking = false
 	_set_step("signs")
 
+	# Deniz's text comes first: if her list is on its way, or her banner is
+	# still showing, wait until you've had time to read it.
+	if Deniz.list_coming() or Deniz.banner_showing():
+		while Deniz.list_coming() or Deniz.banner_showing():
+			await get_tree().process_frame
+		await get_tree().create_timer(0.4).timeout
+
 	# A real tip, once: shown the first time you reach the signs.
 	await TipCard.show_tip(_tip_layer, TIPS_FILE, "touristanbul")
 	_busy = false

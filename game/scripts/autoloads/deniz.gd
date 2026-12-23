@@ -45,6 +45,7 @@ const HEAD_BACK_MARGIN := 30.0
 var _list: Array = []              # every item in deniz_list.json
 var _words: Dictionary = {}        # deniz.json
 var _banner: MessageBanner
+var _list_coming := false         # scanned: her list arrives in a moment
 
 
 func _ready() -> void:
@@ -81,20 +82,13 @@ func has_list() -> bool:
 	return "list" in state()["sent"]
 
 
-# The items on the list: only the ones whose level is built ("live"),
-# with the postcard always last.
+# The items on the list: only the ones whose level is built ("live").
+# (The postcard isn't on her list: it's your surprise for her.)
 func items() -> Array:
 	var result: Array = []
-	var postcard = null
 	for item in _list:
-		if not item is Dictionary or not item.get("live", false):
-			continue
-		if item.get("done_when", "") == "postcard":
-			postcard = item
-		else:
+		if item is Dictionary and item.get("live", false):
 			result.append(item)
-	if postcard != null:
-		result.append(postcard)
 	return result
 
 
@@ -103,11 +97,8 @@ func is_done(item_id: String) -> bool:
 
 
 # Could the player still do this item, and get back to the airport calmly?
-# Everything is greyed out once it's time to head back. The postcard
-# always fits: it's written at the gate.
+# Everything is greyed out once it's time to head back.
 func item_fits(item: Dictionary) -> bool:
-	if item.get("done_when", "") == "postcard":
-		return true
 	if head_back_sent():
 		return false
 	if not Layover.is_active():
@@ -179,11 +170,10 @@ func head_back_sent() -> bool:
 	return "head_back" in state()["sent"]
 
 
-# The postcard was posted: remember it, tick the list, and a moment later
-# Deniz says thank you.
+# The postcard was posted: remember it, and a moment later Deniz, who
+# didn't see it coming, says thank you.
 func post_postcard(front: String, lines: Array) -> void:
 	state()["postcard"] = { "front": front, "lines": lines }
-	tick("postcard")
 	GameState.save_game()
 	changed.emit()
 	await get_tree().create_timer(THANKS_DELAY).timeout
@@ -237,6 +227,11 @@ func mark_read() -> void:
 	changed.emit()
 
 
+# Is a message banner on screen right now?
+func banner_showing() -> bool:
+	return _banner.is_showing()
+
+
 # Does the banner cover this screen point? Scenes use this to ignore
 # world taps that were meant for it.
 func banner_covers(point: Vector2) -> bool:
@@ -267,9 +262,17 @@ func _send(id: String) -> void:
 func _on_boarding_pass_scanned() -> void:
 	if has_list() or not Layover.can_fit(Layover.CITY_TRIP_MINUTES):
 		return   # no time to leave the airport: no list (docs/story-thread.md)
+	_list_coming = true
 	await get_tree().create_timer(LIST_DELAY).timeout
+	_list_coming = false
 	if not has_list() and Layover.is_active():
 		_send("list")
+
+
+# Is her list on its way (scanned, but not arrived yet)? The airport waits
+# for it, so her text comes before the Touristanbul tip, not on top of it.
+func list_coming() -> bool:
+	return _list_coming
 
 
 func _phone() -> Phone:
@@ -369,6 +372,9 @@ class MessageBanner extends Control:
 		if _tween:
 			_tween.kill()
 		_card.visible = false
+
+	func is_showing() -> bool:
+		return _card.visible
 
 	func covers(point: Vector2) -> bool:
 		return _card.visible and _card.get_global_rect().has_point(point)
