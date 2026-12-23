@@ -243,13 +243,13 @@ like you're really on the bridge.
   The walk is short (well under a minute without stops), and the layover clock
   keeps running like everywhere else (pillar 1).
 
-## The simit moment (Eminönü)
+## The simit moment (Eminönü, built)
 
-**Now:** in the Galata build, a placeholder simit seller stands in the square.
-
-**With the thread:** simit belongs to Eminönü, by Yeni Mosque and the ferry piers,
-so each district has its own treat (cheesecake in Galata, simit in Eminönü). The
-placeholder seller moves there when Eminönü is built.
+Simit belongs to Eminönü, by Yeni Mosque and the ferry piers, so each district has
+its own treat (cheesecake in Galata, simit in Eminönü). **Built (Dec 23):** the
+simit cart moved from Galata to Eminönü, and Galata's old seller (Kemal Bey) is
+gone, along with his granddaughter Defne's story (Bae's call). Where his cart
+stood in Galata's square, there's now a bench with a cat on it.
 
 - The cart gets a seller, **Hasan amca**, who knew Deniz as a kid. Walking up to him
   plays one short line (above) instead of the toast. This is the first time the
@@ -325,9 +325,13 @@ lovely but they aren't part of anything. The Galata cats stay as they are.
 **Build order from here**
 
 1. ~~In Galata: Gizem and the two legends, with the paper glider.~~ Built.
-2. Galata Bridge: the first-person walk with the fishermen and balık ekmek.
-3. Eminönü: Yeni Mosque, Hasan amca at the cart, the simit-making side quest,
-   Susam's walk, and the list tick instead of the simit toast.
+2. ~~Eminönü: Yeni Mosque, the Spice Bazaar, Hasan amca at the cart, Susam's walk,
+   and the list tick.~~ Built (PR #18). Until the bridge walk exists, the bridge
+   exits take you straight across (the clock moves on 15 minutes).
+3. Galata Bridge: the first-person walk with the fishermen. At the Eminönü end, a
+   short balık ekmek activity. If it feels like too much food, swap it for taking
+   a photo with a fisherman to send Deniz (Bae, Dec 23).
+4. Hasan amca's simit-making side quest (Eminönü's mini-activity).
 
 ## Open questions for Bae
 

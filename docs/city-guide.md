@@ -52,7 +52,7 @@ game/
   data/city/
     districts.json  transit.json  tips.json  collectibles.json
   data/dialogue/city/
-    galata_simit_seller.json
+    galata_tower_guide.json  eminonu_hasan_amca.json
 ```
 
 Reuse the interaction and dialogue systems from Chapter 0 if they exist; extend them rather than writing new ones. If they don't exist yet, build them as reusable components here.
