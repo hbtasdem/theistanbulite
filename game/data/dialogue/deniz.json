@@ -24,14 +24,15 @@
 		"fronts": [
 			{ "id": "from_the_plane", "title": "Istanbul from the sky", "needs": "" },
 			{ "id": "galata", "title": "Galata at golden hour", "needs": "postcard:galata" },
-			{ "id": "galata_tower", "title": "From Galata Tower", "needs": "item:galata_tower" }
+			{ "id": "galata_tower", "title": "From Galata Tower", "needs": "item:galata_tower" },
+			{ "id": "eminonu", "title": "Yeni Mosque from the water", "needs": "postcard:eminonu" }
 		],
 		"lines": [
 			{ "id": "hello", "text": "Deniz! Greetings from Istanbul.", "needs": "", "picked": true },
 			{ "id": "tower", "text": "I found the Golden Horn from the top of Galata Tower.", "needs": "item:galata_tower", "picked": true },
 			{ "id": "tea", "text": "Two glasses of tea. I obeyed the law.", "needs": "item:galata_tea", "picked": true },
 			{ "id": "cheesecake", "text": "I poured chocolate all over a San Sebastian cheesecake.", "needs": "activity:galata_cheesecake", "picked": false },
-			{ "id": "simit", "text": "Had a warm simit in the square.", "needs": "npc:galata_simit_seller", "picked": false },
+			{ "id": "simit", "text": "Hasan amca says hi! He gave me a warm simit by Yeni Mosque.", "needs": "npc:eminonu_hasan_amca", "picked": true },
 			{ "id": "seagulls", "text": "The seagulls here are SO loud.", "needs": "", "picked": false },
 			{ "id": "prettier", "text": "It's even prettier than you said.", "needs": "", "picked": false },
 			{ "id": "miss", "text": "Wish you were here. Come home soon!", "needs": "", "picked": true }

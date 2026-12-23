@@ -1,0 +1,344 @@
+[gd_scene format=4]
+
+[ext_resource type="PackedScene" path="res://scenes/city/districts/district_base.tscn" id="0_base"]
+[ext_resource type="Script" path="res://scripts/components/cell_node.gd" id="1_cell"]
+[ext_resource type="Script" path="res://scripts/components/placeholder_art.gd" id="2_art"]
+[ext_resource type="Script" path="res://scripts/components/landmark.gd" id="3_landmark"]
+[ext_resource type="Script" path="res://scripts/components/npc.gd" id="4_npc"]
+[ext_resource type="Script" path="res://scripts/components/person.gd" id="5_person"]
+[ext_resource type="Script" path="res://scripts/components/tip_spot.gd" id="6_tip"]
+[ext_resource type="Script" path="res://scripts/components/collectible.gd" id="7_collect"]
+[ext_resource type="Script" path="res://scripts/components/secret.gd" id="8_secret"]
+[ext_resource type="Script" path="res://scripts/components/exit_point.gd" id="9_exit"]
+[ext_resource type="Script" path="res://scripts/components/ambient_spawner.gd" id="10_ambient"]
+[ext_resource type="Script" path="res://scripts/components/surroundings.gd" id="11_surr"]
+[ext_resource type="Script" path="res://scenes/city/districts/eminonu/susam.gd" id="12_susam"]
+
+[node name="Eminonu" instance=ExtResource("0_base")]
+district_id = "eminonu"
+
+[node name="Ground" parent="."]
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAABAAAAAAAAAAAAAAABAAEAAAAAAAAAAAABAAIAAAAAAAAAAAABAAMAAAAAAAAAAAABAAQAAAAAAAAAAAABAAUAAAAAAAAAAAABAAYAAAAAAAAAAAABAAcAAAAAAAAAAAABAAgAAAAAAAAAAAABAAkAAAAAAAAAAAABAAoAAAAAAAAAAAABAAsAAAAAAAAAAAABAAwAAAAAAAAAAAABAA0AAAAAAAAAAAABAA4AAAAAAAAAAAABAA8AAAAAAAAAAAACAAAAAAAAAAAAAAACAAEAAAAAAAAAAAACAAIAAAAAAAAAAAACAAMAAAAAAAAAAAACAAQAAAAAAAAAAAACAAUAAAAAAAAAAAACAAYAAAAAAAAAAAACAAcAAAAAAAAAAAACAAgAAAAAAAAAAAACAAkAAAAAAAAAAAACAAoAAAAAAAAAAAACAAsAAAAAAAAAAAACAAwAAAAAAAAAAAACAA0AAAAAAAAAAAACAA4AAAAAAAAAAAACAA8AAAAAAAAAAAADAAAAAAAAAAAAAAADAAEAAAAAAAAAAAADAAIAAAAAAAAAAAADAAMAAAAAAAAAAAADAAQAAAAAAAAAAAADAAUAAAAAAAAAAAADAAYAAAAAAAAAAAADAAcAAAABAAAAAAADAAgAAAABAAAAAAADAAkAAAABAAAAAAADAAoAAAABAAAAAAADAAsAAAABAAAAAAADAAwAAAABAAAAAAADAA0AAAABAAAAAAADAA4AAAAFAAAAAAADAA8AAAAFAAAAAAAEAAAAAAAAAAAAAAAEAAEAAAAAAAAAAAAEAAIAAAAAAAAAAAAEAAMAAAAAAAAAAAAEAAQAAAAAAAAAAAAEAAUAAAAAAAAAAAAEAAYAAAAAAAAAAAAEAAcAAAABAAAAAAAEAAgAAAABAAAAAAAEAAkAAAABAAAAAAAEAAoAAAABAAAAAAAEAAsAAAABAAAAAAAEAAwAAAABAAAAAAAEAA0AAAABAAAAAAAEAA4AAAAAAAAAAAAEAA8AAAAAAAAAAAAFAAAAAAAAAAAAAAAFAAEAAAAAAAAAAAAFAAIAAAAAAAAAAAAFAAMAAAAAAAAAAAAFAAQAAAAAAAAAAAAFAAUAAAAAAAAAAAAFAAYAAAAAAAAAAAAFAAcAAAABAAAAAAAFAAgAAAABAAAAAAAFAAkAAAABAAAAAAAFAAoAAAABAAAAAAAFAAsAAAABAAAAAAAFAAwAAAABAAAAAAAFAA0AAAABAAAAAAAFAA4AAAAAAAAAAAAFAA8AAAAAAAAAAAAGAAAAAAAAAAAAAAAGAAEAAAAAAAAAAAAGAAIAAAAAAAAAAAAGAAMAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAYAAAAAAAAAAAAGAAcAAAABAAAAAAAGAAgAAAABAAAAAAAGAAkAAAABAAAAAAAGAAoAAAABAAAAAAAGAAsAAAABAAAAAAAGAAwAAAABAAAAAAAGAA0AAAABAAAAAAAGAA4AAAAAAAAAAAAGAA8AAAAAAAAAAAAHAAAAAAAAAAAAAAAHAAEAAAAAAAAAAAAHAAIAAAAAAAAAAAAHAAMAAAAAAAAAAAAHAAQAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAHAAcAAAABAAAAAAAHAAgAAAABAAAAAAAHAAkAAAABAAAAAAAHAAoAAAABAAAAAAAHAAsAAAABAAAAAAAHAAwAAAABAAAAAAAHAA0AAAABAAAAAAAHAA4AAAAAAAAAAAAHAA8AAAAAAAAAAAAIAAAAAAAAAAAAAAAIAAEAAAAAAAAAAAAIAAIAAAAAAAAAAAAIAAMAAAAAAAAAAAAIAAQAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAcAAAABAAAAAAAIAAgAAAABAAAAAAAIAAkAAAABAAAAAAAIAAoAAAABAAAAAAAIAAsAAAABAAAAAAAIAAwAAAABAAAAAAAIAA0AAAABAAAAAAAIAA4AAAAAAAAAAAAIAA8AAAAAAAAAAAAJAAAAAAAAAAAAAAAJAAEAAAAAAAAAAAAJAAIAAAAAAAAAAAAJAAMAAAAAAAAAAAAJAAQAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAYAAAAAAAAAAAAJAAcAAAABAAAAAAAJAAgAAAABAAAAAAAJAAkAAAABAAAAAAAJAAoAAAABAAAAAAAJAAsAAAABAAAAAAAJAAwAAAABAAAAAAAJAA0AAAABAAAAAAAJAA4AAAAAAAAAAAAJAA8AAAAAAAAAAAAKAAAAAAAAAAAAAAAKAAEAAAAAAAAAAAAKAAIAAAACAAAAAAAKAAMAAAACAAAAAAAKAAQAAAACAAAAAAAKAAUAAAAAAAAAAAAKAAYAAAAAAAAAAAAKAAcAAAABAAAAAAAKAAgAAAABAAAAAAAKAAkAAAABAAAAAAAKAAoAAAABAAAAAAAKAAsAAAABAAAAAAAKAAwAAAABAAAAAAAKAA0AAAABAAAAAAAKAA4AAAAAAAAAAAAKAA8AAAAAAAAAAAALAAAAAAAAAAAAAAALAAEAAAAAAAAAAAALAAIAAAACAAAAAAALAAMAAAACAAAAAAALAAQAAAACAAAAAAALAAUAAAAAAAAAAAALAAYAAAAAAAAAAAALAAcAAAABAAAAAAALAAgAAAABAAAAAAALAAkAAAABAAAAAAALAAoAAAABAAAAAAALAAsAAAABAAAAAAALAAwAAAABAAAAAAALAA0AAAABAAAAAAALAA4AAAAAAAAAAAALAA8AAAADAAAAAAAMAAAAAAAAAAAAAAAMAAEAAAAAAAAAAAAMAAIAAAACAAAAAAAMAAMAAAACAAAAAAAMAAQAAAACAAAAAAAMAAUAAAAAAAAAAAAMAAYAAAAAAAAAAAAMAAcAAAABAAAAAAAMAAgAAAABAAAAAAAMAAkAAAABAAAAAAAMAAoAAAABAAAAAAAMAAsAAAABAAAAAAAMAAwAAAABAAAAAAAMAA0AAAABAAAAAAAMAA4AAAADAAAAAAAMAA8AAAADAAAAAAANAAAAAAAAAAAAAAANAAEAAAAAAAAAAAANAAIAAAAAAAAAAAANAAMAAAAAAAAAAAANAAQAAAAAAAAAAAANAAUAAAAAAAAAAAANAAYAAAAAAAAAAAANAAcAAAAAAAAAAAANAAgAAAAEAAAAAAANAAkAAAAAAAAAAAANAAoAAAAAAAAAAAANAAsAAAAAAAAAAAANAAwAAAAAAAAAAAANAA0AAAADAAAAAAANAA4AAAADAAAAAAANAA8AAAADAAAAAAAOAAAAAAAAAAAAAAAOAAEAAAAAAAAAAAAOAAIAAAAAAAAAAAAOAAMAAAAAAAAAAAAOAAQAAAAAAAAAAAAOAAUAAAAAAAAAAAAOAAYAAAAAAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAEAAAAAAAOAAkAAAAAAAAAAAAOAAoAAAAAAAAAAAAOAAsAAAAAAAAAAAAOAAwAAAADAAAAAAAOAA0AAAADAAAAAAAOAA4AAAADAAAAAAAOAA8AAAADAAAAAAAPAAAAAAAAAAAAAAAPAAEAAAAAAAAAAAAPAAIAAAAAAAAAAAAPAAMAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAYAAAAAAAAAAAAPAAcAAAAAAAAAAAAPAAgAAAAEAAAAAAAPAAkAAAAAAAAAAAAPAAoAAAAAAAAAAAAPAAsAAAADAAAAAAAPAAwAAAADAAAAAAAPAA0AAAADAAAAAAAPAA4AAAADAAAAAAAPAA8AAAADAAAAAAA=")
+
+[node name="Decor" parent="."]
+tile_map_data = PackedByteArray("AAAKAAQAAAAHAAAAAAALAAIAAAAHAAAAAAAMAAQAAAAHAAAAAAA=")
+
+[node name="house_a" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(0, 0)
+footprint = Vector2i(3, 3)
+fades = true
+screen_height = 160.0
+
+[node name="house_a_placeholder" type="Node2D" parent="World/house_a" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 0
+height = 120.0
+color = Color(0.9490, 0.6392, 0.5412, 1)
+roof_color = Color(0.7216, 0.2706, 0.1804, 1)
+
+[node name="house_b" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(13, 0)
+footprint = Vector2i(3, 3)
+fades = true
+screen_height = 160.0
+
+[node name="house_b_placeholder" type="Node2D" parent="World/house_b" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 0
+height = 120.0
+color = Color(0.9686, 0.8902, 0.6902, 1)
+roof_color = Color(0.7882, 0.3137, 0.1843, 1)
+
+[node name="house_c" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(0, 4)
+footprint = Vector2i(3, 4)
+fades = true
+screen_height = 120.0
+
+[node name="house_c_placeholder" type="Node2D" parent="World/house_c" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 0
+height = 80.0
+color = Color(0.7255, 0.8510, 0.9490, 1)
+roof_color = Color(0.6588, 0.2706, 0.1843, 1)
+
+[node name="house_d" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(9, 0)
+footprint = Vector2i(2, 2)
+fades = true
+screen_height = 120.0
+
+[node name="house_d_placeholder" type="Node2D" parent="World/house_d" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 0
+height = 80.0
+color = Color(0.9843, 0.8275, 0.5529, 1)
+roof_color = Color(0.8314, 0.3412, 0.1843, 1)
+
+[node name="house_e" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(13, 4)
+footprint = Vector2i(3, 3)
+fades = true
+screen_height = 120.0
+
+[node name="house_e_placeholder" type="Node2D" parent="World/house_e" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 0
+height = 80.0
+color = Color(0.7804, 0.8902, 0.6471, 1)
+roof_color = Color(0.7216, 0.2706, 0.1804, 1)
+
+[node name="YeniMosque" type="Node2D" parent="World"]
+script = ExtResource("3_landmark")
+landmark_id = "yeni_mosque"
+landmark_name = "Yeni Mosque"
+description = "the \"New Mosque\", finished in 1665 and still called new. Its courtyard is full of pigeons."
+cell = Vector2i(4, 2)
+footprint = Vector2i(5, 5)
+fades = true
+screen_height = 420.0
+tappable = true
+tap_offset = Vector2(0, -230)
+walk_to_use = false
+
+[node name="yeni_mosque_placeholder" type="Node2D" parent="World/YeniMosque" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 11
+height = 220.0
+color = Color(0.8667, 0.8353, 0.7765, 1)
+roof_color = Color(0.5490, 0.5882, 0.6392, 1)
+
+[node name="SpiceBazaar" type="Node2D" parent="World"]
+script = ExtResource("3_landmark")
+landmark_id = "spice_bazaar"
+landmark_name = "The Spice Bazaar"
+description = "a covered market from the 1660s, full of spices, Turkish delight and dried fruit."
+cell = Vector2i(0, 9)
+footprint = Vector2i(3, 5)
+fades = true
+screen_height = 130.0
+tappable = true
+tap_offset = Vector2(-40, -90)
+
+[node name="spice_bazaar_placeholder" type="Node2D" parent="World/SpiceBazaar" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 12
+height = 70.0
+color = Color(0.8510, 0.7059, 0.5412, 1)
+roof_color = Color(0.5490, 0.5882, 0.6392, 1)
+
+[node name="HasanAmca" type="Node2D" parent="World"]
+script = ExtResource("4_npc")
+npc_id = "eminonu_hasan_amca"
+dialogue_file = "res://data/dialogue/city/eminonu_hasan_amca.json"
+conversations = Array[String](["first_visit", "later_visits"])
+deniz_conversations = Array[String](["first_visit_deniz", "later_visits"])
+cell = Vector2i(10, 10)
+tappable = true
+hint_text = "Hasan amca"
+tap_offset = Vector2(0, -36)
+
+[node name="hasan_placeholder" type="Node2D" parent="World/HasanAmca" groups=["placeholder"]]
+script = ExtResource("5_person")
+preset_look = {
+"hair": Color(0.85, 0.85, 0.83, 1),
+"skin": Color(0.82, 0.62, 0.48, 1),
+"top": Color(0.95, 0.94, 0.9, 1)
+}
+
+[node name="simit_cart_placeholder" type="Node2D" parent="World/HasanAmca" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 2
+height = 0.0
+color = Color(0.7843, 0.2039, 0.2353, 1)
+
+[node name="Susam" type="Node2D" parent="World" node_paths=PackedStringArray("owner_npc")]
+script = ExtResource("12_susam")
+owner_npc = NodePath("../HasanAmca")
+courtyard_cell = Vector2i(6, 8)
+cell = Vector2i(11, 11)
+
+[node name="susam_placeholder" type="Node2D" parent="World/Susam" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 7
+height = 0.0
+color = Color(0.8902, 0.6039, 0.2980, 1)
+
+[node name="Pigeons1" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(8, 9)
+solid = false
+
+[node name="pigeons_placeholder" type="Node2D" parent="World/Pigeons1" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 14
+height = 0.0
+
+[node name="Pigeons2" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(4, 8)
+solid = false
+
+[node name="pigeons_placeholder" type="Node2D" parent="World/Pigeons2" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 14
+height = 0.0
+
+[node name="FerryTip" type="Node2D" parent="World"]
+script = ExtResource("6_tip")
+tip_id = "eminonu_ferries"
+cell = Vector2i(13, 7)
+tappable = true
+hint_text = "Tip"
+tap_offset = Vector2(0, -38)
+
+[node name="tip_sign_placeholder" type="Node2D" parent="World/FerryTip" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 4
+height = 0.0
+color = Color(0.1843, 0.4275, 0.7098, 1)
+
+[node name="PostcardRack" type="Node2D" parent="World"]
+script = ExtResource("7_collect")
+collectible_id = "eminonu"
+cell = Vector2i(6, 13)
+tappable = true
+hint_text = "Postcards"
+
+[node name="postcard_rack_placeholder" type="Node2D" parent="World/PostcardRack" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 5
+height = 0.0
+color = Color(1.0000, 1.0000, 1.0000, 1)
+
+[node name="SimitThief" type="Node2D" parent="World"]
+script = ExtResource("8_secret")
+secret_id = "eminonu_simit_thief"
+title = "The simit thief"
+message = "A seagull is watching every simit on the quay. Eminönü's seagulls are famous for snatching snacks right out of people's hands. Hold yours tight!"
+cell = Vector2i(14, 10)
+solid = false
+tappable = true
+tap_offset = Vector2(0, -30)
+
+[node name="gull_placeholder" type="Node2D" parent="World/SimitThief" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 15
+height = 0.0
+
+[node name="TramStop" type="Node2D" parent="World"]
+script = ExtResource("9_exit")
+exit_id = "tram_stop"
+cell = Vector2i(11, 1)
+solid = false
+tappable = true
+hint_text = "Tram · Sultanahmet"
+tap_offset = Vector2(0, -24)
+
+[node name="tram_stop_sign_placeholder" type="Node2D" parent="World/TramStop" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 6
+position = Vector2(14, -6)
+height = 56.0
+color = Color(0.7843, 0.2039, 0.2353, 1)
+label = "Tram · Sultanahmet"
+
+[node name="FerryPier" type="Node2D" parent="World"]
+script = ExtResource("9_exit")
+exit_id = "ferry_pier"
+cell = Vector2i(15, 8)
+solid = false
+tappable = true
+hint_text = "Ferry · Kadıköy"
+tap_offset = Vector2(0, -24)
+
+[node name="ferry_pier_sign_placeholder" type="Node2D" parent="World/FerryPier" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 6
+position = Vector2(14, -6)
+height = 56.0
+color = Color(0.1843, 0.4275, 0.7098, 1)
+label = "Ferry · Kadıköy"
+
+[node name="BridgeEnd" type="Node2D" parent="World"]
+script = ExtResource("9_exit")
+exit_id = "bridge_end"
+cell = Vector2i(3, 15)
+solid = false
+tappable = true
+hint_text = "Galata Bridge · Galata"
+tap_offset = Vector2(0, -24)
+
+[node name="bridge_end_sign_placeholder" type="Node2D" parent="World/BridgeEnd" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 6
+position = Vector2(14, -6)
+height = 56.0
+color = Color(0.5412, 0.3529, 0.2667, 1)
+label = "Galata Bridge · Galata"
+
+[node name="Lamp1" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(4, 11)
+
+[node name="lamp_placeholder" type="Node2D" parent="World/Lamp1" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 9
+height = 0.0
+
+[node name="Lamp2" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(12, 12)
+
+[node name="lamp_placeholder" type="Node2D" parent="World/Lamp2" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 9
+height = 0.0
+
+[node name="Lamp3" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(9, 7)
+
+[node name="lamp_placeholder" type="Node2D" parent="World/Lamp3" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 9
+height = 0.0
+
+[node name="Tree1" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(10, 3)
+
+[node name="tree_placeholder" type="Node2D" parent="World/Tree1" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 8
+height = 0.0
+color = Color(0.4353, 0.6235, 0.3529, 1)
+
+[node name="Tree2" type="Node2D" parent="World"]
+script = ExtResource("1_cell")
+cell = Vector2i(12, 2)
+
+[node name="tree_placeholder" type="Node2D" parent="World/Tree2" groups=["placeholder"]]
+script = ExtResource("2_art")
+kind = 8
+height = 0.0
+color = Color(0.4980, 0.6824, 0.4078, 1)
+
+[node name="AmbientLife" type="Node2D" parent="World"]
+script = ExtResource("10_ambient")
+passers_by = 6
+seagulls = 5
+cats = 0
+random_seed = 3
+
+[node name="Surroundings" type="Node2D" parent="."]
+script = ExtResource("11_surr")
+bridge_x = 3
+pier_y = 8
+random_seed = 11
+mosques = Array[Vector2i]([Vector2i(-8, -6), Vector2i(2, -12)])

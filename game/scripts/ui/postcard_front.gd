@@ -7,6 +7,7 @@
 #   from_the_plane   the Bosphorus and its bridge from the sky (Chapter 0)
 #   galata           Galata Tower over the rooftops at golden hour
 #   galata_tower     the view from the top: the Golden Horn and the domes
+#   eminonu          Yeni Mosque from the water, with a ferry
 #
 #     var front := PostcardFront.new()
 #     front.front_id = "galata"
@@ -18,6 +19,7 @@ const TITLES := {
 	"from_the_plane": "Istanbul from the sky",
 	"galata": "Galata at golden hour",
 	"galata_tower": "From Galata Tower",
+	"eminonu": "Yeni Mosque from the water",
 }
 
 var front_id := "from_the_plane":
@@ -45,6 +47,8 @@ func _draw() -> void:
 			_draw_galata(inside)
 		"galata_tower":
 			_draw_tower_view(inside)
+		"eminonu":
+			_draw_eminonu(inside)
 		_:
 			_draw_from_the_plane(inside)
 	# The title along the bottom, white with a soft outline.
@@ -138,3 +142,36 @@ func _draw_tower_view(inside: Rect2) -> void:
 	draw_rect(Rect2(_p(inside, 0, 0.88), inside.size * Vector2(1, 0.12)), Color("8a7a5f"))
 	for i in 12:
 		draw_rect(Rect2(_p(inside, i / 12.0 + 0.02, 0.8), inside.size * Vector2(0.015, 0.08)), Color("8a7a5f"))
+
+
+# Yeni Mosque from the water: a soft morning sky, the grey domes and two
+# minarets over the quay, the water in front with a white ferry.
+func _draw_eminonu(inside: Rect2) -> void:
+	draw_rect(inside, Color("cde8f6"))
+	_poly(inside, [[0, 0.62], [1, 0.62], [1, 1], [0, 1]], Color("6fa8c9"))          # water
+	_poly(inside, [[0, 0.5], [1, 0.5], [1, 0.62], [0, 0.62]], Color("d8c7ae"))      # the quay
+	var stone := Color("d9d2c4")
+	var dome := Color("8c96a3")
+	_poly(inside, [[0.25, 0.36], [0.75, 0.36], [0.75, 0.55], [0.25, 0.55]], stone)  # the walls
+	# Small domes, the half domes, then the big dome.
+	for x in [0.3, 0.4, 0.6, 0.7]:
+		var c := _p(inside, x, 0.37)
+		draw_circle(c, inside.size.x * 0.035, dome)
+	for x in [0.4, 0.6]:
+		var c := _p(inside, x, 0.33)
+		draw_circle(c, inside.size.x * 0.06, dome)
+	draw_circle(_p(inside, 0.5, 0.3), inside.size.x * 0.1, dome)
+	_poly(inside, [[0.25, 0.37], [0.75, 0.37], [0.75, 0.4], [0.25, 0.4]], stone)
+	# Two minarets with pointed caps.
+	for x in [0.2, 0.8]:
+		_poly(inside, [[x - 0.012, 0.12], [x + 0.012, 0.12], [x + 0.012, 0.55], [x - 0.012, 0.55]], stone)
+		_poly(inside, [[x - 0.016, 0.12], [x + 0.016, 0.12], [x, 0.04]], dome)
+	# A ferry crossing, and a couple of seagulls.
+	_poly(inside, [[0.1, 0.74], [0.45, 0.74], [0.42, 0.82], [0.13, 0.82]], Color.WHITE)
+	_poly(inside, [[0.17, 0.68], [0.36, 0.68], [0.36, 0.74], [0.17, 0.74]], Color("f2f2f2"))
+	draw_rect(Rect2(_p(inside, 0.27, 0.62), inside.size * Vector2(0.015, 0.06)), Color("c8343c"))
+	for g in [[0.62, 0.16], [0.7, 0.21]]:
+		var c := _p(inside, g[0], g[1])
+		draw_line(c + Vector2(-8, 0), c, Color.WHITE, 2.0)
+		draw_line(c, c + Vector2(8, -2), Color.WHITE, 2.0)
+

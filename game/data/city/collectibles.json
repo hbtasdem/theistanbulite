@@ -8,5 +8,15 @@
 			"name": "A tiny Galata Tower",
 			"caption": "Small enough for a shelf at home."
 		}
+	},
+	"eminonu": {
+		"postcard": {
+			"title": "Yeni Mosque from the water",
+			"caption": "Grey domes and two minarets, with ferries and seagulls in front."
+		},
+		"souvenir": {
+			"name": "A little bag of spices",
+			"caption": "From the Spice Bazaar. Your suitcase will smell of cinnamon for weeks."
+		}
 	}
 }

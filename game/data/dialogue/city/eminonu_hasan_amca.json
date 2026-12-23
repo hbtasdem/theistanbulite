@@ -1,0 +1,61 @@
+{
+	"_comment": "Hasan amca, the simit seller by Yeni Mosque in Eminönü. He knew Deniz when she was little. 'Amca' means uncle: it's how you politely address an older man. Players with Deniz's list get the *_deniz conversations (see npc.gd).",
+
+	"first_visit": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Hasan amca",
+				"lines": ["Taze simit! Fresh simit, still warm from the oven!", "First time in Eminönü? Then you need a simit: sesame outside, soft inside."],
+				"choices": [
+					{"text": "One, please!", "next": "buy"},
+					{"text": "Just looking around", "next": "looking"}
+				]
+			},
+			"buy": {
+				"speaker": "Hasan amca",
+				"next": "susam",
+				"lines": ["Buyurun, here you go!", "Don't bite it like a sandwich. Tear off a piece, like this. It's even better with a glass of çay."]
+			},
+			"looking": {
+				"speaker": "Hasan amca",
+				"next": "susam",
+				"lines": ["Look all you like! Yeni Mosque isn't going anywhere. It's been here since 1665.", "Come back when you're hungry."]
+			},
+			"susam": {
+				"speaker": "Hasan amca",
+				"lines": ["Oh, and that's Susam under my cart. She's named after the sesame seeds she waits for.", "She likes you. Go on, see where she takes you."]
+			}
+		}
+	},
+
+	"first_visit_deniz": {
+		"start": "hello",
+		"steps": {
+			"hello": {
+				"speaker": "Hasan amca",
+				"next": "simit",
+				"lines": ["Taze simit! Fresh simit, still warm!", "Wait... Deniz sent you? The little one who used to steal sesame seeds off my tray!", "Tell her I said hi. And tell her to come home and visit."]
+			},
+			"simit": {
+				"speaker": "Hasan amca",
+				"next": "susam",
+				"lines": ["Here, a simit for Deniz's friend. No, no, put your money away.", "Don't bite it like a sandwich. Tear off a piece, like this. It's even better with a glass of çay."]
+			},
+			"susam": {
+				"speaker": "Hasan amca",
+				"lines": ["That's Susam under my cart. She's named after the sesame seeds she waits for.", "She likes you. Go on, see where she takes you."]
+			}
+		}
+	},
+
+	"later_visits": {
+		"start": "again",
+		"steps": {
+			"again": {
+				"speaker": "Hasan amca",
+				"lines": ["Hoş geldin again! Another warm one, just for you.", "Simit is best in the morning, straight from the oven. By the evening, we toast them."]
+			}
+		}
+	}
+}
