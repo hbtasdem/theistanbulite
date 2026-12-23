@@ -8,7 +8,7 @@
 			"where": "Galata",
 			"district": "galata",
 			"minutes": 45,
-			"done_when": "landmark:galata_tower",
+			"done_when": "activity:galata_tower_top",
 			"skip_line": "no tower today, your flight wins. save it for the stopover",
 			"live": true
 		},
