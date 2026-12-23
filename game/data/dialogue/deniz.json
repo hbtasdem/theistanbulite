@@ -32,7 +32,9 @@
 			{ "id": "tower", "text": "I found the Golden Horn from the top of Galata Tower.", "needs": "item:galata_tower", "picked": true },
 			{ "id": "tea", "text": "Two glasses of tea. I obeyed the law.", "needs": "item:galata_tea", "picked": true },
 			{ "id": "cheesecake", "text": "I poured chocolate all over a San Sebastian cheesecake.", "needs": "activity:galata_cheesecake", "picked": false },
-			{ "id": "simit", "text": "Hasan amca says hi! He gave me a warm simit by Yeni Mosque.", "needs": "npc:eminonu_hasan_amca", "picked": true },
+			{ "id": "hasan", "text": "Hasan amca says hi! He wants you to come home and visit.", "needs": "npc:eminonu_hasan_amca", "picked": true },
+			{ "id": "simit", "text": "Hasan amca taught me to make simit! Mine came out a little wonky.", "needs": "activity:simit_making", "picked": false },
+			{ "id": "susam", "text": "I found Susam hiding in Yeni Mosque's courtyard. She purred the whole time.", "needs": "quest:eminonu_find_susam", "picked": false },
 			{ "id": "seagulls", "text": "The seagulls here are SO loud.", "needs": "", "picked": false },
 			{ "id": "prettier", "text": "It's even prettier than you said.", "needs": "", "picked": false },
 			{ "id": "miss", "text": "Wish you were here. Come home soon!", "needs": "", "picked": true }
