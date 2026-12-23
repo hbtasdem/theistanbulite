@@ -68,6 +68,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if kind in SMALL_KINDS:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PROP_SCALE)
+	elif kind == Kind.FOUNTAIN:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * 1.5)   # a şadırvan is bigger than a person
 	match kind:
 		Kind.HOUSE: _draw_house()
 		Kind.TOWER: _draw_tower()
@@ -385,19 +387,23 @@ func _draw_mosque() -> void:
 	var y1: float = fp[3]
 	var stone := color
 	var dome := roof_color
-	var wall := 40.0 + (x1 - x0) * 4.0   # the walls' height, under the domes: bigger mosque, taller walls
+	# The walls, under the domes: about a third of `height` (for Yeni
+	# Mosque, about three people tall, so people look the right size).
+	var wall := height * 0.36
 	Iso.draw_box(self, x0, y0, x1, y1, 0, wall, stone.lightened(0.08), stone.darkened(0.1), stone.darkened(0.25), o)
-	# A row of arched windows along both visible walls.
-	for face in [true, false]:
-		var length: float = (x1 - x0) if face else (y1 - y0)
-		for i in range(1, int(length * 2), 2):
-			var at := Vector2(x0 + i * 0.5, y1) if face else Vector2(x1, y0 + i * 0.5)
-			var bottom := o + Iso.point(at.x, at.y, 14)
-			draw_rect(Rect2(bottom.x - 4, bottom.y - 22, 8, 22), Color("5b6b7d"))
-			draw_circle(bottom + Vector2(0, -22), 4, Color("5b6b7d"))
+	# Two rows of arched windows along both visible walls, sized to the walls.
+	var tall := wall * 0.2
+	for row in [0.12, 0.55]:
+		for face in [true, false]:
+			var length: float = (x1 - x0) if face else (y1 - y0)
+			for i in range(1, int(length * 2), 2):
+				var at := Vector2(x0 + i * 0.5, y1) if face else Vector2(x1, y0 + i * 0.5)
+				var bottom := o + Iso.point(at.x, at.y, wall * row)
+				draw_rect(Rect2(bottom.x - 5, bottom.y - tall, 10, tall), Color("5b6b7d"))
+				draw_circle(bottom + Vector2(0, -tall), 5, Color("5b6b7d"))
 	# The domes, from the back to the front so nearer ones sit in front.
 	var mid := Vector2((x0 + x1) / 2.0, (y0 + y1) / 2.0)
-	var big := (x1 - x0) * Iso.HALF_W * 0.5
+	var big := (x1 - x0) * Iso.HALF_W * 0.55
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		var c: Vector2 = mid + corner * Vector2(x1 - x0, y1 - y0) * 0.3
 		_dome(o + Iso.point(c.x, c.y, wall), big * 0.32, dome)
@@ -405,13 +411,14 @@ func _draw_mosque() -> void:
 		var c: Vector2 = mid + side * Vector2(x1 - x0, y1 - y0) * 0.26
 		_dome(o + Iso.point(c.x, c.y, wall + 8), big * 0.55, dome)
 	# The drum the big dome sits on, with little windows, then the dome.
-	var centre := o + Iso.point(mid.x, mid.y, wall + 26)
-	draw_rect(Rect2(centre.x - big * 0.8, centre.y - 18, big * 1.6, 22), stone)
+	var drum := wall * 0.3
+	var centre := o + Iso.point(mid.x, mid.y, wall + 20)
+	draw_rect(Rect2(centre.x - big * 0.8, centre.y - drum, big * 1.6, drum + 4), stone)
 	for i in 7:
-		draw_rect(Rect2(centre.x - big * 0.7 + i * big * 0.22, centre.y - 13, 4, 10), Color("5b6b7d"))
-	_dome(centre + Vector2(0, -16), big * 0.8, dome)
-	var tip := centre + Vector2(0, -16 - big * 0.8)
-	draw_line(tip, tip + Vector2(0, -16), Color("d9b45a"), 3.0)   # golden finial
+		draw_rect(Rect2(centre.x - big * 0.7 + i * big * 0.22, centre.y - drum * 0.8, 5, drum * 0.55), Color("5b6b7d"))
+	_dome(centre + Vector2(0, -drum), big * 0.8, dome)
+	var tip := centre + Vector2(0, -drum - big * 0.8)
+	draw_line(tip, tip + Vector2(0, -22), Color("d9b45a"), 3.0)   # golden finial
 	# Two minarets: at the corners by the courtyard, or the left and right ones.
 	var corners := [Vector2(x0, y1), Vector2(x1, y0)]
 	if courtyard_side == 1:
@@ -438,8 +445,9 @@ func _dome(base: Vector2, r: float, c: Color) -> void:
 
 
 # A minaret: a thin tower with two balconies and a pointed lead cap.
+# Taller minarets are a little thicker.
 func _minaret(base: Vector2, tall: float, stone: Color) -> void:
-	var w := 9.0
+	var w := maxf(9.0, tall * 0.028)
 	draw_rect(Rect2(base.x - w / 2.0, base.y - tall, w, tall), stone.lightened(0.05))
 	draw_rect(Rect2(base.x, base.y - tall, w / 2.0, tall), stone.darkened(0.08))
 	for f in [0.55, 0.8]:
@@ -530,16 +538,16 @@ func _draw_arcade() -> void:
 	# Arches on both visible faces: one per tile.
 	for i in int(x1 - x0):
 		var bottom := o + Iso.point(x0 + i + 0.5, y1)
-		draw_rect(Rect2(bottom.x - 9, bottom.y - height * 0.62, 18, height * 0.62), shade)
-		draw_circle(bottom + Vector2(0, -height * 0.62), 9, shade)
+		draw_rect(Rect2(bottom.x - 12, bottom.y - height * 0.6, 24, height * 0.6), shade)
+		draw_circle(bottom + Vector2(0, -height * 0.6), 12, shade)
 	for i in int(y1 - y0):
 		var bottom := o + Iso.point(x1, y0 + i + 0.5)
-		draw_rect(Rect2(bottom.x - 9, bottom.y - height * 0.62, 18, height * 0.62), shade.darkened(0.15))
-		draw_circle(bottom + Vector2(0, -height * 0.62), 9, shade.darkened(0.15))
+		draw_rect(Rect2(bottom.x - 12, bottom.y - height * 0.6, 24, height * 0.6), shade.darkened(0.15))
+		draw_circle(bottom + Vector2(0, -height * 0.6), 12, shade.darkened(0.15))
 	# A small dome over every bay, back to front.
 	for x in int(x1 - x0):
 		for y in int(y1 - y0):
-			_dome(o + Iso.point(x0 + x + 0.5, y0 + y + 0.5, height), 15.0, roof_color)
+			_dome(o + Iso.point(x0 + x + 0.5, y0 + y + 0.5, height), 20.0, roof_color)
 
 
 # A şadırvan: the fountain in the middle of a mosque courtyard, where people

@@ -33,15 +33,15 @@ description = "the \"New Mosque\", finished in 1665 and still called new. Its co
 cell = Vector2i(4, 8)
 footprint = Vector2i(7, 6)
 fades = true
-screen_height = 460.0
+screen_height = 640.0
 tappable = true
-tap_offset = Vector2(-16, -250)
+tap_offset = Vector2(-16, -360)
 walk_to_use = false
 
 [node name="yeni_mosque_placeholder" type="Node2D" parent="World/YeniMosque" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 11
-height = 290.0
+height = 460.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 courtyard_side = 3
@@ -51,12 +51,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(4, 3)
 footprint = Vector2i(3, 1)
 fades = true
-screen_height = 80.0
+screen_height = 130.0
 
 [node name="arcadefarleft_placeholder" type="Node2D" parent="World/ArcadeFarLeft" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 16
-height = 46.0
+height = 90.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -65,12 +65,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(8, 3)
 footprint = Vector2i(3, 1)
 fades = true
-screen_height = 80.0
+screen_height = 130.0
 
 [node name="arcadefarright_placeholder" type="Node2D" parent="World/ArcadeFarRight" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 16
-height = 46.0
+height = 90.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -79,12 +79,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(4, 4)
 footprint = Vector2i(1, 4)
 fades = true
-screen_height = 80.0
+screen_height = 130.0
 
 [node name="arcadesouth_placeholder" type="Node2D" parent="World/ArcadeSouth" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 16
-height = 46.0
+height = 90.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -93,12 +93,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(10, 4)
 footprint = Vector2i(1, 1)
 fades = true
-screen_height = 80.0
+screen_height = 130.0
 
 [node name="arcadenorthback_placeholder" type="Node2D" parent="World/ArcadeNorthBack" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 16
-height = 46.0
+height = 90.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -107,12 +107,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(10, 6)
 footprint = Vector2i(1, 2)
 fades = true
-screen_height = 80.0
+screen_height = 130.0
 
 [node name="arcadenorthfront_placeholder" type="Node2D" parent="World/ArcadeNorthFront" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 16
-height = 46.0
+height = 90.0
 color = Color(0.8667, 0.8353, 0.7765, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -135,14 +135,14 @@ description = "a covered market from the 1660s, built with Yeni Mosque. It's ful
 cell = Vector2i(1, 0)
 footprint = Vector2i(10, 2)
 fades = true
-screen_height = 140.0
+screen_height = 200.0
 tappable = true
-tap_offset = Vector2(-40, -110)
+tap_offset = Vector2(-40, -150)
 
 [node name="spice_bazaar_placeholder" type="Node2D" parent="World/SpiceBazaar" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 12
-height = 84.0
+height = 140.0
 color = Color(0.8510, 0.7059, 0.5412, 1)
 roof_color = Color(0.5490, 0.5882, 0.6392, 1)
 
@@ -151,12 +151,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(14, 2)
 footprint = Vector2i(2, 4)
 fades = true
-screen_height = 90.0
+screen_height = 110.0
 
 [node name="iskelewest_placeholder" type="Node2D" parent="World/IskeleWest" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 18
-height = 44.0
+height = 64.0
 color = Color(0.9333, 0.9412, 0.9333, 1)
 
 [node name="IskeleEast" type="Node2D" parent="World"]
@@ -164,12 +164,12 @@ script = ExtResource("1_cell")
 cell = Vector2i(13, 14)
 footprint = Vector2i(2, 2)
 fades = true
-screen_height = 90.0
+screen_height = 110.0
 
 [node name="iskeleeast_placeholder" type="Node2D" parent="World/IskeleEast" groups=["placeholder"]]
 script = ExtResource("2_art")
 kind = 18
-height = 44.0
+height = 64.0
 color = Color(0.9333, 0.9412, 0.9333, 1)
 
 [node name="HasanAmca" type="Node2D" parent="World" node_paths=PackedStringArray("simit_table", "susam")]
