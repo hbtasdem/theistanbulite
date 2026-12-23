@@ -7,16 +7,19 @@
 # that opens it), her "time to head back" text, the photo of your postcard,
 # and her thank-you. There's no keyboard: Deniz isn't a chat partner.
 # Everything is laid out in the phone's design units (see phone.gd).
+# It looks like a real messaging app: the phone's own system font
+# (PhoneFont), grey bubbles for her, blue for you, on white.
 # ---------------------------------------------------------------------------
 class_name DenizMessagesApp
 extends Control
 
-const INK := Color("2b2238")
-const SOFT_INK := Color("6d6478")
-const THEIRS := Color.WHITE
-const MINE := Color("3d7ea6")
+const INK := Color("1c1c1e")         # near-black, like a phone's text
+const SOFT_INK := Color("8e8e93")    # the grey of a phone's small print
+const BACKGROUND := Color.WHITE
+const THEIRS := Color("e9e9eb")      # her bubbles: light grey
+const MINE := Color("1a8cff")        # yours: blue
 const BUBBLE_MAX := 360.0
-const FONT_SIZE := 25
+const FONT_SIZE := 24
 
 var _scroll: ScrollContainer
 var _column: VBoxContainer
@@ -24,6 +27,7 @@ var _column: VBoxContainer
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	theme = PhoneFont.theme()   # every label in here uses the phone's font
 
 	var header := HBoxContainer.new()
 	header.position = Vector2(32, 6)
@@ -37,8 +41,8 @@ func _ready() -> void:
 	names.add_theme_constant_override("separation", 0)
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(names)
-	names.add_child(_label("Deniz", 32, INK))
-	names.add_child(_label("In New York, missing Istanbul", 20, SOFT_INK))
+	names.add_child(_label("Deniz", 28, INK))
+	names.add_child(_label("In New York, missing Istanbul", 19, SOFT_INK))
 
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -56,7 +60,14 @@ func _ready() -> void:
 	_rebuild()
 
 
+# A white screen behind the messages, like a real messaging app.
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
+	draw_line(Vector2(0, 84), Vector2(size.x, 84), Color("e5e5ea"), 1.5)   # under the header
+
+
 func _layout() -> void:
+	queue_redraw()
 	_scroll.position = Vector2(20, 90)
 	_scroll.size = Vector2(size.x - 40, maxf(0.0, size.y - 100))
 
@@ -91,20 +102,20 @@ func _bubble(text: String, mine: bool) -> Control:
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
 	style.bg_color = MINE if mine else THEIRS
-	style.set_corner_radius_all(26)
+	style.set_corner_radius_all(24)
 	if mine:
 		style.corner_radius_bottom_right = 6
 	else:
 		style.corner_radius_bottom_left = 6
-	style.content_margin_left = 20
-	style.content_margin_right = 20
-	style.content_margin_top = 12
-	style.content_margin_bottom = 12
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 10
+	style.content_margin_bottom = 11
 	bubble.add_theme_stylebox_override("panel", style)
 	var label := _label(text, FONT_SIZE, Color.WHITE if mine else INK)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# As wide as the text, up to BUBBLE_MAX (then it wraps).
-	var font := get_theme_default_font()
+	var font := PhoneFont.font()
 	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + 4.0
 	label.custom_minimum_size.x = minf(width, BUBBLE_MAX)
 	bubble.add_child(label)

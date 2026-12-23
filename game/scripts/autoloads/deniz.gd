@@ -306,6 +306,7 @@ class MessageBanner extends Control:
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		theme = PhoneFont.theme()   # like a real phone notification
 		_safe = SafeAreaContainer.new()   # only used to ask where the notch is
 		_safe.visible = false
 		add_child(_safe)
