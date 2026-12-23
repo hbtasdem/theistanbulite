@@ -76,6 +76,8 @@ changes. Any script can use them by name.
 | `AudioManager`| `scripts/autoloads/audio_manager.gd`  | `AudioManager.play_sfx("seatbelt_ding")`, `play_loop` / `stop_loop`. |
 | `Dialogue`    | `scripts/autoloads/dialogue.gd`       | `await Dialogue.play(file, conversation_id)` shows a conversation. |
 | `Layover`     | `scripts/autoloads/layover.gd`        | The layover clock: time of day, time left until the flight, and the "never miss a flight" rules. |
+| `Deniz`       | `scripts/autoloads/deniz.gd`          | Deniz's story thread: her list, her three texts, the postcard. See "Deniz's list" below. |
+| `DevMenu`     | `scripts/autoloads/dev_menu.gd`       | Debug builds only: the DEV button and its "Jump to…" menu for testing. |
 
 **GameState and saving**
 
@@ -101,7 +103,8 @@ changes. Any script can use them by name.
 - To add a real sound, drop a file with that exact name into
   `assets/audio/sfx/`. No code changes needed.
 - Names used so far: `engine_hum` (loop), `touchdown`, `seatbelt_ding`,
-  `stand_up`, `bin_open`, `ui_tap`, `door_open`, `scan_ok`.
+  `stand_up`, `bin_open`, `ui_tap`, `door_open`, `scan_ok`, `message_in`,
+  `list_tick`, `postbox`.
 
 **Layover (the "never miss a flight" pillar)**
 
@@ -117,6 +120,10 @@ changes. Any script can use them by name.
 - Under 90 minutes, `is_time_short()` is true and `time_short` fires: show
   a gentle "head to your gate". The clock never runs past boarding time
   (45 minutes before departure), so the flight can't be missed.
+- In the city the clock also **waits once it's time to head back**
+  (`hold_minutes_left`, set by each district: the quickest way back, plus
+  the 90 minutes, plus 30 to spare). `is_held()` says it's waiting.
+  `CITY_TRIP_MINUTES` (6 hours) is how long a city trip needs.
 
 **Dialogue**
 
@@ -146,9 +153,11 @@ changes. Any script can use them by name.
   built from capsules and spheres, standing or seated.
 - **Phone** (`ui/phone/phone.tscn`): the player's phone. It peeks in at
   the right edge (1/3 of the screen tall); swiping it in (or tapping it)
-  makes it big in the middle. `phone.set_app(control)` puts an app on its
-  screen; apps live in `ui/phone/apps/`. `phone.covers(point)` tells a
-  scene to ignore world taps that were meant for the phone.
+  makes it big in the middle. `phone.set_app(control)` puts the boarding
+  pass on its screen; apps live in `ui/phone/apps/`. Once Deniz has sent
+  her list, the phone adds **Messages** and **for Deniz** by itself, with
+  tabs along the bottom (`phone.show_app("messages")`). `phone.covers(point)`
+  tells a scene to ignore world taps that were meant for the phone.
 - **TicketScannerApp** (`ui/phone/apps/ticket_scanner_app.gd`): scans the
   boarding pass from `data/tickets/` and starts the layover clock.
 - **ChapterHud** (`scripts/ui/chapter_hud.gd`): goal text top left, the
@@ -193,6 +202,12 @@ Progress is saved after every step in `GameState.data["chapter_00_step"]`
 (`landing`, `seated`, `standing`, `welcomed`, `done`), so the app resumes
 where it left off. **Replay from the plane** (in Chapter 1's zones) resets it.
 
+**Testing shortcut (debug builds only):** a small **DEV** button on the left edge
+of every screen opens a "Jump to…" menu: the plane, the hall, the signs, the city
+map, Galata, Galata at "time to head back", and the gate. Each jump starts a fresh
+story and sets up what that moment needs (the boarding pass, Deniz's list, the
+clock). It lives in `scripts/autoloads/dev_menu.gd`; add a jump there.
+
 ## Chapter 1: Istanbul Airport (IST)
 
 The main hall is first person (`scenes/chapter_01_airport/ist_hall.gd`, the
@@ -230,7 +245,9 @@ after the signs is isometric.
    (see "The city" below).
 
 Progress is saved in `GameState.data["chapter_01_step"]` (`bridge`,
-`hall`, `signs`, `transfer`, `city`); Boot resumes from it. Reaching a
+`hall`, `signs`, `transfer`, `city`, `gate`); Boot resumes from it.
+`gate` is the gate you come back to from the city, where you write
+Deniz's postcard (see "Deniz's list"). Reaching a
 working sign choice takes about 15 seconds.
 
 ## The city
@@ -302,6 +319,47 @@ cosmetic only, so no game logic changes. The plan:
   turn old colour choices into the closest fit in `_migrate()`.
 - Freshen up shows fits as big cards to swipe through, instead of rows.
 - Person / Person3D read the fit's parts instead of single colours.
+
+## Deniz's list (the story thread)
+
+The story is in [`docs/story-thread.md`](../docs/story-thread.md). Deniz is
+the player's friend from Istanbul, now in New York. She's only heard through
+the phone, and she is **not** a chat partner: she texts exactly three times.
+
+1. **Her list**, a few seconds after the boarding pass scan, and only if
+   there's time to leave the airport (`Layover.can_fit(CITY_TRIP_MINUTES)`).
+   A banner slides down from the top; tapping it opens the phone on
+   Messages. Her list is in the **for Deniz** app.
+2. **"Time to head back"**, in the city, when the clock reaches the hold
+   (see Layover above). The goal changes and the **To the airport** button
+   (next to Postcards) glows. That button works at any time: it offers
+   the ways back, and the city map plays the trip home to **your gate**
+   (`scenes/chapter_01_airport/gate.tscn`).
+3. **"Thank you"**, a few seconds after you post her postcard at the gate.
+
+**Ticking items**: doing something on the list ticks it, and the clock
+moves on by the item's `minutes`. A Landmark ticks `landmark:<landmark_id>`
+(Galata Tower: `galata_tower`), an ActivitySpot ticks
+`activity:<activity_id>` (`galata_tea`). A district does it with
+`await tick_deniz("landmark:galata_tower")`. Items that no longer fit the
+time grey out with a kind line from Deniz.
+
+**The postcard** (`scripts/ui/postcard_writer.gd`): pick a picture, tap
+lines to add or take them out (they come from what you did), and post it
+in the yellow postbox. It's addressed to Deniz in the West Village, New
+York, with a made-up street number.
+
+**Changing the words**: everything is in JSON, no code needed.
+
+- `data/quests/deniz_list.json`: the items, in her words, with what ticks
+  each one (`done_when`), how long it takes and the line shown if it
+  doesn't fit. Items with `"live": false` (the bridge, Hasan amca, the
+  Blue Mosque) stay off the list until their level is built: set them to
+  `true` then.
+- `data/dialogue/deniz.json`: her three messages, your reply, and the
+  postcard's address, pictures and lines.
+
+Saved in `GameState.data["deniz"]`; "Replay from the plane" resets it.
 
 ## Phone screen setup
 

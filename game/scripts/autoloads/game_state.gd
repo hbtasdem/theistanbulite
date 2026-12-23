@@ -65,6 +65,7 @@ func _default_data() -> Dictionary:
 		#   "signs"    standing under the yellow signs, choosing
 		#   "transfer" chose International Transfer (stay in the airport)
 		#   "city"     chose Arrivals / Exit (into the city)
+		#   "gate"     back from the city, at the gate (Deniz's postcard)
 		"chapter_01_step": "bridge",
 
 		# The player's trip, filled in when they scan their boarding pass
@@ -88,6 +89,13 @@ func _default_data() -> Dictionary:
 		"souvenirs": [],
 		"secrets_found": [],
 		"activities_done": [],
+
+		# Deniz's story thread (see scripts/autoloads/deniz.gd):
+		#   sent     her messages so far, by id: "list", "head_back", "thanks"
+		#   done     ids of the items ticked on her list (deniz_list.json)
+		#   unread   messages the player hasn't opened yet
+		#   postcard the postcard you posted her: { "front", "lines" }
+		"deniz": { "sent": [], "done": [], "unread": 0, "postcard": {} },
 	}
 
 
@@ -101,9 +109,11 @@ func start_new_game() -> void:
 func restart_story() -> void:
 	var fresh := _default_data()
 	for key in ["chapter_00_step", "chapter_00_freshened", "chapter_01_step", "current_chapter",
-			"seen_tips", "city", "npc_visits", "postcards", "souvenirs", "secrets_found", "activities_done"]:
+			"seen_tips", "city", "npc_visits", "postcards", "souvenirs", "secrets_found", "activities_done",
+			"deniz"]:
 		data[key] = fresh[key]
 	Layover.reset()
+	Deniz.reset()
 	save_game()
 
 

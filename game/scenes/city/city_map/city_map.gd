@@ -15,11 +15,19 @@
 # if there's time to get there AND back, plus time to reach your gate
 # (Layover.can_fit), so the map never makes you miss your flight.
 #
+# THE WAY BACK: a district's "To the airport" button calls
+# CityMap.start_return(district, route) and opens this scene. The map then
+# plays the trip home (the route draws from the district to the airport and
+# the clock moves on), and you arrive at your gate (gate.tscn).
+#
 # This grows into the full city map hub later (docs/city-guide.md section
 # 5, GitHub issue #11). The real map art comes from issue #9.
 # ---------------------------------------------------------------------------
+class_name CityMap
 extends Control
 
+const SCENE := "res://scenes/city/city_map/city_map.tscn"
+const GATE_SCENE := "res://scenes/chapter_01_airport/gate.tscn"
 const PAPER := Color("f3ecdd")
 const CARD := Color("fff8e8")
 const INK := Color("2b2238")
@@ -32,6 +40,17 @@ var _card: PanelContainer
 var _card_column: VBoxContainer
 var _busy := false
 var _safe: SafeAreaContainer    # only used to ask where the phone's safe area is
+
+# The trip home, set by a district before it opens the map (see the top).
+static var _return_from := ""
+static var _return_route: Dictionary = {}
+
+
+# Called by a district: the next time the map opens, it plays the trip
+# from `district` back to the airport by `route` (from transit.json).
+static func start_return(district: String, route: Dictionary) -> void:
+	_return_from = district
+	_return_route = route
 
 
 func _ready() -> void:
@@ -77,7 +96,14 @@ func _ready() -> void:
 	_add_pins()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
-	_show_welcome()
+	if _return_from != "":
+		var from := _return_from
+		var route := _return_route
+		_return_from = ""
+		_return_route = {}
+		_travel_home.call_deferred(from, route)
+	else:
+		_show_welcome()
 
 
 # Place the map and the card for the current screen size (inside the
@@ -149,8 +175,9 @@ func _show_district(id: String) -> void:
 		var button := Button.new()
 		button.text = "%s · about %s" % [route.get("name", ""), Layover.format_duration(minutes)]
 		button.custom_minimum_size = Vector2(0, 76)
-		# There and back again, and still time to reach the gate.
-		if not Layover.can_fit(minutes * 2.0):
+		# There and back again (the quickest way), with time to spare, and
+		# still time to reach the gate. Matches when Deniz says to head back.
+		if not Layover.can_fit(minutes + Deniz.fastest_route_minutes(id) + Deniz.HEAD_BACK_MARGIN):
 			button.disabled = true
 			button.text += "  (not enough time)"
 		button.pressed.connect(_travel.bind(id, route))
@@ -190,6 +217,32 @@ func _travel(id: String, route: Dictionary) -> void:
 	GameState.data["city"] = { "district": id, "spawn": route.get("arrive_at", "") }
 	GameState.save_game()
 	SceneRouter.change_scene(district.get("scene", ""))
+
+
+# The trip home: from a district back to the airport, then to your gate.
+func _travel_home(from: String, route: Dictionary) -> void:
+	_busy = true
+	var minutes: float = route.get("real_minutes", 0)
+	var district := CityData.district(from)
+	_clear_card()
+	_card_column.add_child(_label("%s back to the airport" % route.get("name", ""), 32))
+	_card_column.add_child(_label("About %s. Goodbye, %s!" % [Layover.format_duration(minutes), district.get("name", from)], 23))
+	hud.set_goal("On the way back to the airport")
+	map_view.travel_from = from
+	map_view.travel_to = "airport"
+	var passed := [0.0]
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(func(t: float):
+		map_view.progress = t
+		var due := minutes * t
+		Layover.pass_time(due - passed[0])
+		passed[0] = due, 0.0, 1.0, TRAVEL_SECONDS)
+	await tween.finished
+	await get_tree().create_timer(0.4).timeout
+	GameState.data["city"] = { "district": "", "spawn": "" }
+	GameState.data["chapter_01_step"] = "gate"
+	GameState.save_game()
+	SceneRouter.change_scene(GATE_SCENE)
 
 
 func _label(text: String, font_size: int, color := INK) -> Label:
@@ -275,23 +328,27 @@ class MapView extends Control:
 
 	# A dotted line from the airport to the chosen district, curving gently.
 	# While travelling, the part already covered is solid, with a dot moving.
+	# Going home, it's the same curve, travelled the other way.
 	func _draw_route() -> void:
-		var to_id := travel_to if travel_to != "" else selected
+		var home := travel_to == "airport"
+		var to_id := travel_from if home else (travel_to if travel_to != "" else selected)
 		if to_id == "" or not pins.has(to_id) or pins[to_id].kind == MapPin.Kind.LOCKED:
 			return
 		var a: Vector2 = to_screen(pins["airport"].map_point)
 		var b: Vector2 = to_screen(pins[to_id].map_point)
 		var bend := (a + b) / 2.0 + (b - a).orthogonal().normalized() * a.distance_to(b) * 0.18
+		var along := 1.0 - progress if home else progress   # where you are on the curve
 		var steps := 40
 		for i in steps:
 			var t := float(i) / steps
 			var point := _curve(a, bend, b, t)
-			if travel_to != "" and t <= progress:
+			var covered := t >= along if home else t <= along
+			if travel_to != "" and covered:
 				draw_circle(point, 4.0, ROUTE)
 			elif i % 2 == 0:
 				draw_circle(point, 3.0, ROUTE.lightened(0.3))
 		if travel_to != "":
-			var here := _curve(a, bend, b, progress)
+			var here := _curve(a, bend, b, along)
 			draw_circle(here, 11.0, Color.WHITE)
 			draw_circle(here, 8.0, ROUTE)
 
@@ -311,6 +368,7 @@ class MapView extends Control:
 class MapPin extends Button:
 	enum Kind { HERE, OPEN, LOCKED }
 	const COLORS := { Kind.HERE: Color("2b2238"), Kind.OPEN: Color("c8343c"), Kind.LOCKED: Color("a7a4ad") }
+	const TAP_RADIUS := 48.0   # how far from the marker a finger can tap
 
 	var title := ""
 	var kind := Kind.OPEN
@@ -325,6 +383,21 @@ class MapPin extends Button:
 		disabled = kind == Kind.HERE
 		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+	# Which taps belong to this pin. Pins sit close together (Galata,
+	# İstiklal and Eminönü almost touch), so their square tap areas
+	# overlap. A tap goes to the nearest pin, if it's close enough.
+	func _has_point(point: Vector2) -> bool:
+		var center := size / 2.0
+		if point.distance_to(center) > TAP_RADIUS:
+			return false
+		var tap := position + point           # the tap, in the map's pixels
+		var mine := tap.distance_to(position + center)
+		for other in get_parent().get_children():
+			if other is MapPin and other != self and not other.disabled \
+					and tap.distance_to(other.position + other.size / 2.0) < mine:
+				return false   # another pin is closer: the tap is for that one
+		return true
 
 	func _process(delta: float) -> void:
 		_time += delta

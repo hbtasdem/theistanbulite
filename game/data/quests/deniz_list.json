@@ -1,0 +1,60 @@
+{
+	"_comment": "Deniz's list: the things she asks you to do for her, in her words (see docs/story-thread.md). She sends it once, right after the boarding pass scan, and only if there's time to leave the airport. 'short' is the name used in the 'ticked off' message. 'done_when' says what ticks an item: 'landmark:<landmark_id>' or 'activity:<activity_id>'. 'minutes' is how long it takes in the city (the clock moves on by that much when it's ticked). An item that no longer fits your time is greyed out with 'skip_line'. Items with 'live': false aren't built yet: they stay off the list until their level exists. The postcard is NOT on the list: it's the player's own surprise for her.",
+	"items": [
+		{
+			"id": "galata_tower",
+			"short": "Galata Tower",
+			"text": "Climb Galata Tower! You can see the whole city from the top, even where the Golden Horn meets the Bosphorus. Go an hour before sunset if you can.",
+			"where": "Galata",
+			"district": "galata",
+			"minutes": 45,
+			"done_when": "activity:galata_tower_top",
+			"skip_line": "No tower today. Your flight comes first, so save it for next time.",
+			"live": true
+		},
+		{
+			"id": "galata_tea",
+			"short": "Tea in a tea garden",
+			"text": "Drink tea in a tea garden. Two glasses minimum, that's the law! If it's too strong, ask for it açık (light).",
+			"where": "Galata",
+			"district": "galata",
+			"minutes": 30,
+			"done_when": "activity:galata_tea",
+			"skip_line": "The tea can wait. You'll be back.",
+			"live": true
+		},
+		{
+			"id": "galata_bridge",
+			"short": "Galata Bridge",
+			"text": "Walk across the Galata Bridge, say hi to the fishermen, and eat a balık ekmek (a fish sandwich) with lemon.",
+			"where": "Galata Bridge",
+			"district": "",
+			"minutes": 40,
+			"done_when": "walk:galata_bridge",
+			"skip_line": "The fishermen will still be there next time. They always are.",
+			"live": false
+		},
+		{
+			"id": "hasan_amca",
+			"short": "Hasan amca's simit cart",
+			"text": "Find Hasan amca's simit cart by the Yeni Mosque. Say hi from me, and pet his cat.",
+			"where": "Eminönü",
+			"district": "eminonu",
+			"minutes": 30,
+			"done_when": "npc:hasan_amca",
+			"skip_line": "Say hi to Hasan amca next time.",
+			"live": false
+		},
+		{
+			"id": "blue_mosque",
+			"short": "The Blue Mosque",
+			"text": "Go and see the Blue Mosque. Take your shoes off and look up. It closes to visitors for a little while at prayer times.",
+			"where": "Sultanahmet",
+			"district": "sultanahmet",
+			"minutes": 60,
+			"done_when": "landmark:blue_mosque",
+			"skip_line": "No mosque today. Your flight comes first, so save it for next time.",
+			"live": false
+		}
+	]
+}

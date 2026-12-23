@@ -142,6 +142,7 @@ roof_color = Color(0.5412, 0.3529, 0.2667, 1)
 
 [node name="GalataTower" type="Node2D" parent="World" unique_id=357939536]
 script = ExtResource("5_3trdi")
+landmark_id = "galata_tower"
 landmark_name = "Galata Tower"
 description = "a round stone tower that has watched over the city since the 1300s."
 cell = Vector2i(7, 7)
@@ -158,6 +159,35 @@ kind = 1
 height = 230.0
 color = Color(0.79607844, 0.72156864, 0.6039216, 1)
 roof_color = Color(0.43529412, 0.49803922, 0.58431375, 1)
+
+[node name="TowerGuide" type="Node2D" parent="World"]
+script = ExtResource("6_0wvau")
+npc_id = "galata_tower_guide"
+dialogue_file = "res://data/dialogue/city/galata_tower_guide.json"
+conversations = Array[String](["first_visit", "again"])
+cell = Vector2i(8, 10)
+tappable = true
+hint_text = "Gizem, tower guide"
+tap_offset = Vector2(0, -36)
+
+[node name="gizem_placeholder" type="Node2D" parent="World/TowerGuide" groups=["placeholder"]]
+script = ExtResource("7_6x5kh")
+preset_look = {
+"hair": Color(0.23, 0.16, 0.13, 1),
+"scarf": Color(0.96, 0.78, 0.29, 1),
+"skin": Color(0.88, 0.67, 0.52, 1),
+"top": Color(0.16, 0.6, 0.56, 1)
+}
+
+[node name="TowerClimb" type="Node2D" parent="World"]
+script = ExtResource("8_4h87j")
+activity_id = "galata_tower_top"
+activity_scene = "res://scenes/city/activities/tower_top/tower_top.tscn"
+cell = Vector2i(9, 9)
+solid = false
+tappable = true
+hint_text = "Climb up"
+tap_offset = Vector2(0, -56)
 
 [node name="SimitSeller" type="Node2D" parent="World" unique_id=1019937303]
 script = ExtResource("6_0wvau")
@@ -326,7 +356,7 @@ label = "Galata Bridge · Eminönü"
 
 [node name="Lamp1" type="Node2D" parent="World" unique_id=719435044]
 script = ExtResource("3_f1nma")
-cell = Vector2i(10, 10)
+cell = Vector2i(12, 10)
 
 [node name="lamp_placeholder" type="Node2D" parent="World/Lamp1" unique_id=1782427477 groups=["placeholder"]]
 script = ExtResource("4_qcm5y")

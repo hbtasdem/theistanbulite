@@ -35,9 +35,6 @@ const TIPS_FILE := "res://data/tips/airport.json"
 
 const WALK_SECONDS := 6.0       # from the hall entrance to the signs
 const PULL_BACK_SECONDS := 2.6  # rising up into the isometric view
-## How much time a trip into the city needs (a Touristanbul-sized outing).
-## Layover.can_fit() adds the time to reach the gate calmly on top.
-const CITY_TRIP_MINUTES := 360.0
 const TAP_MAX_MOVE := 24.0      # a finger that moves further isn't a tap
 
 @onready var hall: IstHall3D = $Hall
@@ -50,6 +47,7 @@ var phone: Phone
 var transfer_spot: Interactable
 var city_spot: Interactable
 
+var _reading_deniz := false   # at the signs: Deniz's text first, then the tip
 var _busy := false              # walking or a cutscene: ignore taps
 var _walking := false           # makes the camera bob gently
 var _bob_time := 0.0
@@ -83,6 +81,7 @@ func _ready() -> void:
 
 	Layover.running = true   # time passes here (once the pass is scanned)
 	Layover.time_short.connect(_on_time_short)
+	Deniz.changed.connect(_refresh)   # her list arrives a moment after the scan
 
 	match _step():
 		"bridge":
@@ -163,26 +162,34 @@ func _set_step(step: String) -> void:
 
 # Is there NOT enough time to go into the city (or no boarding pass yet)?
 func _city_locked() -> bool:
-	return Layover.is_active() and not Layover.can_fit(CITY_TRIP_MINUTES)
+	return Layover.is_active() and not Layover.can_fit(Layover.CITY_TRIP_MINUTES)
 
 
 # Update the goal text and the sign hotspots.
 func _refresh() -> void:
 	var at_signs := _step() == "signs"
-	transfer_spot.enabled = at_signs
-	city_spot.enabled = at_signs
-	transfer_spot.set_hinted(at_signs and Layover.is_active())
-	city_spot.set_hinted(at_signs and Layover.is_active() and not _city_locked())
+	# The signs work once you're there and the tip is done (not while busy).
+	var choosing := at_signs and not _busy
+	transfer_spot.enabled = choosing
+	city_spot.enabled = choosing
+	transfer_spot.set_hinted(choosing and Layover.is_active())
+	city_spot.set_hinted(choosing and Layover.is_active() and not _city_locked())
 
 	var gate: String = Layover.trip().get("gate", "")
-	if _busy and _step() == "bridge":
+	if _reading_deniz:
+		hud.set_goal("Deniz texted you! Swipe your phone in to read it" if Deniz.unread() > 0 else "")
+	elif _busy and _step() == "bridge":
 		hud.set_goal("")
 	elif not Layover.is_active():
 		hud.set_goal("Swipe your phone in and scan your boarding pass")
 	elif Layover.is_time_short():
 		hud.set_goal("Time to head to gate %s: follow International Transfer" % gate)
+	elif at_signs and Deniz.has_list():
+		hud.set_goal("Choose your way. Deniz's list is out in the city")
 	elif at_signs:
 		hud.set_goal("Choose your way")
+	elif Deniz.has_list():
+		hud.set_goal("Deniz sent you a list! Follow the yellow signs")
 	else:
 		hud.set_goal("Follow the yellow signs")
 
@@ -265,6 +272,10 @@ func _walk_to_signs() -> void:
 	_walking = false
 	_set_step("signs")
 
+	# Deniz's text comes first. The Touristanbul tip waits until you've
+	# read it and put the phone away (then you choose your way).
+	await _wait_for_deniz()
+
 	# A real tip, once: shown the first time you reach the signs.
 	await TipCard.show_tip(_tip_layer, TIPS_FILE, "touristanbul")
 	_busy = false
@@ -272,6 +283,24 @@ func _walk_to_signs() -> void:
 	if not Layover.is_active():
 		hud.show_toast("Scan your boarding pass first: it's on your phone.")
 		phone.wiggle()
+
+
+# Before the tip at the signs: wait for Deniz's list to arrive, for you to
+# read it on the phone, and for the phone to be swiped away again.
+func _wait_for_deniz() -> void:
+	while Deniz.list_coming():
+		await get_tree().process_frame
+	if Deniz.unread() > 0:
+		_reading_deniz = true
+		_refresh()
+		phone.wiggle()
+		while Deniz.unread() > 0:
+			await get_tree().process_frame
+	_reading_deniz = true
+	while phone.is_open() or Deniz.banner_showing():
+		await get_tree().process_frame
+	_reading_deniz = false
+	await get_tree().create_timer(0.4).timeout
 
 
 # 4. A sign was tapped.
@@ -360,7 +389,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_tap(point: Vector2) -> void:
-	if _busy or phone.covers(point) or _tip_layer.get_child_count() > 0:
+	if _busy or phone.covers(point) or _tip_layer.get_child_count() > 0 or Deniz.banner_covers(point):
 		return
 	var spot := Interactable.find_at(get_tree(), point)
 	if spot:

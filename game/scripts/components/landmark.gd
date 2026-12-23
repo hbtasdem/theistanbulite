@@ -7,6 +7,8 @@
 class_name Landmark
 extends CellNode
 
+## A unique id, e.g. "galata_tower". Deniz's list ticks "landmark:<id>".
+@export var landmark_id := ""
 ## The landmark's name, e.g. "Galata Tower".
 @export var landmark_name := ""
 ## A short line shown when it's tapped.
@@ -27,3 +29,5 @@ func _ready() -> void:
 
 func interact(district: District) -> void:
 	district.show_toast(landmark_name + (": " + description if description != "" else ""), 4.0)
+	if landmark_id != "":
+		await district.tick_deniz("landmark:" + landmark_id)

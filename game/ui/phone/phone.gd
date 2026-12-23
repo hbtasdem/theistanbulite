@@ -12,11 +12,18 @@
 # phone follows the finger), or simply taps it. Swiping it back to the
 # right, or tapping the dimmed world, tucks it away again.
 #
+# APPS: set_app() puts the boarding pass on the screen. Once Deniz has sent
+# her list (see scripts/autoloads/deniz.gd), the phone adds two more apps
+# by itself, Messages and "for Deniz" (her list), and a row of tabs at the
+# bottom of the screen to switch between them. show_app("messages") opens
+# one from code.
+#
 # How to use it (put it in a CanvasLayer above the HUD):
 #
 #     var phone: Phone = preload("res://ui/phone/phone.tscn").instantiate()
 #     some_canvas_layer.add_child(phone)
 #     phone.set_app(TicketScannerApp.new())   # what the screen shows
+#     phone.show_app("messages")              # switch app (once it exists)
 #     phone.peek()                            # slide in at the edge
 #     phone.opened.connect(...)               # also: tucked
 #
@@ -37,6 +44,9 @@ const INK := Color("2b2238")
 ## How far the finger must travel (as a part of the screen width) to bring
 ## the phone all the way from the edge to the middle.
 const DRAG_SHARE := 0.45
+const TAB_BAR_HEIGHT := 88.0
+const TAB_COLOR := Color("e9e2d6")
+const TAB_ACTIVE := Color("2b2238")
 
 ## When true (the city), putting the phone away slides it right off the
 ## screen instead of leaving it peeking at the edge. Swiping in from the
@@ -44,7 +54,12 @@ const DRAG_SHARE := 0.45
 var hidden_when_tucked := false
 
 var _body: Panel            # the phone itself (scaled and moved)
-var _app_holder: Control    # the app goes in here
+var _app_holder: Control    # the apps go in here
+var _apps := {}             # app id -> its Control
+var _tab_bar: HBoxContainer # one button per app (shown with 2+ apps)
+var _tabs := {}             # app id -> its tab Button
+var _tab_titles := {}       # app id -> the tab's title
+var _current := ""          # the app on screen
 var _status_time: Label
 var _backdrop: ColorRect    # dims the world while the phone is open
 
@@ -72,6 +87,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	visible = false
 	_layout()
+	add_to_group("phone")
+	Deniz.changed.connect(_sync_story_apps)
+	opened.connect(_on_opened)
 
 
 # --- Building the phone ------------------------------------------------------
@@ -125,6 +143,15 @@ func _build_body() -> void:
 	_app_holder.mouse_filter = Control.MOUSE_FILTER_PASS
 	screen.add_child(_app_holder)
 
+	# The tabs along the bottom of the screen (hidden with only one app).
+	_tab_bar = HBoxContainer.new()
+	_tab_bar.position = Vector2(34, screen.size.y - TAB_BAR_HEIGHT - 6)
+	_tab_bar.size = Vector2(screen.size.x - 68, TAB_BAR_HEIGHT - 16)
+	_tab_bar.add_theme_constant_override("separation", 8)
+	_tab_bar.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tab_bar.visible = false
+	screen.add_child(_tab_bar)
+
 
 func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -137,13 +164,96 @@ func _label(text: String, font_size: int) -> Label:
 
 # --- Public controls -----------------------------------------------------------
 
-# Put an app on the screen (replaces the one before). The app is a Control;
-# it gets the whole area under the status bar, in design units.
+# Put the boarding pass app on the screen (replaces the one before). The
+# app is a Control; it gets the whole area under the status bar (above the
+# tabs, once there are any), in design units.
 func set_app(app: Control) -> void:
-	for child in _app_holder.get_children():
-		child.queue_free()
-	app.size = _app_holder.size
+	add_app("pass", "Pass", app)
+	show_app("pass")
+	_sync_story_apps()
+
+
+# Add an app (or replace the one with the same id). It gets a tab.
+func add_app(id: String, title: String, app: Control) -> void:
+	if _apps.has(id):
+		_apps[id].queue_free()
+	else:
+		var tab := Button.new()
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.add_theme_font_size_override("font_size", 24)
+		tab.mouse_filter = Control.MOUSE_FILTER_PASS
+		tab.pressed.connect(func():
+			AudioManager.play_sfx("ui_tap")
+			show_app(id))
+		_tab_bar.add_child(tab)
+		_tabs[id] = tab
+	_tab_titles[id] = title
+	_apps[id] = app
+	app.visible = false
 	_app_holder.add_child(app)
+	_fit_apps()
+
+
+func has_app(id: String) -> bool:
+	return _apps.has(id)
+
+
+# Switch to an app by id ("pass", "messages", "list").
+func show_app(id: String) -> void:
+	if not _apps.has(id):
+		return
+	_current = id
+	for app_id in _apps:
+		_apps[app_id].visible = app_id == id
+	if id == "messages" and is_open():
+		Deniz.mark_read()
+	_style_tabs()
+
+
+# Once Deniz has sent her list, the phone gets Messages and her list.
+func _sync_story_apps() -> void:
+	if Deniz.has_list() and not has_app("messages"):
+		add_app("messages", "Messages", DenizMessagesApp.new())
+		add_app("list", "For Deniz", DenizListApp.new())
+	_style_tabs()
+
+
+func _fit_apps() -> void:
+	_tab_bar.visible = _apps.size() > 1
+	var area := _app_holder.size
+	if _tab_bar.visible:
+		area.y -= TAB_BAR_HEIGHT
+	for id in _apps:
+		_apps[id].size = area
+
+
+func _style_tabs() -> void:
+	for id in _tabs:
+		var tab: Button = _tabs[id]
+		var active: bool = id == _current
+		var title: String = _tab_titles[id]
+		if id == "messages" and Deniz.unread() > 0:
+			title += " (%d)" % Deniz.unread()
+		tab.text = title
+		var style := StyleBoxFlat.new()
+		style.bg_color = TAB_ACTIVE if active else TAB_COLOR
+		style.set_corner_radius_all(30)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		for state in ["normal", "hover", "pressed", "focus"]:
+			tab.add_theme_stylebox_override(state, style)
+		var ink := Color.WHITE if active else INK
+		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			tab.add_theme_color_override(state, ink)
+
+
+func _on_opened() -> void:
+	if _current == "messages":
+		Deniz.mark_read()
+	elif Deniz.unread() > 0:
+		show_app("messages")   # a new message: show it straight away
+		Deniz.mark_read()
 
 
 # Slide in at the right edge (from off-screen the first time).
